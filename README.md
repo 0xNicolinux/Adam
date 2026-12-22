@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/media/adam.jpg" alt="Logo da Adam: maçã desenhada em caracteres" width="220"></p>
+<p align="center"><img src="docs/media/adam.png" alt="Logo da Adam: maçã desenhada em caracteres" width="220"></p>
 
 # Adam 0.6
 
