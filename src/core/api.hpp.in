@@ -1,0 +1,2 @@
+#pragma once
+namespace adam {inline constexpr char api[]=R"adam(@ADAM_API@)adam";}

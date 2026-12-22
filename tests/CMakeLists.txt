@@ -1,0 +1,55 @@
+# Só fixtures e templates/: nada aqui depende de arquivos fora do repositório.
+set(root ${PROJECT_SOURCE_DIR})
+
+function(adam_python_test name script)
+  add_test(NAME ${name} COMMAND ${Python3_EXECUTABLE} tests/${script} ${ARGN}
+    WORKING_DIRECTORY ${root})
+endfunction()
+
+function(adam_cpp_test name library)
+  add_executable(${name}_test ${name}.cpp)
+  target_link_libraries(${name}_test PRIVATE ${library})
+  add_test(NAME ${name} COMMAND ${name}_test WORKING_DIRECTORY ${root})
+endfunction()
+
+adam_python_test(session session.py $<TARGET_FILE:adam>)
+adam_python_test(sandbox sandbox.py $<TARGET_FILE:adam>)
+adam_python_test(canvas2d canvas2d.py $<TARGET_FILE:adam>)
+adam_python_test(links links.py)
+adam_python_test(render2d render2d.py $<TARGET_FILE:adam>)
+adam_python_test(components core.py $<TARGET_FILE:adam>)
+adam_python_test(services services.py $<TARGET_FILE:adam>)
+adam_python_test(api api.py $<TARGET_FILE:adam>)
+adam_python_test(robustness robustness.py $<TARGET_FILE:adam>)
+adam_cpp_test(grid adam_core)
+adam_cpp_test(audio adam_audio)
+adam_cpp_test(timing adam_runtime)
+if(ADAM_BOX2D)
+  adam_python_test(box2d_fall box.py $<TARGET_FILE:adam>)
+endif()
+find_program(ADAM_FFMPEG ffmpeg)
+if(ADAM_FFMPEG)
+  adam_python_test(asset asset.py)
+endif()
+
+function(adam_project_test target kind)
+  adam_python_test(project_${kind} projects.py $<TARGET_FILE:${target}> ${kind})
+endfunction()
+adam_project_test(adam 2d)
+foreach(template platformer shooter tactics narrativa cartas torres)
+  adam_project_test(adam ${template})
+endforeach()
+
+if(ADAM_3D)
+  adam_cpp_test(physics3d adam_physics3d)
+  adam_python_test(render3d render3d.py $<TARGET_FILE:studio>)
+  adam_python_test(studio studio.py $<TARGET_FILE:studio>)
+  adam_project_test(studio 3d)
+  adam_project_test(studio arena3d)
+  # O modelo com assets só é testado onde o acervo está instalado.
+  if(ADAM_FFMPEG AND (EXISTS "$ENV{ADAM_ASSETS}/packs/mini-dungeon" OR
+      EXISTS "$ENV{HOME}/Projetos/BrainAssets/packs/mini-dungeon" OR
+      EXISTS "$ENV{HOME}/.local/share/adam/assets/packs/mini-dungeon"))
+    adam_project_test(studio dungeon3d)
+  endif()
+endif()

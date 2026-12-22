@@ -1,0 +1,5 @@
+{
+  "title": "Fixture de desenho", "frame": 0,
+  "assets": {"dot": "dot.png"}, "wav": {"blip": "blip.wav"},
+  "entities": [{"id": "hero", "x": 100, "y": 100, "w": 40, "h": 40, "color": "ffffff"}]
+}

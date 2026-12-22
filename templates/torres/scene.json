@@ -1,0 +1,25 @@
+{
+  "theme": {
+    "placeholder": true,
+    "colors": {"background": "e8e6e0", "grid": "dedbd3", "road": "c3b8a2", "ink": "2b2b2b", "soft": "6d6860", "panel": "ffffff", "cursor": "3d5a80", "quick": "4a6f8c", "heavy": "7a5c8a", "walker": "a8442a", "brute": "6e3b2a", "base": "4f7d4a", "shot": "b07d2b"},
+    "text": {"start": "Começar", "coins": "Moedas", "lives": "Vidas", "wave": "Onda", "best": "Recorde", "won": "Defesa mantida", "lost": "A base caiu", "again": "R joga de novo", "help": "SETAS ou mouse escolhem  ·  ESPAÇO ou clique constrói  ·  E troca o tipo", "tag": "Arte provisória"}
+  },
+  "title": "Defesa", "frame": 0, "phase": "title", "cell": 60,
+  "path": [[0,2], [4,2], [4,6], [9,6], [9,2], [13,2], [13,5], [15,5]],
+  "types": {
+    "quick": {"name": "Rápida", "cost": 40, "range": 130, "every": 24, "damage": 1},
+    "heavy": {"name": "Forte", "cost": 80, "range": 170, "every": 70, "damage": 5}
+  },
+  "order": ["quick", "heavy"],
+  "kinds": {
+    "walker": {"hp": 4, "speed": 70, "coins": 8},
+    "brute": {"hp": 14, "speed": 45, "coins": 20}
+  },
+  "waveList": [
+    {"delay": 240, "gap": 50, "units": ["walker","walker","walker","walker","walker"]},
+    {"delay": 180, "gap": 45, "units": ["walker","walker","brute","walker","walker","brute"]},
+    {"delay": 180, "gap": 35, "units": ["brute","walker","walker","brute","walker","walker","brute"]}
+  ],
+  "coins": 130, "lives": 8,
+  "entities": [{"id": "base", "x": 900, "y": 300, "w": 60, "h": 60}]
+}

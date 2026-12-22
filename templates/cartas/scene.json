@@ -1,0 +1,10 @@
+{
+  "theme": {
+    "placeholder": true,
+    "colors": {"background": "e7e4dc", "table": "d8d4ca", "card": "ffffff", "edge": "8a857d", "ink": "2b2b2b", "soft": "6d6860", "focus": "3d5a80", "picked": "b07d2b", "good": "4f7d4a", "bad": "a8442a"},
+    "text": {"start": "Jogar", "again": "R joga de novo", "pile": "Pilha", "trash": "Descarte", "deck": "Monte", "closed": "Fechadas", "trashes": "Trocas", "best": "Recorde", "won": "Mesa limpa", "lost": "Sem jogadas", "help": "ARRASTE a carta, ou SETAS e ESPAÇO na carta e depois na pilha  ·  E cancela", "rule": "Feche pilhas somando exatamente 15", "tag": "Arte provisória"}
+  },
+  "title": "Cartas", "frame": 0, "phase": "title",
+  "target": 15, "goal": 3, "handSize": 4, "swaps": 6, "seed": 11,
+  "entities": [{"id": "table", "x": 80, "y": 90, "w": 800, "h": 370}]
+}

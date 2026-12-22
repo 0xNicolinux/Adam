@@ -1,0 +1,191 @@
+[
+  {
+    "id": "1-bit-pack",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/1-bit-pack",
+    "url": "https://opengameart.org/sites/default/files/1bitpack_kenney_1.1.zip",
+    "sha256": "7ca44530b7e04ec06c63fcd90a14fe60ce5a1f998a41f33e7408e57226570d8e",
+    "description": "Tiles e mapas de pixel art"
+  },
+  {
+    "id": "animated-characters-1",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/animated-characters-1",
+    "url": "https://opengameart.org/sites/default/files/kenney_animated-characters-1.zip",
+    "sha256": "9cc53e82c941781f26aa8fb39d40887cf14b1d74cca2d10ccc6e7c140a68f820",
+    "description": "Personagens animados"
+  },
+  {
+    "id": "blaster-kit",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/blaster-kit",
+    "url": "https://opengameart.org/sites/default/files/kenney_blaster-kit_2.1.zip",
+    "sha256": "91e3093e95427d59625e7e2ce2d0399b861600160fd0b4ada7714796b67cea8c",
+    "description": "Armas de ficção científica"
+  },
+  {
+    "id": "car-kit",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/car-kit",
+    "url": "https://opengameart.org/sites/default/files/kenney_car-kit_3.1.zip",
+    "sha256": "fac7dacac5c7874348cf19729af3ef205f3d366493edaf0a827d93f4fdf3d0c4",
+    "description": "Veículos e acessórios"
+  },
+  {
+    "id": "city-kit-commercial",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/city-kit-commercial",
+    "url": "https://opengameart.org/sites/default/files/kenney_city-kit-commercial_2.1.zip",
+    "sha256": "f8b09b081c2bb88bcc126e2dec1cb40fd0dad7e7e591b6c26aaefe96fb35276b",
+    "description": "Edifícios comerciais"
+  },
+  {
+    "id": "city-kit-roads",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/city-kit-roads",
+    "url": "https://opengameart.org/sites/default/files/kenney_city-kit-roads_2.2.zip",
+    "sha256": "374a4552115cbd11b4ec5c930ee31a533562dc78a09af249a655d03f7ea3b959",
+    "description": "Vias urbanas"
+  },
+  {
+    "id": "city-kit-suburban",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/city-kit-suburban",
+    "url": "https://opengameart.org/sites/default/files/kenney_city-kit-suburban_2.0.zip",
+    "sha256": "5869c35cf30b1c87bdb2d197b6d325eebadd2ef08ea27f04797e8e08d77a9a39",
+    "description": "Casas e espaços residenciais"
+  },
+  {
+    "id": "fantasy-town-kit",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/fantasy-town-kit",
+    "url": "https://opengameart.org/sites/default/files/kenney_fantasy-town-kit_2.0.zip",
+    "sha256": "1a7530c09f4d2fa2cdee259876f089334f8b1f27fa86a0c4f54ef86cdd8676ef",
+    "description": "Vila de fantasia"
+  },
+  {
+    "id": "game-icons",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/game-icons",
+    "url": "https://opengameart.org/sites/default/files/Kenney_gameIcons.zip",
+    "sha256": "7a86d8d58e0b851e22004b3c70bf90b003632bbf9ac633424daa3bb17d9e7e4e",
+    "description": "Ícones de ação e inventário"
+  },
+  {
+    "id": "interface-sounds",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/interface-sounds",
+    "url": "https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip",
+    "sha256": "f2193d072726d6758a5f7871b2dcc54dcce0d5c35c6f0a62f92549b327c81232",
+    "description": "Botões, confirmação e seleção"
+  },
+  {
+    "id": "mini-dungeon",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/mini-dungeon",
+    "url": "https://opengameart.org/sites/default/files/kenney_mini-dungeon_2.0.zip",
+    "sha256": "19c4648680cb1d2e8836cade96cbf9781c0c1f45fbc6d2ce41cee8239a3ec4d8",
+    "description": "Masmorras"
+  },
+  {
+    "id": "modular-buildings",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/modular-buildings",
+    "url": "https://opengameart.org/sites/default/files/kenney_modular-buildings.zip",
+    "sha256": "47e1614686b4c0fe55190e88b22ff2b8b10935edf61f37f478a9b6a99477edc6",
+    "description": "Arquitetura modular"
+  },
+  {
+    "id": "nature-kit",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/nature-kit",
+    "url": "https://opengameart.org/sites/default/files/Nature%20Kit%20%282.1%29.zip",
+    "sha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
+    "description": "Vegetação e pedras"
+  },
+  {
+    "id": "platformer-kit",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/platformer-kit",
+    "url": "https://opengameart.org/sites/default/files/kenney_platformerKit_0.zip",
+    "sha256": "f25eca0c70ce0b5ea4075547ad84e386cb3999c30eb9f4c95133bea5d7e1bd39",
+    "description": "Plataformas e obstáculos"
+  },
+  {
+    "id": "prototype-kit",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/prototype-kit",
+    "url": "https://opengameart.org/sites/default/files/kenney_prototype-kit.zip",
+    "sha256": "213b522fb12bcc9b9ac66c4f7581f7c74623293272212e40a70c39936ad3da95",
+    "description": "Blocos para protótipos"
+  },
+  {
+    "id": "racing-kit",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/racing-kit",
+    "url": "https://opengameart.org/sites/default/files/Racing%20Kit%20%281.2%29.zip",
+    "sha256": "103acf8a85a04e94e2d3a9933fbcea12e9422c14d5e364eb013019a882af7f48",
+    "description": "Pistas de corrida"
+  },
+  {
+    "id": "retro-urban-kit",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/retro-urban-kit",
+    "url": "https://opengameart.org/sites/default/files/kenney_retro-urban-kit.zip",
+    "sha256": "19201cbcb0d90080dfc33b54f5b4be2089de927c2a23274180798e7166d6b6ca",
+    "description": "Cenários urbanos retrô"
+  },
+  {
+    "id": "sci-fi-sounds",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/sci-fi-sounds",
+    "url": "https://opengameart.org/sites/default/files/sci-fi_sounds.zip",
+    "sha256": "119340f351a5098ad814f78719438c0da355a9ce8a4c8a3af6a8d48aa3d49e04",
+    "description": "Efeitos de ficção científica"
+  },
+  {
+    "id": "space-kit",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/space-kit",
+    "url": "https://opengameart.org/sites/default/files/space-kit-1.0.zip",
+    "sha256": "9b96df4925fffb1b460d6479766fb977b604d391a7d7f4f074beab1cc9104512",
+    "description": "Veículos e equipamentos espaciais"
+  },
+  {
+    "id": "survival-kit",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/survival-kit",
+    "url": "https://opengameart.org/sites/default/files/kenney_survival-kit.zip",
+    "sha256": "c3586341b5932c87eb43d75d915434f47daed168b17ed36a03e8ca9977c7443e",
+    "description": "Sobrevivência e acampamento"
+  },
+  {
+    "id": "ui-pack",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://opengameart.org/content/ui-pack",
+    "url": "https://opengameart.org/sites/default/files/kenney_ui-pack.zip",
+    "sha256": "a8a14a234911eb648c062622915c93e79e94e97cb7f9f375a70f6617f1174318",
+    "description": "Menus, botões e fontes"
+  }
+]

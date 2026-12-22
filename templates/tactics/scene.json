@@ -1,0 +1,25 @@
+{
+  "theme": {
+    "placeholder": true,
+    "colors": {"background": "f4f1ea", "floor": "dedad0", "floorAlt": "d6d1c6", "wall": "4a4742", "player": "2f6d6a", "enemy": "a14a24", "key": "8a6d1d", "door": "7a756c", "doorOpen": "4f7d4a", "ink": "262421"},
+    "text": {"level": "Fase", "turn": "Turno", "needKey": "Pegue a chave", "needDoor": "Vá até a porta", "help": "SETAS ou WASD: um turno  ·  CLIQUE anda  ·  R reinicia", "won": "Concluído", "lost": "Capturado", "again": "R reinicia", "tag": "Arte provisória"}
+  },
+  "title": "Turnos", "frame": 0, "level": 1,
+  "levels": [
+    ["##########",
+     "#H...#...#",
+     "#.##.#.#.#",
+     "#..k...#.#",
+     "####.###.#",
+     "#G...#..D#",
+     "##########"],
+    ["##########",
+     "#H..#...G#",
+     "#.#.#.##.#",
+     "#.#...#..#",
+     "#.####..##",
+     "#....k..D#",
+     "##########"]
+  ],
+  "entities": [{"id":"hero","x":0,"y":0,"w":64,"h":64}]
+}

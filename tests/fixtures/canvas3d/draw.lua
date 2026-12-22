@@ -1,0 +1,21 @@
+-- Usa todos os comandos gfx.*.
+function draw(s)
+  local p, g = s.entities[1].position, s.entities[2].position
+  gfx.gradient(0x131730, 0x63559d)
+  gfx.shader("sky", s.frame / 60, 0.5)
+  gfx.camera(3, 8, 10, 0, 0, 0, 46, true)
+  gfx.fog(0x2b2c60, 14, 34)
+  gfx.box(0, -0.2, 0, 11, 0.4, 7, 0x353f64, 5)
+  gfx.cylinder(-4, 1, -2, 0.4, 2, 0x8f7ae0, 12, 0.2)
+  gfx.alpha(0.5)
+  gfx.ball(3, 1, 1, 0.5, 0.5, 0.5, 0xffd27a, 12)
+  gfx.alpha(1)
+  gfx.model("pyramid", g[1], 0, g[3], 1.4, s.frame * 3, 0xffffff)
+  gfx.line(-5, 0.1, 3, 5, 0.1, 3, 0xfffb87)
+  gfx.ball(p[1], p[2], p[3], 0.5, 0.5, 0.5, 0x63ffd9)
+  gfx.fog()
+  gfx.overlay()
+  gfx.disc(860, 70, 30, 30, 0xffcc80, 0.8)
+  gfx.rect(16, 16, 220, 36, 0x142835)
+  gfx.text(26, 26, "PONTOS " .. s.score, 0xffffff, 2)
+end

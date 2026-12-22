@@ -1,0 +1,11 @@
+{
+  "theme": {
+    "placeholder": true,
+    "colors": {"background": "bdb7ab", "mark": "b0aa9d", "player": "26343b", "enemy": "8c2f39", "shot": "1f1f1f", "particle": "6b2a30", "bar": "3a3733", "light": "f3f1ec", "ink": "1f1f1f"},
+    "text": {"score": "Pontos", "wave": "Onda", "lives": "Vidas", "start": "ENTER começa  ·  WASD move  ·  ESPAÇO ou clique atira", "paused": "Pausa", "resume": "P continua  ·  R reinicia", "over": "Fim de jogo", "again": "ENTER tenta de novo", "tag": "Arte provisória"}
+  },
+  "title": "Arena de tiro", "frame": 0, "seed": 7,
+  "phase": "title", "score": 0, "lives": 3, "wave": 0, "cool": 0,
+  "fx": {"seed": 3},
+  "entities": [{"id":"player","x":466,"y":256,"w":28,"h":28}]
+}

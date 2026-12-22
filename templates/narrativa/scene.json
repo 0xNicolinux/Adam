@@ -1,0 +1,29 @@
+{
+  "theme": {
+    "placeholder": true,
+    "colors": {"background": "eae7e0", "panel": "ffffff", "edge": "8a857d", "ink": "2b2b2b", "soft": "6d6860", "focus": "3d5a80", "focusInk": "ffffff", "figure": "b9b3a8"},
+    "text": {"start": "Começar", "next": "Continuar", "again": "Recomeçar", "end": "Fim da conversa", "endings": "Finais vistos", "help": "SETAS escolhem  ·  ESPAÇO ou ENTER confirma  ·  ou clique", "tag": "Arte provisória"}
+  },
+  "title": "Narrativa", "frame": 0, "phase": "title",
+  "story": {
+    "start": "chegada",
+    "nodes": {
+      "chegada": {"who": "Narrador", "text": "Você chega com um pacote para Lia. A porta da oficina está fechada.", "next": "porta"},
+      "porta": {"who": "Vizinho", "text": "Lia saiu. Posso guardar isso, ou você prefere esperar?", "choices": [
+        {"text": "Perguntar sobre a chave", "to": "chave", "when": {"chave": false}},
+        {"text": "Abrir a porta com a chave", "to": "dentro", "when": {"chave": true}},
+        {"text": "Deixar o pacote com o vizinho", "to": "entregue"},
+        {"text": "Esperar na calçada", "to": "espera", "add": {"horas": 1}}
+      ]},
+      "chave": {"who": "Vizinho", "text": "Fica embaixo do vaso. Não diga que fui eu.", "set": {"chave": true}, "next": "porta"},
+      "espera": {"who": "Narrador", "text": "O tempo passa e ninguém aparece.", "choices": [
+        {"text": "Voltar à porta", "to": "porta", "when": {"horas": ["<", 3]}},
+        {"text": "Ir embora", "to": "desistiu"}
+      ]},
+      "dentro": {"who": "Lia", "text": "Você entrou e me encontrou nos fundos. Era exatamente o que eu esperava!"},
+      "entregue": {"who": "Vizinho", "text": "Pode deixar. Eu aviso quando ela voltar."},
+      "desistiu": {"who": "Narrador", "text": "Você leva o pacote de volta. Fica para outro dia."}
+    }
+  },
+  "entities": [{"id": "speaker", "x": 120, "y": 90, "w": 120, "h": 170}]
+}

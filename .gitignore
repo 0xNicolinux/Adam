@@ -1,0 +1,37 @@
+build/
+__pycache__/
+*.bmp
+
+# Builds e configurações locais
+cmake-build-*/
+CMakeUserPresets.json
+compile_commands.json
+/vcpkg_installed/
+/studio.png
+
+# Ferramentas Python e credenciais locais
+.venv/
+.ruff_cache/
+.pytest_cache/
+*.py[cod]
+.env
+.env.*
+!.env.example
+
+# Saves e capturas feitos pela janela
+/adam-save.json
+/review.png
+
+# Jogos, demonstrações e experimentos ficam só no disco. O repositório tem a
+# engine, os modelos de templates/ e as fixtures de teste.
+/games/
+/fim
+/mare
+/coral
+/demo/
+/examples/
+/profiles/
+/director.py
+/evolve.py
+/engine/
+/tools/render/

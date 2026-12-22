@@ -1,0 +1,2 @@
+{"title":"Render 3D","dimension":3,"renderer":"lua","shadows":true,"assets":{"selo":"selo.png"},
+ "entities":[{"id":"a","position":[0,0,0]}]}

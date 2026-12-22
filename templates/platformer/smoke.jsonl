@@ -1,0 +1,23 @@
+{"steps": 1, "input": {"start": true}}
+{"steps": 26, "input": {"right": true, "action": true}}
+{"steps": 1, "input": {}}
+{"steps": 26, "input": {"right": true, "action": true}}
+{"steps": 1, "input": {}}
+{"steps": 26, "input": {"right": true, "action": true}}
+{"steps": 1, "input": {}}
+{"steps": 26, "input": {"right": true, "action": true}}
+{"steps": 1, "input": {}}
+{"steps": 26, "input": {"action": true}}
+{"steps": 1, "input": {}}
+{"steps": 8, "input": {"right": true}}
+{"steps": 1, "input": {}}
+{"steps": 10, "input": {}}
+{"steps": 1, "input": {}}
+{"steps": 26, "input": {"right": true, "action": true}}
+{"steps": 1, "input": {}}
+{"steps": 26, "input": {"right": true, "action": true}}
+{"steps": 1, "input": {}}
+{"steps": 26, "input": {"right": true, "action": true}}
+{"steps": 1, "input": {}}
+{"steps": 26, "input": {"right": true, "action": true}}
+{"steps": 1, "input": {}}

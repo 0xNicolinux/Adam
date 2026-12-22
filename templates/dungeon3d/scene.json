@@ -1,0 +1,48 @@
+{
+  "theme": {
+    "placeholder": true,
+    "colors": {"sky": "d9d3c5", "horizon": "c4bdae", "tint": "ffffff", "banner": "2e2b27", "light": "f5f2ea", "ink": "23211f"},
+    "models": {"hero": "hero", "chaser": "orc", "wall": "wall", "floor": "floor", "obstacle": "barrel", "pickup": "coin", "exit": "chest"},
+    "text": {"score": "Itens", "open": "Abra a saída", "start": "ENTER começa  ·  WASD anda  ·  SHIFT corre", "paused": "Pausa", "resume": "P continua  ·  R reinicia", "won": "Você conseguiu", "lost": "Você foi pego", "again": "ENTER joga de novo", "tag": "Arte provisória"}
+  },
+  "title": "Labirinto",
+  "dimension": 3,
+  "renderer": "lua",
+  "frame": 0,
+  "phase": "title",
+  "coins": 0,
+  "wav": {
+    "coin": "coin.wav",
+    "hurt": "hurt.wav",
+    "win": "win.wav"
+  },
+  "map": [
+    "#############",
+    "#H...b....o.#",
+    "#.###.###.#.#",
+    "#.#o....#.#.#",
+    "#.#.##C.#...#",
+    "#...#...#.###",
+    "#.#.....b..G#",
+    "#o#.#.###.#.#",
+    "#############"
+  ],
+  "entities": [
+    {
+      "id": "hero",
+      "position": [
+        1,
+        0,
+        1
+      ]
+    },
+    {
+      "id": "chaser",
+      "position": [
+        11,
+        0,
+        6
+      ]
+    }
+  ]
+}

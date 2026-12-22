@@ -1,0 +1,8 @@
+{
+  "title": "Fixture 2D", "frame": 0, "score": 0, "sound": 0,
+  "labels": [{"field": "score", "x": 460, "y": 30, "color": "ffffff", "scale": 3}],
+  "entities": [
+    {"id": "pad", "x": 40, "y": 228, "w": 12, "h": 84, "color": "51edcd"},
+    {"id": "ball", "x": 474, "y": 264, "w": 12, "h": 12, "vx": -5, "vy": 3, "color": "fff8dd"}
+  ]
+}

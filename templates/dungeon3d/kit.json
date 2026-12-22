@@ -1,0 +1,22 @@
+{
+  "packs": [
+    "mini-dungeon",
+    "interface-sounds"
+  ],
+  "models": {
+    "hero": "mini-dungeon/Models/GLB format/character-human.glb",
+    "orc": "mini-dungeon/Models/GLB format/character-orc.glb",
+    "wall": "mini-dungeon/Models/GLB format/wall.glb",
+    "floor": "mini-dungeon/Models/GLB format/floor.glb",
+    "coin": "mini-dungeon/Models/GLB format/coin.glb",
+    "chest": "mini-dungeon/Models/GLB format/chest.glb",
+    "barrel": "mini-dungeon/Models/GLB format/barrel.glb",
+    "column": "mini-dungeon/Models/GLB format/column.glb",
+    "banner": "mini-dungeon/Models/GLB format/banner.glb"
+  },
+  "sounds": {
+    "coin": "interface-sounds/Audio/confirmation_001.ogg",
+    "hurt": "interface-sounds/Audio/error_001.ogg",
+    "win": "interface-sounds/Audio/confirmation_004.ogg"
+  }
+}
