@@ -5,6 +5,28 @@
 // Comandos de draw.lua que montam o palco. Veja "Palco" em docs/api.md.
 namespace adam {
 struct StageCommands {
+  // A escolha gráfica do jogador. Os níveis prontos moram em adam.video, a mesma função que o menu usa.
+  static void detail(lua_State *l, Canvas &c) {
+    if (const J now{c.video, c.level}; now != c.applied)
+      c.applied = now;
+    else
+      return;
+    lua_getglobal(l, "adam");
+    lua_getfield(l, -1, "video");
+    push(l, c.video);
+    lua_pushinteger(l, c.level);
+    lua_call(l, 2, 1);
+    const int t = lua_gettop(l);
+    auto level = [&](const char *name, int low, int high) { return std::clamp(int(field(l, t, name, float(high))), low, high); };
+    auto on = [&](const char *name) { return field(l, t, name, true, [&](int i) { return bool(lua_toboolean(l, i)); }); };
+    Stage::Detail d;
+    d.scale = std::clamp(field(l, t, "scale", 1.f), .3f, 2.f);
+    d.shadows = level("shadows", 0, 3), d.clouds = level("clouds", 1, 4), d.water = level("water", 0, 2);
+    d.foliage = level("foliage", 0, 2), d.textures = level("textures", 0, 2);
+    d.ao = on("ao"), d.aa = on("aa"), d.blur = on("blur"), d.bloom = on("bloom"), d.rays = on("rays"), d.grain = on("grain");
+    lua_pop(l, 2);
+    c.stage->detail(d);
+  }
   static Stage &on(lua_State *l) {
     auto &c = self(l);
     check(c.staging, "este comando só funciona dentro de stage(opções, função)");
@@ -46,8 +68,8 @@ struct StageCommands {
     luaL_checktype(l, 2, LUA_TFUNCTION);
     check(c.screen.stage, "stage precisa de \"screen\": {\"stage\": true} em scene.json");
     check(!c.staging, "stage não funciona dentro de outro stage");
-    if (!c.stage)
-      c.stage = std::make_unique<Stage>(c.r, c.folder);
+    c.theStage();
+    detail(l, c);
     Stage::Setup s;
     s.time = field(l, 1, "time", 0.f);
     part(l, 1, "camera", [&](int t) {

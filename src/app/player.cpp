@@ -1,6 +1,7 @@
 #include "player.hpp"
 #include "clock.hpp"
 #include <algorithm>
+#include <cstdio>
 #include <iostream>
 
 namespace adam {
@@ -107,6 +108,19 @@ Canvas &Player::picture() {
       openSurface();
     canvas = std::make_unique<Canvas>(renderer, pathOf(options.folder), screen);
     canvas->live = window != nullptr || options.live;
+    if (screen.stage && canvas->live) {
+      if (window)
+        if (int saved = 0; std::ifstream(levelFile()) >> saved)
+          canvas->level = std::clamp(saved, 1, 4);
+      const auto start = SDL_GetTicksNS();
+      canvas->prepare([&](float done) {
+        if (!window || SDL_GetTicksNS() - start < 150'000'000)
+          return; // com o cache do driver pronto, passa sem ninguém ver
+        SDL_PumpEvents();
+        canvas->waiting("Preparando os gráficos", done);
+        SDL_RenderPresent(renderer);
+      });
+    }
   }
   return *canvas;
 }
@@ -339,11 +353,70 @@ static Uint64 screenPeriod(SDL_Window *window) {
   const double rate = mode && mode->refresh_rate >= 20 ? double(mode->refresh_rate) : 60;
   return Uint64(1e9 / rate);
 }
+// Onde fica o nível a que o automático chegou neste computador.
+fs::path Player::levelFile() const {
+  auto path = game.progressPath();
+  return path.empty() ? path : path.replace_extension(".video");
+}
+void Player::judge(float ms, const J &settings, float target) {
+  recent.push_back(ms);
+  if (recent.size() < 90)
+    return;
+  auto middle = recent.begin() + 45;
+  std::nth_element(recent.begin(), middle, recent.end());
+  shownTime = *middle;
+  double sum = 0;
+  for (const float v : recent)
+    sum += double(v);
+  shownRate = float(double(recent.size()) * 1000 / sum);
+  recent.clear();
+  if (!screen.stage || !canvas || !options.replay.empty())
+    return;
+  const J none = J::object(), *video = lookup(settings, "video");
+  if ((video && video->is_object() ? *video : none).value("preset", J("auto")) != "auto") {
+    if (canvas->level != 4) { // quem escolhe à mão e depois volta para o automático recomeça a medida
+      canvas->level = 4;
+      std::error_code none_;
+      fs::remove(levelFile(), none_);
+    }
+    return;
+  }
+  if (canvas->level <= 1 || shownTime < std::max(20.f, target * 1.25f) || !(SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS))
+    return;
+  --canvas->level;
+  if (const auto file = levelFile(); !file.empty())
+    std::ofstream(file) << canvas->level;
+}
+void Player::meter() {
+  char line[64];
+  std::snprintf(line, sizeof line, "%.0f FPS  %.1f ms", double(shownRate), double(shownTime));
+  SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+  SDL_RenderDebugText(renderer, 9, 9, line);
+  SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+  SDL_RenderDebugText(renderer, 8, 8, line);
+}
 void Player::windowLoop() {
   Input input(game.state());
   Uint64 period = screenPeriod(window);
   Clock clock(SDL_GetTicksNS(), double(period) * 1e-9);
   Pace pace(period);
+  // Vsync e limite de quadros, de s.persist.settings: valem assim que mudam.
+  auto keepRhythm = [&](const J &mine) {
+    const auto wanted = mine.value("fps", J(0));
+    Rhythm next{mine.value("vsync", J(true)) != false, wanted.is_number() ? std::clamp(int(wanted.get<double>()), 0, 1000) : 0, period};
+    if (next == rhythm)
+      return;
+    if (next.vsync != rhythm.vsync)
+      SDL_SetRenderVSync(renderer, next.vsync ? 1 : 0);
+    rhythm = next;
+    const Uint64 limit = next.fps > 0 ? Uint64(1e9 / std::max(next.fps, 10)) : 0;
+    const bool slower = limit > period + period / 50; // limite acima da tela não muda nada com o vsync
+    if (next.vsync && !slower)
+      clock.screen(double(period) * 1e-9), pace.follow(period);
+    else
+      clock.screen(double(limit) * 1e-9), pace.limit(limit);
+    recent.clear();
+  };
   J before = game.state(); // o passo anterior, para telas acima de 60 Hz
   int last = game.frame();
   double shown = last; // instante do último quadro desenhado, em passos
@@ -376,8 +449,7 @@ void Player::windowLoop() {
       if (e.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED || e.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED ||
           e.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN || e.type == SDL_EVENT_WINDOW_LEAVE_FULLSCREEN ||
           e.type == SDL_EVENT_WINDOW_EXPOSED || e.type == SDL_EVENT_DISPLAY_CURRENT_MODE_CHANGED) {
-        period = screenPeriod(window);
-        clock.screen(double(period) * 1e-9), pace.reset(period);
+        period = screenPeriod(window), rhythm.screen = 0;
       }
       if (e.type == SDL_EVENT_RENDER_TARGETS_RESET && canvas)
         canvas->forget();
@@ -386,7 +458,11 @@ void Player::windowLoop() {
       if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat)
         attempt("atalho", [&] { hotkey(e.key.key, quit); });
     }
+    const J none = J::object(), *kept = lookup(game.state(), "persist.settings");
+    const J settings = kept && kept->is_object() ? *kept : none;
+    keepRhythm(settings);
     const auto began = SDL_GetTicksNS();
+    judge(float(double(began - previous) * 1e-6), settings, rhythm.fps ? 1000.f / float(rhythm.fps) : 0);
     const int steps = clock.advance(began);
     if (error.empty())
       attempt("regras", [&] {
@@ -396,7 +472,7 @@ void Player::windowLoop() {
           SDL_RenderCoordinatesFromWindow(renderer, mouse.x, mouse.y, &pointer.x,
                                           &pointer.y);
           before = game.state();
-          const J none = J::object(), *chosen = lookup(before, "persist.settings");
+          const J *chosen = lookup(before, "persist.settings");
           const J &mine = chosen && chosen->is_object() ? *chosen : none;
           input.use(mine.value("keys", none));
           if (const bool wanted = mine.value("fullscreen", J(false)) == true; wanted != full)
@@ -437,11 +513,11 @@ void Player::windowLoop() {
     if (!error.empty()) {
       if (canvas)
         canvas->message("O jogo parou", error + "\n\nCorrija o arquivo e aperte F5.");
-      else {
-        std::cerr << "não há como desenhar: " << error << '\n';
-        return;
-      }
+      else
+        fail("não há como desenhar: " + error);
     }
+    else if (settings.value("meter", J(false)) == true)
+      meter();
     const auto drew = SDL_GetTicksNS();
     SDL_RenderPresent(renderer);
     if (times.is_open()) {

@@ -1,9 +1,0 @@
-{
-  "title": "Quinta Marcha",
-  "frame": 0,
-  "seed": 2026,
-  "screen": {"w": 480, "h": 270, "pixel": true},
-  "fase": "titulo",
-  "t": 0,
-  "persist": {}
-}

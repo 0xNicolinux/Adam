@@ -1,6 +1,6 @@
 # Criar e revisar jogos
 
-Execute os comandos na raiz, com a engine [compilada](../README.md#compilar). Os jogos ficam **fora deste repositório**, por exemplo em `../adam-jogos/`. Só testes descartáveis vão em `build/`. A exceção é `demo/quinta-marcha`, a vitrine da engine.
+Execute os comandos na raiz, com a engine [compilada](../README.md#compilar). Os jogos ficam **fora deste repositório**, por exemplo em `../adam-jogos/`. Só testes descartáveis vão em `build/`.
 
 ## Comece pelo briefing
 

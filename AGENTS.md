@@ -7,7 +7,7 @@ Engine C++20 de jogos 2D para agentes: você cria, joga sem janela, confere e en
 - **Para trabalhar em um jogo, abra a skill [router](.agents/skills/router/SKILL.md).** As skills que ela indica não aparecem na lista do Claude Code; abra-as pelo caminho.
 - **Telas e HUD:** busque referências com `python3 tools/telas.py` e registre link e crédito.
 - **Não abra janelas no desktop** sem pedido, porque o usuário está usando a tela. Use `--headless` ou `--agent`; `build/adam <pasta>` sozinho abre uma.
-- **Jogos não entram neste repositório.** Crie cada um em outra pasta, por exemplo `../adam-jogos/nome`; aqui ficam só a engine, os modelos e a vitrine, `demo/quinta-marcha`, que é a única exceção. Regra de um jogo não entra em `src/`.
+- **Jogos não entram neste repositório.** Crie cada um em outra pasta, por exemplo `../adam-jogos/nome`; aqui ficam só a engine, os modelos e as imagens do README. Jogo pronto vai para Releases. Regra de um jogo não entra em `src/`.
 - **O repositório é público.** Ao importar código ou arte, registre origem, versão, licença e atribuição. Antes de propor uma dependência, veja as [escolhas técnicas](docs/stack.md).
 
 Testes: `bash scripts/check.sh` compila e roda tudo. Para testar uma parte, jogar ou capturar, siga a skill [verify](.agents/skills/verify/SKILL.md).

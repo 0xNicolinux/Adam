@@ -6,7 +6,7 @@ Objetivo: dar à Adam o que falta para jogos 2D com acabamento de indie grande, 
 
 | Assunto | Decisão |
 |---|---|
-| Estilo | Pixel art e alta resolução com o mesmo cuidado: a vitrine usa uma, o jogo final usa a outra |
+| Estilo | Pixel art e alta resolução com o mesmo cuidado: o Quinta Marcha usa uma, o Beyond the Horizon usa a outra |
 | Arte | Modelos 3D transformados em imagens, em pixel art ou alta resolução, e pacotes CC0 |
 | Jogo final | Recriar o Beyond the Horizon inteiro, fora deste repositório. Substituiu o jogo de chefes |
 | Verificação | CPU, com todos os núcleos. A janela continua usando a placa de vídeo |
@@ -134,6 +134,16 @@ Jogo de lançar um avião com catapulta, feito em 3D para navegador, recriado em
 **Feito, falta a aprovação.** O voo bate com o original em 60 partidas de mesma semente. Uma fita vai do jogo novo à cena final em 7 voos, só com teclas. O visual pediu uma cena iluminada na placa, que virou recurso da engine: o palco (`screen.stage`), com luz de HDRI, materiais, sombras, reflexos, nuvens volumétricas e acabamento de câmera. A arte é gerada no Blender.
 
 **Pronto quando:** fitas cobrirem as 6 regiões e o final, e uma pessoa jogar e aprovar.
+
+### 11. Entrega
+
+- [x] Montar todos os shaders antes do primeiro quadro, com uma tela de espera.
+- [x] Predefinições gráficas, da Mínima à Ultra, e uma automática. Cada ajuste também muda sozinho.
+- [x] Sincronia vertical, limite de quadros e taxa na tela.
+- [x] Pacotes de Windows e Linux que abrem com dois cliques, com aviso na tela quando algo falta.
+- [x] Jogos fora do repositório, publicados em Releases.
+
+**Feito, falta a prova em outros computadores.** O pacote do Windows abriu no Wine com clique duplo; ainda não foi aberto num Windows de verdade, nem em placas NVIDIA e Intel.
 
 ## Fora do plano
 

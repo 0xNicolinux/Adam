@@ -14,27 +14,22 @@ jobs:
       - run: cmake -S . -B build -A x64 -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DCMAKE_POLICY_DEFAULT_CMP0091=NEW
       - run: cmake --build build --config Release --parallel
       - run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
-      - run: python tools/empacotar.py demo/quinta-marcha --exe build/Release/adam.exe --out Quinta-Marcha-Windows.zip
+      # O clique duplo de verdade: ShellExecute, sem terminal, num caminho com espaço e acento.
+      - name: Pacote abre com dois cliques
+        shell: pwsh
+        run: |
+          python tools/empacotar.py templates/platformer --exe build/Release/adam.exe --out pacote.zip
+          Expand-Archive pacote.zip "é um teste"
+          $exe = Get-ChildItem "é um teste" -Recurse -Filter *.exe | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -PassThru
+          Start-Sleep 8
+          $p.Refresh()
+          if ($p.HasExited) { throw "fechou sozinho, código $($p.ExitCode)" }
+          if ($p.MainWindowTitle -match "Não foi possível") { throw "abriu só o aviso de erro" }
+          "janela: $($p.MainWindowTitle)"
+          Stop-Process $p
       - uses: actions/upload-artifact@v4
         with:
-          name: Quinta-Marcha-Windows
-          path: Quinta-Marcha-Windows.zip
+          name: adam-windows
+          path: build/Release/adam.exe
           if-no-files-found: error
-
-  # Uma etiqueta v1.2.3 cria a Release em rascunho: uma pessoa testa o zip e publica.
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: engine
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: Quinta-Marcha-Windows
-      - run: >
-          gh release create "$GITHUB_REF_NAME" Quinta-Marcha-Windows.zip --draft --verify-tag
-          --title "Adam ${GITHUB_REF_NAME#v}" --generate-notes
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}

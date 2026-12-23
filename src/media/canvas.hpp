@@ -3,6 +3,7 @@
 #include "core/script.hpp"
 #include "palco/palco.hpp"
 #include "shapes.hpp"
+#include <functional>
 #include <optional>
 
 namespace adam {
@@ -29,6 +30,12 @@ public:
   // Texto da própria engine (erros), sem passar pelo Lua.
   // A placa perdeu o conteúdo dos alvos (troca de tela cheia no Windows).
   void forget();
+  // Monta o que a placa precisa antes do primeiro quadro. progress vai de 0 a 1.
+  void prepare(const std::function<void(float)> &progress);
+  // Tela de espera da própria engine.
+  void waiting(const std::string &title, float done);
+  // Predefinição que vale quando o jogador deixa no automático: 1 (mínima) a 5 (ultra).
+  int level = 4;
   // Na janela os quadros têm história; numa captura, não.
   bool live = false;
   // Tempo de jogo, em segundos, desde o quadro anterior: numa tela de 180 Hz, um terço de um passo.
@@ -76,6 +83,9 @@ private:
   bool software;
   std::unique_ptr<Loaded> now;
   std::unique_ptr<Stage> stage;
+  J video;          // s.persist.settings.video do quadro
+  J applied = false; // o que o palco já recebeu: [video, level]
+  Stage &theStage();
   bool staging = false; // dentro de stage(...)
   float scale = 1; // pixels da tela por unidade lógica
   float reading = 1; // tamanho do texto escolhido pelo jogador

@@ -75,7 +75,7 @@ vec4 column(Card k, vec3 dir, float stop, out float mid) {
   float y0 = -ro.y / dir.y, y1 = (k.uv.x - ro.y) / dir.y;
   t0 = max(max(t0, min(y0, y1)), 0.5), t1 = min(min(t1, max(y0, y1)), stop);
   if (t1 <= t0) return vec4(0);
-  const int STEPS = 28;
+  int STEPS = int(F.detail.w);
   float dt = (t1 - t0) / float(STEPS), t = t0 + dt * ign(gl_FragCoord.xy), left = 1.0, dense = k.base.w;
   float lod = clamp(log2(max(t0, 1.0) / F.ahead.w / F.size.y * 2.0 * 512.0 / (2.0 * PI * max(k.uv.y, 1.0))), 0.0, 5.0);
   float glow = 0.42 + 0.5 * pow(sat(dot(dir, F.sun.xyz)), 5.0), sumd = 0.0;

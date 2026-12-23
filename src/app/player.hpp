@@ -38,6 +38,15 @@ private:
   std::unique_ptr<Canvas> canvas;
   std::unique_ptr<Audio> audio;
   std::ofstream record, trace, digest, times;
+  // Ritmo e detalhe escolhidos pelo jogador, já em vigor.
+  struct Rhythm {
+    bool vsync = true;
+    int fps = 0; // 0: sem limite
+    Uint64 screen = 0;
+    bool operator==(const Rhythm &) const = default;
+  } rhythm;
+  std::vector<float> recent; // duração dos últimos quadros, em ms
+  float shownRate = 0, shownTime = 0;
   std::string error; // mostrado na janela até recarregar
 
   void openWindow();
@@ -52,6 +61,9 @@ private:
   J profile(int steps, const J &input);
   std::vector<std::pair<int, J>> tape(const std::string &path) const; // passos e entrada de cada linha
   void windowLoop();
+  void judge(float ms, const J &settings, float target); // mede o ritmo e, no automático, baixa o detalhe
+  void meter();
+  fs::path levelFile() const;
   void hotkey(SDL_Keycode key, bool &quit);
 };
 } // namespace adam

@@ -14,7 +14,7 @@ class Clock {
   bool even() const { return std::abs(period - step) < .0004; }
 
 public:
-  // period: quanto dura um quadro da tela, em segundos.
+  // period: quanto dura um quadro da tela, em segundos; 0 quando nada marca o compasso.
   explicit Clock(std::uint64_t now, double period = step) : last(now), period(period) {}
   void screen(double seconds) {
     if (std::abs(seconds - period) > 1e-6)
@@ -25,8 +25,8 @@ public:
     last = now;
     // A imagem aparece no compasso da tela, mas a medida oscila em torno dele. Contar em quadros
     // inteiros da tela tira o tremor do movimento; a sobra se acumula e volta quando soma um quadro.
-    const double whole = std::max(1., std::round(passed / period)) * period;
-    if (std::abs(passed - whole) < period * .35 && std::abs(drift + passed - whole) < period) {
+    const double whole = period > 0 ? std::max(1., std::round(passed / period)) * period : 0;
+    if (period > 0 && std::abs(passed - whole) < period * .35 && std::abs(drift + passed - whole) < period) {
       drift += passed - whole;
       passed = whole;
     } else
@@ -46,14 +46,20 @@ public:
 class Pace {
   std::uint64_t period, start = 0, due = 0;
   int frames = 0;
-  bool loose = false;
+  bool loose = false, fixed = false;
 
 public:
   explicit Pace(std::uint64_t period) : period(period) {}
   // A janela mudou: o vsync pode ter voltado.
-  void reset(std::uint64_t next) { period = next, frames = 0, loose = false; }
+  void reset(std::uint64_t next) { period = next, frames = 0, loose = fixed; }
+  // Segura sempre em `next` nanossegundos por quadro, com ou sem vsync; 0 deixa correr solto.
+  void limit(std::uint64_t next) { fixed = true, reset(next); }
+  // Volta a só cobrir a falta do vsync.
+  void follow(std::uint64_t next) { fixed = false, reset(next); }
   // Quantos nanossegundos esperar depois de apresentar.
   std::uint64_t wait(std::uint64_t now) {
+    if (!period)
+      return 0;
     if (!loose) {
       if (frames == 0)
         start = now;

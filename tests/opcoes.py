@@ -28,7 +28,7 @@ with game(rules=RULES, draw=DRAW) as folder:
     assert s["device"] == "xbox"
 
     # Controles: o botão novo de uma ação já era de outra, e as duas trocam
-    to_keys = [opened] + [down] * 7 + [ok]
+    to_keys = [opened] + [down] * 8 + [ok]
     s = play(*to_keys, down, ok)
     assert s["options"]["page"] == "keys" and s["options"]["wait"] == "boost"
     s = play(*to_keys, down, ok, pad(pressed="pad:a"))
@@ -37,6 +37,20 @@ with game(rules=RULES, draw=DRAW) as folder:
     assert s["persist"]["settings"]["keys"] == {"boost": ["F"]} and "options" not in s
     s = play(*to_keys, down, ok, pad(pressed="F"), down, ok)
     assert "keys" not in s["persist"]["settings"], "voltar ao padrão"
+
+    # Tela e desempenho: ritmo na página de tela; os gráficos só existem com o palco
+    to_screen = [opened] + [down] * 7 + [ok]
+    s = play(*to_screen, ok, down, left, left, down, ok, down, ok)
+    assert s["persist"]["settings"] == {"vsync": False, "fps": 300, "meter": True}, s["persist"]
+    assert "page" not in s["options"] and s["options"]["focus"] == "screen", "sem palco, depois da taxa vem Voltar"
+    write(folder, scene={"screen": {"w": 960, "h": 540, "stage": True}})
+    to_preset = to_screen + [down] * 3
+    assert play(*to_preset, right, right)["persist"]["settings"]["video"] == {"preset": "baixa"}
+    s = play(*to_preset, right, right, down, ok, down, right)  # sombras: de Simples para Altas
+    assert s["options"]["page"] == "video" and s["persist"]["settings"]["video"] == {"preset": "baixa", "shadows": 2}
+    s = play(*to_preset, right, right, down, ok, down, right, back, pad(up=True), right)
+    assert s["persist"]["settings"]["video"] == {"preset": "baixa"}, "a predefinição desfaz os ajustes à mão"
+    write(folder, scene={})
 
     # Vagas: na memória, dentro do --save e no disco
     idle = [{"steps": 5}]

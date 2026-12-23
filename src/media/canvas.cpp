@@ -111,6 +111,8 @@ void Canvas::unloadIdle() {
   }
 }
 void Canvas::draw(const J &state) {
+  const J *chosen = lookup(state, "persist.settings.video");
+  video = chosen && chosen->is_object() ? *chosen : J::object();
   const J *wanted = lookup(state, "persist.settings.text");
   const float size = wanted && wanted->is_number() ? std::clamp(wanted->get<float>(), .5f, 2.f) : 1;
   if (size != reading) {
@@ -125,6 +127,25 @@ void Canvas::draw(const J &state) {
     SDL_SetRenderTarget(r, nullptr);
     SDL_SetRenderClipRect(r, nullptr);
     throw;
+  }
+}
+Stage &Canvas::theStage() {
+  if (!stage)
+    stage = std::make_unique<Stage>(r, folder), applied = false;
+  return *stage;
+}
+void Canvas::prepare(const std::function<void(float)> &progress) { theStage().warm(progress); }
+void Canvas::waiting(const std::string &title, float done) {
+  begin();
+  const float unit = float(std::min(screen.w, screen.h)) / 540, w = 300 * unit, x = (float(screen.w) - w) / 2, y = float(screen.h) * .54f;
+  TextStyle style;
+  style.size = 18 * unit;
+  style.align = 1;
+  text(float(screen.w) / 2, y - 40 * unit, title, {.92f, .88f, .8f, 1}, style, 0);
+  for (const auto &[part, shade] : {std::pair{1.f, Uint8(50)}, std::pair{std::clamp(done, 0.f, 1.f), Uint8(225)}}) {
+    const SDL_FRect bar{x, y, w * part, 4 * unit};
+    SDL_SetRenderDrawColor(r, shade, shade, shade, 255);
+    SDL_RenderFillRect(r, &bar);
   }
 }
 void Canvas::forget() {

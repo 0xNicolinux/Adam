@@ -46,6 +46,13 @@ public:
     float shadowNear = 60, shadowFar = 340, shadowAt = 40;
     float quality = 1; // fração da resolução em que a cena é calculada
   };
+  // Quanto a placa trabalha, sem mudar a cena. O jogador escolhe em s.persist.settings.video; os níveis
+  // prontos estão em src/api/opcoes.lua. Os valores daqui são os da predefinição Alta.
+  struct Detail {
+    float scale = 1; // resolução interna: fração da tela, até 2
+    int shadows = 2, clouds = 3, water = 2, foliage = 2, textures = 2;
+    bool ao = true, aa = true, blur = true, bloom = true, rays = true, grain = true;
+  };
   struct Card { // igual ao de cartao.vert
     Vec4 at, rect, uv, tint, vel, kind, base, stripe;
   };
@@ -68,6 +75,9 @@ public:
   // live: janela, com história entre quadros. Senão, cada captura soma várias amostras do mesmo
   // instante, e o mesmo estado dá sempre a mesma imagem.
   void begin(const Setup &setup, bool live);
+  void detail(const Detail &d);
+  // Monta todos os pipelines de uma vez, em paralelo. progress recebe de 0 a 1 enquanto isso.
+  void warm(const std::function<void(float)> &progress);
   const Figure &figure(const std::string &map, const std::string &id);
   void card(const Figure &f, Card c);  // completa rect e uv a partir da figura
   void plain(const Card &c);           // fumaça, brilho, risco

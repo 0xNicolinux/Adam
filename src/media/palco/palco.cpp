@@ -2,8 +2,10 @@
 #include "core/json.hpp"
 #include "shaders.hpp"
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstring>
+#include <mutex>
 #include <numbers>
 #include <set>
 #include <thread>
@@ -11,7 +13,7 @@
 namespace adam {
 namespace {
 constexpr float pi = std::numbers::pi_v<float>;
-constexpr int mapSide = 2048, envW = 512, envH = 256, envLevels = 7, layerSide = 1024, maxLayers = 32;
+constexpr int envW = 512, envH = 256, envLevels = 7, layerSide = 1024, maxLayers = 32;
 constexpr auto hdr = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
 constexpr auto depthFormat = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
 
@@ -35,7 +37,7 @@ Mat4 moved(Mat4 m, Vec3 t) { // m * translação
 struct FrameData { // igual ao bloco Frame de comum.glsl
   Mat4 vp, vpNow, vpOld, sunNear, sunFar;
   Vec4 eye, right, ahead, lens, size, sun, sunColor, env, fog, fogColor, wind, water, waterDeep,
-      waterClear, cloud, cloudColor, bounce, misc, sh[9];
+      waterClear, cloud, cloudColor, bounce, detail, misc, sh[9];
 };
 struct Vertex {
   float x, y, z;
@@ -97,6 +99,7 @@ struct Pixels { // imagem já decodificada, à espera de subir para a placa
   int w = 0, h = 0;
   std::vector<Uint8> data;
   int packed = 0; // níveis já reduzidos e comprimidos em BC7; 0 é RGBA comum
+  int full = 0;   // largura original, quando comprimida
 };
 // Cor: alfa pré-multiplicado em luz linear e guardado em sRGB, para a filtragem ser correta.
 Pixels colorPixels(const fs::path &file) {
@@ -144,7 +147,8 @@ Pixels plainPixels(const fs::path &file) {
   return out;
 }
 // NOME.bc7, de tools/folhas.py: todos os níveis, em blocos de 4 × 4 que a placa lê direto.
-Pixels packedPixels(const fs::path &file) {
+// skip: quantos níveis, dos maiores, deixar de fora para poupar memória da placa.
+Pixels packedPixels(const fs::path &file, int skip = 0) {
   const auto bytes = readFile(file);
   Uint32 head[4]{};
   check(bytes.size() > 24 && !std::memcmp(bytes.data(), "ADAMBC7\1", 8), "BC7 ilegível: " + textOf(file.filename()));
@@ -154,12 +158,17 @@ Pixels packedPixels(const fs::path &file) {
   for (Uint32 l = 0; l < head[2]; ++l)
     need += size_t((std::max(1u, head[0] >> l) + 3) / 4) * ((std::max(1u, head[1] >> l) + 3) / 4) * 16;
   check(need == head[3], "BC7 com medidas inválidas: " + textOf(file.filename()));
-  return {int(head[0]), int(head[1]), inflate(bytes.data() + 24, bytes.size() - 24, need), int(head[2])};
+  Pixels out{int(head[0]), int(head[1]), inflate(bytes.data() + 24, bytes.size() - 24, need), int(head[2]), int(head[0])};
+  size_t drop = 0;
+  for (; skip > 0 && out.packed > 3 && out.w % 8 == 0 && out.h % 8 == 0; --skip, --out.packed, out.w /= 2, out.h /= 2)
+    drop += size_t(out.w / 4) * size_t(out.h / 4) * 16;
+  out.data.erase(out.data.begin(), out.data.begin() + std::ptrdiff_t(drop));
+  return out;
 }
 // Acha e lê a imagem. O PNG, quando existe, vale mais que a versão comprimida.
 fs::path findPixels(const fs::path &assets, const std::string &name) { return findAsset(assets, name, {".png", ".jpg", ".bc7"}); }
-Pixels anyPixels(const fs::path &file, bool color) {
-  return file.empty() ? Pixels{} : file.extension() == ".bc7" ? packedPixels(file) : color ? colorPixels(file) : plainPixels(file);
+Pixels anyPixels(const fs::path &file, bool color, int skip = 0) {
+  return file.empty() ? Pixels{} : file.extension() == ".bc7" ? packedPixels(file, skip) : color ? colorPixels(file) : plainPixels(file);
 }
 } // namespace
 
@@ -168,6 +177,8 @@ struct Stage::Impl {
   SDL_GPUDevice *gpu;
   fs::path assets;
   Setup set;
+  Detail much;
+  int mapSide = 0; // lado de cada metade do mapa de sombra
   bool live = false;
 
   struct Sheet {
@@ -177,6 +188,7 @@ struct Stage::Impl {
     std::array<Pixels, 3> got; // lidas, à espera de subir
     int up = 0;                // quantas das três já foram tratadas
     float w = 1, h = 1;
+    float shrunk = 1; // tamanho na placa em relação ao original
     bool asked = false;
     unsigned long used = 0;
   };
@@ -233,6 +245,7 @@ struct Stage::Impl {
     std::vector<Card> cards;
     std::vector<int> sheets;
     std::vector<Brief> briefs;
+    bool wild = false; // planta de um bloco: a vegetação rala deixa parte das pequenas de fora
     int slot = -1; // onde começa no acervo da placa; −1: não coube e vai a cada quadro
     unsigned long used = 0;
   };
@@ -316,7 +329,7 @@ struct Stage::Impl {
     flatMat = texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, 1, 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
     black = texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, 1, 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
     upload(flatNormal, n, 4, 1, 1), upload(flatMat, m, 4, 1, 1), upload(black, k, 4, 1, 1);
-    sunMap = texture(depthFormat, mapSide * 2, mapSide, SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET);
+    shadowSize();
   }
   ~Impl() {
     SDL_WaitForGPUIdle(gpu);
@@ -338,6 +351,25 @@ struct Stage::Impl {
     for (auto *f : {&cardFlow, &orderFlow})
       SDL_ReleaseGPUBuffer(gpu, f->buffer), SDL_ReleaseGPUTransferBuffer(gpu, f->transfer);
     SDL_ReleaseGPUBuffer(gpu, stockBuffer);
+  }
+
+  void shadowSize() {
+    const int side = much.shadows >= 3 ? 4096 : much.shadows == 2 ? 2048 : much.shadows == 1 ? 1024 : 16;
+    if (side == mapSide)
+      return;
+    SDL_ReleaseGPUTexture(gpu, sunMap);
+    mapSide = side;
+    sunMap = texture(depthFormat, side * 2, side, SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET);
+  }
+  void choose(const Detail &d) {
+    const bool sheets_ = d.textures != much.textures, sizes = d.clouds != much.clouds || d.water != much.water;
+    much = d;
+    shadowSize();
+    if (sheets_)
+      for (auto &s : sheets) // voltam do disco no tamanho novo
+        release(s);
+    if (sizes)
+      dropTargets();
   }
 
   // --- Recursos
@@ -542,11 +574,12 @@ struct Stage::Impl {
       const auto file = findPixels(assets, s.name);
       check(!file.empty(), "imagem não encontrada em assets/: " + s.name);
       const auto n = findPixels(assets, stem + "_n"), m = findPixels(assets, stem + "_m");
+      const int skip = 2 - much.textures;
       s.coming = std::async(std::launch::async, [=] {
         std::array<Pixels, 3> p;
-        auto b = std::async(std::launch::async, [&] { return anyPixels(n, false); });
-        auto c = std::async(std::launch::async, [&] { return anyPixels(m, false); });
-        p[0] = anyPixels(file, true);
+        auto b = std::async(std::launch::async, [&] { return anyPixels(n, false, skip); });
+        auto c = std::async(std::launch::async, [&] { return anyPixels(m, false, skip); });
+        p[0] = anyPixels(file, true, skip);
         p[1] = b.get(), p[2] = c.get();
         return p;
       });
@@ -557,6 +590,7 @@ struct Stage::Impl {
         return false;
       s.got = s.coming.get();
       s.w = float(s.got[0].w), s.h = float(s.got[0].h);
+      s.shrunk = s.got[0].packed ? float(s.got[0].w) / float(s.got[0].full) : 1;
     }
     // Várias folhas grandes no mesmo quadro travariam o voo: na janela sobem em doses.
     for (; s.up < 3; ++s.up) {
@@ -667,7 +701,7 @@ struct Stage::Impl {
       auto *pass = SDL_BeginGPURenderPass(cmd, &t, 1, nullptr);
       const float k = float(l) / (envLevels - 1);
       const Vec4 p{k * k, 0, 0, 0};
-      full(cmd, pass, "filtra", hdr, {{raw, around}}, 0, &p, sizeof p);
+      full(cmd, pass, "filtra", {{raw, around}}, 0, &p, sizeof p);
       SDL_EndGPURenderPass(pass);
     }
     SDL_SubmitGPUCommandBuffer(cmd);
@@ -698,14 +732,96 @@ struct Stage::Impl {
   }
   struct Shape_ {
     std::vector<SDL_GPUTextureFormat> targets;
-    bool deep = false, write = false, blend = false, mesh = false, keepAlpha = false, bias = false;
+    bool deep = false, write = false, blend = false, mesh = false, bias = false;
     SDL_GPUCompareOp op = SDL_GPU_COMPAREOP_GREATER_OR_EQUAL;
   };
-  SDL_GPUGraphicsPipeline *pipe(const std::string &key, SDL_GPUShader *vs, SDL_GPUShader *fs_, const Shape_ &o) {
+  struct Part {
+    std::string name;
+    int samplers = 0, buffers = 0, uniforms = 0;
+  };
+  struct Recipe {
+    Part vert, frag;
+    Shape_ shape;
+  };
+  // Tudo o que o palco usa está nesta lista: warm() monta todos ao abrir, e nada fica para o meio do jogo.
+  static const std::map<std::string, Recipe> &recipes() {
+    static const auto all = [] {
+      const Part sheet{"cartao.vert", 0, 3, 2}, grid{"terreno.vert", 0, 0, 2}, screen{"tela.vert"};
+      const Part figure{"cartao.frag", 9, 2, 1}, soil{"terreno.frag", 7, 0, 2}, sky{"ceu.frag", 4, 0, 2}, none{"nada.frag"};
+      Shape_ scene{{hdr, hdr}, true}, mirror{{hdr}, true}, deep{{}, true, true};
+      auto with = [](Shape_ s, auto change) { return change(s), s; };
+      auto mesh = [](Shape_ &s) { s.mesh = s.write = true; };
+      const auto sun = with(deep, [](Shape_ &s) { s.bias = true, s.op = SDL_GPU_COMPAREOP_LESS_OR_EQUAL; });
+      std::map<std::string, Recipe> m{
+          {"cartao", {sheet, figure, with(scene, [](Shape_ &s) { s.blend = true; })}},
+          {"cartaor", {sheet, figure, with(mirror, [](Shape_ &s) { s.blend = s.write = true; })}},
+          {"ceu", {screen, sky, scene}},
+          {"ceur", {screen, sky, mirror}},
+          {"terreno", {grid, soil, with(scene, mesh)}},
+          {"terrenor", {grid, soil, with(mirror, mesh)}},
+          {"agua", {{"agua.vert", 0, 0, 2}, {"agua.frag", 6, 0, 1}, with(scene, [](Shape_ &s) { s.blend = s.write = true; })}},
+          {"terreno sombra", {grid, none, with(sun, mesh)}},
+          {"cartao sombra", {sheet, {"cartao_sombra.frag", 3, 2, 1}, sun}},
+          {"terreno fundo", {grid, none, with(deep, mesh)}},
+          {"cartao fundo", {sheet, {"cartao_fundo.frag", 3, 2, 1}, deep}}};
+      auto full = [&](const char *name, SDL_GPUTextureFormat to, int samplers, int uniforms, bool blend = false) {
+        m[name] = {screen, {std::string(name) + ".frag", samplers, 0, uniforms}, {{to}, false, false, blend}};
+      };
+      full("filtra", hdr, 1, 1), full("linear", SDL_GPU_TEXTUREFORMAT_R32_FLOAT, 1, 1);
+      full("oclusao", SDL_GPU_TEXTUREFORMAT_R8G8_UNORM, 1, 1), full("suaviza", SDL_GPU_TEXTUREFORMAT_R8G8_UNORM, 2, 1);
+      full("nuvens", hdr, 5, 1), full("funde", hdr, 2, 1, true), full("temporal", hdr, 4, 2);
+      full("ladrilho", SDL_GPU_TEXTUREFORMAT_R16G16_FLOAT, 1, 1), full("movimento", hdr, 4, 2);
+      full("desce", hdr, 1, 1), full("sobe", hdr, 1, 1, true), full("final", SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, 3, 2);
+      return m;
+    }();
+    return all;
+  }
+  SDL_GPUGraphicsPipeline *pipe(const std::string &key) {
     if (const auto it = pipes.find(key); it != pipes.end())
       return it->second;
+    const auto &how = recipes().at(key);
+    for (const auto *p : {&how.vert, &how.frag})
+      shader(p->name, p->samplers, p->buffers, p->uniforms);
+    return pipes[key] = build(key, how);
+  }
+  // O driver só compila de verdade ao montar o pipeline. Feito no primeiro uso, trava o voo por um instante.
+  void warm(const std::function<void(float)> &progress) {
+    std::vector<const std::pair<const std::string, Recipe> *> left;
+    for (const auto &r_ : recipes())
+      if (!pipes.contains(r_.first)) {
+        left.push_back(&r_);
+        for (const auto *p : {&r_.second.vert, &r_.second.frag})
+          shader(p->name, p->samplers, p->buffers, p->uniforms);
+      }
+    std::atomic<size_t> next = 0, done = 0;
+    std::mutex lock;
+    std::string wrong;
+    const size_t many = std::min(left.size(), size_t(std::clamp(int(std::thread::hardware_concurrency()) - 1, 1, 8)));
+    std::vector<std::jthread> crew;
+    for (size_t n = 0; n < many; ++n)
+      crew.emplace_back([&] {
+        for (size_t i; (i = next++) < left.size(); ++done)
+          try {
+            auto *made = build(left[i]->first, left[i]->second);
+            const std::lock_guard hold(lock);
+            pipes[left[i]->first] = made;
+          } catch (const std::exception &e) {
+            const std::lock_guard hold(lock);
+            wrong = e.what();
+          }
+      });
+    while (done < left.size()) {
+      if (progress)
+        progress(float(done) / float(left.size()));
+      SDL_Delay(4);
+    }
+    crew.clear();
+    check(wrong.empty(), wrong);
+  }
+  SDL_GPUGraphicsPipeline *build(const std::string &key, const Recipe &how) const {
+    const auto &o = how.shape;
     SDL_GPUGraphicsPipelineCreateInfo i{};
-    i.vertex_shader = vs, i.fragment_shader = fs_;
+    i.vertex_shader = shaders.at(how.vert.name), i.fragment_shader = shaders.at(how.frag.name);
     i.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
     const SDL_GPUVertexBufferDescription vb{0, sizeof(Vertex), SDL_GPU_VERTEXINPUTRATE_VERTEX, 0};
     const SDL_GPUVertexAttribute at[]{{0, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, 0},
@@ -743,19 +859,12 @@ struct Stage::Impl {
     }
     auto *p = SDL_CreateGPUGraphicsPipeline(gpu, &i);
     check(p, "palco, " + key + ": " + SDL_GetError());
-    return pipes[key] = p;
+    return p;
   }
   // Passada de tela cheia. frame: 1 quando o shader usa o bloco Frame.
-  void full(SDL_GPUCommandBuffer *cmd, SDL_GPURenderPass *pass, const std::string &name, SDL_GPUTextureFormat target,
-            const std::vector<SDL_GPUTextureSamplerBinding> &in, int frame, const void *extra, Uint32 size, bool blend = false,
-            bool deep = false, bool two = false) {
-    Shape_ o;
-    o.targets = {target};
-    if (two)
-      o.targets.push_back(hdr);
-    o.blend = blend, o.deep = deep;
-    const std::string key = name + std::to_string(target) + (blend ? "m" : "") + (deep ? "p" : "") + (two ? "2" : "");
-    SDL_BindGPUGraphicsPipeline(pass, pipe(key, shader("tela.vert", 0, 0, 0), shader(name + ".frag", int(in.size()), 0, frame + (size ? 1 : 0)), o));
+  void full(SDL_GPUCommandBuffer *cmd, SDL_GPURenderPass *pass, const std::string &name,
+            const std::vector<SDL_GPUTextureSamplerBinding> &in, int frame, const void *extra, Uint32 size) {
+    SDL_BindGPUGraphicsPipeline(pass, pipe(name));
     if (!in.empty())
       SDL_BindGPUFragmentSamplers(pass, 0, in.data(), Uint32(in.size()));
     if (size)
@@ -784,9 +893,10 @@ struct Stage::Impl {
     depth = texture(depthFormat, w, h, deep);
     linear = texture(SDL_GPU_TEXTUREFORMAT_R32_FLOAT, w, h, use);
     ao = texture(SDL_GPU_TEXTUREFORMAT_R8G8_UNORM, w, h, use), aoSoft = texture(SDL_GPU_TEXTUREFORMAT_R8G8_UNORM, w, h, use);
-    mirror = texture(hdr, w / 2, h / 2, use), mirrorDepth = texture(depthFormat, w / 2, h / 2, deep);
+    const int m = much.water >= 2 ? 2 : 4, c = much.clouds >= 2 ? 2 : 4; // reflexo e nuvens em fração da cena
+    mirror = texture(hdr, w / m, h / m, use), mirrorDepth = texture(depthFormat, w / m, h / m, deep);
     color = texture(hdr, w, h, use), motion = texture(hdr, w, h, use);
-    clouds = texture(hdr, w / 2, h / 2, use);
+    clouds = texture(hdr, w / c, h / c, use);
     history[0] = texture(hdr, w, h, use), history[1] = texture(hdr, w, h, use);
     tiles = texture(SDL_GPU_TEXTUREFORMAT_R16G16_FLOAT, std::max(1, w / 20), std::max(1, h / 20), use);
     sharp = texture(hdr, w, h, use);
@@ -818,7 +928,7 @@ struct Stage::Impl {
     Vec3 c = set.eye + ahead * at;
     c.y = std::max(0.f, c.y - at * .35f);
     // Anda de texel em texel: a sombra não ferve quando a câmera se move.
-    const float texel = 2 * size / mapSide;
+    const float texel = 2 * size / float(mapSide);
     const float u = std::floor(dot(c, side) / texel) * texel, v = std::floor(dot(c, up) / texel) * texel;
     const Vec3 e = set.eye;
     const float eu = dot(e, side) - u, ev = dot(e, up) - v, range = size * 4 + 200, el = dot(e, l) - dot(c, l);
@@ -854,6 +964,8 @@ struct Stage::Impl {
     f.cloud = {s.cloudBase, s.cloudTop, s.cover, s.dense};
     f.cloudColor = {s.cloudTint.x, s.cloudTint.y, s.cloudTint.z, s.cloudSize};
     f.bounce = {s.bounce.x, s.bounce.y, s.bounce.z, s.wet};
+    constexpr float taps[]{0, 4, 8, 12}, puffs[]{28, 28, 48, 80, 128}, twist[]{14, 14, 20, 28, 36};
+    f.detail = {float(mapSide), taps[much.shadows], puffs[much.clouds], twist[much.clouds]};
     f.misc = {float(index), 0, s.exposure, s.sunDisc};
     // Gira os harmônicos de cada céu em torno do eixo vertical e mistura os dois.
     auto addSky = [&](const Sky &k, float yaw, float power) {
@@ -941,7 +1053,7 @@ struct Stage::Impl {
       if (d < -c.reach || d > 9000)
         return;
       const bool visible = d > near_ && std::abs(x) * fx < d * 1.03f + c.reach * fx;
-      const bool shades = c.sheet >= 0 && c.soft == 0 && d < set.shadowFar * 2 && std::abs(x) < set.shadowFar * 1.6f;
+      const bool shades = much.shadows > 0 && c.sheet >= 0 && c.soft == 0 && d < set.shadowFar * 2 && std::abs(x) < set.shadowFar * 1.6f;
       if (!visible && !shades)
         return;
       if (c.sheet >= 0) {
@@ -961,6 +1073,7 @@ struct Stage::Impl {
             casts[n].push_back({d, id, c.sheet});
         }
     };
+    const Uint32 rare = much.foliage >= 2 ? ~0u : much.foliage == 1 ? ~0u / 10 * 6 : ~0u / 10 * 3;
     loose = cards;
     for (size_t i = 0; i < cards.size(); ++i)
       place(brief(cards[i], cardSheets[i]), stock + Uint32(i));
@@ -970,7 +1083,8 @@ struct Stage::Impl {
         if (b.slot < 0)
           at = stock + Uint32(loose.size()), loose.insert(loose.end(), b.cards.begin(), b.cards.end());
         for (size_t i = 0; i < b.briefs.size(); ++i)
-          place(b.briefs[i], at + Uint32(i));
+          if (!b.wild || b.briefs[i].reach > 2.6f || Uint32(i) * 2654435761u < rare)
+            place(b.briefs[i], at + Uint32(i));
       }
     std::stable_sort(smoke.begin(), smoke.end(), [](const Item &a, const Item &b) { return a.d > b.d; });
     plain.clear();
@@ -1056,7 +1170,7 @@ struct Stage::Impl {
           maps[2].texture = s.mat;
       }
       SDL_BindGPUFragmentSamplers(pass, 0, maps, 3);
-      const Vec4 p{float(run.first), mode, 0, 0};
+      const Vec4 p{float(run.first), mode, run.sheet >= 0 ? sheets[size_t(run.sheet)].shrunk : 1.f, 0};
       SDL_PushGPUVertexUniformData(cmd, 1, &p, sizeof p);
       SDL_DrawGPUPrimitives(pass, 6, run.count, 0, 0);
     }
@@ -1086,12 +1200,7 @@ struct Stage::Impl {
   // defender delas, então vêm depois, a não ser que a câmera esteja dentro da camada.
   bool smokeLast() const { return set.dense > 0 && !airy.empty() && (set.eye.y < set.cloudBase || set.eye.y > set.cloudTop); }
   void paint(SDL_GPUCommandBuffer *cmd, SDL_GPURenderPass *pass, const std::vector<Run> &runs, bool mirrored) {
-    Shape_ m;
-    m.targets = {hdr};
-    if (!mirrored)
-      m.targets.push_back(hdr);
-    m.deep = m.blend = true, m.write = mirrored;
-    SDL_BindGPUGraphicsPipeline(pass, pipe(mirrored ? "cartaor" : "cartao", shader("cartao.vert", 0, 3, 2), shader("cartao.frag", 9, 2, 1), m));
+    SDL_BindGPUGraphicsPipeline(pass, pipe(mirrored ? "cartaor" : "cartao"));
     const SDL_GPUTextureSamplerBinding in[]{skyOf(set.skyA), skyOf(set.skyB.empty() ? set.skyA : set.skyB), {sunMap, compare}, {aoSoft, point}, {noise, wrap}, {linear, point}};
     SDL_BindGPUFragmentSamplers(pass, 3, in, 6);
     figures(cmd, pass, runs, 0, 1);
@@ -1104,61 +1213,49 @@ struct Stage::Impl {
     auto *pass = SDL_BeginGPURenderPass(cmd, c, mirrored ? 1 : 2, &d);
     uniforms(cmd, f);
     const auto a = skyOf(set.skyA), b = skyOf(set.skyB.empty() ? set.skyA : set.skyB);
-    Shape_ o;
-    o.targets = {hdr};
-    if (!mirrored)
-      o.targets.push_back(hdr);
-    o.deep = true;
     const std::string tag = mirrored ? "r" : "";
     if (!set.skyA.empty()) {
       const auto &ka = sky(set.skyA), &kb = sky(set.skyB.empty() ? set.skyA : set.skyB);
       const Vec4 p[3]{ka.crop, kb.crop, {ka.photo ? ka.peak : 0, kb.photo ? kb.peak : 0, 0, 0}};
       const SDL_GPUTextureSamplerBinding in[]{{ka.photo ? ka.photo : black, edge}, {kb.photo ? kb.photo : black, edge}, a, b};
-      SDL_BindGPUGraphicsPipeline(pass, pipe("ceu" + tag, shader("tela.vert", 0, 0, 0), shader("ceu.frag", 4, 0, 2), o));
+      SDL_BindGPUGraphicsPipeline(pass, pipe("ceu" + tag));
       SDL_BindGPUFragmentSamplers(pass, 0, in, 4);
       SDL_PushGPUFragmentUniformData(cmd, 1, p, sizeof p);
       SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
     }
-    if (!groundKeys.empty()) {
-      Shape_ m = o;
-      m.mesh = true, m.write = true;
-      SDL_BindGPUGraphicsPipeline(pass, pipe("terreno" + tag, shader("terreno.vert", 0, 0, 2), shader("terreno.frag", 7, 0, 2), m));
+    const bool bare = mirrored && much.water == 0; // reflexo só do céu
+    if (!groundKeys.empty() && !bare) {
+      SDL_BindGPUGraphicsPipeline(pass, pipe("terreno" + tag));
       const SDL_GPUTextureSamplerBinding in[]{{groundColor, wrap}, {groundRelief, wrap}, a, b, {sunMap, compare}, {aoSoft, point}, {noise, wrap}};
       SDL_BindGPUFragmentSamplers(pass, 0, in, 7);
       land(cmd, pass, 0, true);
     }
     if (set.water && !mirrored) {
-      Shape_ m = o;
-      m.blend = true, m.write = true;
-      SDL_BindGPUGraphicsPipeline(pass, pipe("agua", shader("agua.vert", 0, 0, 2), shader("agua.frag", 6, 0, 1), m));
+      SDL_BindGPUGraphicsPipeline(pass, pipe("agua"));
       const SDL_GPUTextureSamplerBinding in[]{{mirror, edge}, {linear, point}, a, b, {sunMap, compare}, {noise, wrap}};
       SDL_BindGPUFragmentSamplers(pass, 0, in, 6);
       SDL_DrawGPUPrimitives(pass, 220 * 180 * 6, 1, 0, 0);
     }
-    paint(cmd, pass, sorted, mirrored);
-    if (mirrored || !smokeLast())
+    if (!bare)
+      paint(cmd, pass, sorted, mirrored);
+    if (!bare && (mirrored || !smokeLast()))
       paint(cmd, pass, airy, mirrored);
     SDL_EndGPURenderPass(pass);
   }
   void render(SDL_GPUCommandBuffer *cmd, const FrameData &f) {
-    { // Sombra do sol: perto na metade esquerda do mapa, longe na direita
+    if (much.shadows > 0) { // Sombra do sol: perto na metade esquerda do mapa, longe na direita
       const auto d = deepTarget(sunMap, 1, false);
       auto *pass = SDL_BeginGPURenderPass(cmd, nullptr, 0, &d);
       uniforms(cmd, f);
-      Shape_ o;
-      o.deep = o.write = o.bias = true;
-      o.op = SDL_GPU_COMPAREOP_LESS_OR_EQUAL;
       for (int half_ = 0; half_ < 2; ++half_) {
-        const SDL_GPUViewport v{float(half_ * mapSide), 0, mapSide, mapSide, 0, 1};
+        const SDL_GPUViewport v{float(half_ * mapSide), 0, float(mapSide), float(mapSide), 0, 1};
         const SDL_Rect sc{half_ * mapSide, 0, mapSide, mapSide};
         SDL_SetGPUViewport(pass, &v), SDL_SetGPUScissor(pass, &sc);
         if (!groundKeys.empty()) {
-          Shape_ m = o;
-          m.mesh = true;
-          SDL_BindGPUGraphicsPipeline(pass, pipe("terreno sombra", shader("terreno.vert", 0, 0, 2), shader("nada.frag", 0, 0, 0), m));
+          SDL_BindGPUGraphicsPipeline(pass, pipe("terreno sombra"));
           land(cmd, pass, float(half_ + 1), false);
         }
-        SDL_BindGPUGraphicsPipeline(pass, pipe("cartao sombra", shader("cartao.vert", 0, 3, 2), shader("cartao_sombra.frag", 3, 2, 1), o));
+        SDL_BindGPUGraphicsPipeline(pass, pipe("cartao sombra"));
         figures(cmd, pass, solid[half_], float(half_ + 1), 0);
       }
       SDL_EndGPURenderPass(pass);
@@ -1167,30 +1264,32 @@ struct Stage::Impl {
       const auto d = deepTarget(depth, 0, false);
       auto *pass = SDL_BeginGPURenderPass(cmd, nullptr, 0, &d);
       uniforms(cmd, f);
-      Shape_ o;
-      o.deep = o.write = true;
       if (!groundKeys.empty()) {
-        Shape_ m = o;
-        m.mesh = true;
-        SDL_BindGPUGraphicsPipeline(pass, pipe("terreno fundo", shader("terreno.vert", 0, 0, 2), shader("nada.frag", 0, 0, 0), m));
+        SDL_BindGPUGraphicsPipeline(pass, pipe("terreno fundo"));
         land(cmd, pass, 0, false);
       }
-      SDL_BindGPUGraphicsPipeline(pass, pipe("cartao fundo", shader("cartao.vert", 0, 3, 2), shader("cartao_fundo.frag", 3, 2, 1), o));
+      SDL_BindGPUGraphicsPipeline(pass, pipe("cartao fundo"));
       figures(cmd, pass, first, 0, 0); // a fumaça fica de fora: ela nunca cobre o que está atrás
       SDL_EndGPURenderPass(pass);
     }
-    auto quad = [&](SDL_GPUTexture *to, const char *name, SDL_GPUTextureFormat format, const std::vector<SDL_GPUTextureSamplerBinding> &in,
+    auto quad = [&](SDL_GPUTexture *to, const char *name, const std::vector<SDL_GPUTextureSamplerBinding> &in,
                     const void *extra = nullptr, Uint32 size = 0, bool blend = false, bool useFrame = true) {
       const auto c = target(to, false, blend);
       auto *pass = SDL_BeginGPURenderPass(cmd, &c, 1, nullptr);
       if (useFrame)
         uniforms(cmd, f);
-      full(cmd, pass, name, format, in, useFrame, extra, size, blend);
+      full(cmd, pass, name, in, useFrame, extra, size);
       SDL_EndGPURenderPass(pass);
     };
-    quad(linear, "linear", SDL_GPU_TEXTUREFORMAT_R32_FLOAT, {{depth, point}});
-    quad(ao, "oclusao", SDL_GPU_TEXTUREFORMAT_R8G8_UNORM, {{linear, point}});
-    quad(aoSoft, "suaviza", SDL_GPU_TEXTUREFORMAT_R8G8_UNORM, {{ao, point}, {linear, point}});
+    quad(linear, "linear", {{depth, point}});
+    if (much.ao) {
+      quad(ao, "oclusao", {{linear, point}});
+      quad(aoSoft, "suaviza", {{ao, point}, {linear, point}});
+    } else {
+      auto c = target(aoSoft, true);
+      c.clear_color = {1, 1, 1, 1};
+      SDL_EndGPURenderPass(SDL_BeginGPURenderPass(cmd, &c, 1, nullptr));
+    }
     if (set.water) {
       FrameData m = f;
       m.eye.y = 2 * set.level - f.eye.y;
@@ -1204,8 +1303,8 @@ struct Stage::Impl {
     scene(cmd, f, false);
     const auto a = skyOf(set.skyA), b = skyOf(set.skyB.empty() ? set.skyA : set.skyB);
     if (set.dense > 0) {
-      quad(clouds, "nuvens", hdr, {{linear, point}, {shape, wrap}, {noise, wrap}, a, b});
-      quad(color, "funde", hdr, {{clouds, edge}, {linear, point}}, nullptr, 0, true);
+      quad(clouds, "nuvens", {{linear, point}, {shape, wrap}, {noise, wrap}, a, b});
+      quad(color, "funde", {{clouds, edge}, {linear, point}}, nullptr, 0, true);
       if (smokeLast()) {
         const SDL_GPUColorTargetInfo c[2]{target(color, false, true), target(motion, false, true)};
         const auto d = deepTarget(depth, 0, true);
@@ -1217,25 +1316,25 @@ struct Stage::Impl {
     }
   }
   void finish(SDL_GPUCommandBuffer *cmd, const FrameData &f, SDL_GPUTexture *resolved) {
-    auto quad = [&](SDL_GPUTexture *to, const char *name, SDL_GPUTextureFormat format, const std::vector<SDL_GPUTextureSamplerBinding> &in,
+    auto quad = [&](SDL_GPUTexture *to, const char *name, const std::vector<SDL_GPUTextureSamplerBinding> &in,
                     const Vec4 *extra, int n, bool useFrame, bool blend = false) {
       const auto c = target(to, false, blend);
       auto *pass = SDL_BeginGPURenderPass(cmd, &c, 1, nullptr);
       if (useFrame)
         uniforms(cmd, f);
-      full(cmd, pass, name, format, in, useFrame, extra, Uint32(n) * Uint32(sizeof(Vec4)), blend);
+      full(cmd, pass, name, in, useFrame, extra, Uint32(n) * Uint32(sizeof(Vec4)));
       SDL_EndGPURenderPass(pass);
     };
-    quad(tiles, "ladrilho", SDL_GPU_TEXTUREFORMAT_R16G16_FLOAT, {{motion, point}}, nullptr, 0, true);
+    quad(tiles, "ladrilho", {{motion, point}}, nullptr, 0, true);
     const Vec4 m{set.shutter * (1.f / 60) / std::max(set.dt, 1e-3f), 34.f * float(h) / 1080, 0, 0};
-    quad(sharp, "movimento", hdr, {{resolved, edge}, {motion, point}, {tiles, edge}, {linear, point}}, &m, 1, true);
-    for (size_t n = 0; n < bloom.size(); ++n) {
+    quad(sharp, "movimento", {{resolved, edge}, {motion, point}, {tiles, edge}, {linear, point}}, &m, 1, true);
+    for (size_t n = 0; n < bloom.size() && set.bloom > 0; ++n) {
       const Vec4 p{n == 0 ? 1.f : 0.f, 0, 0, 0};
-      quad(bloom[n], "desce", hdr, {{n ? bloom[n - 1] : sharp, edge}}, &p, 1, false);
+      quad(bloom[n], "desce", {{n ? bloom[n - 1] : sharp, edge}}, &p, 1, false);
     }
-    for (size_t n = bloom.size(); n-- > 1;) {
+    for (size_t n = set.bloom > 0 ? bloom.size() : 0; n-- > 1;) {
       const Vec4 p{1, .62f, 0, 0}; // cada nível entra por cima do anterior
-      quad(bloom[n - 1], "sobe", hdr, {{bloom[n], edge}}, &p, 1, false, true);
+      quad(bloom[n - 1], "sobe", {{bloom[n], edge}}, &p, 1, false, true);
     }
     const Vec4 p[5]{{set.bloom, set.rays, set.grain, set.vignette},
                     {set.saturation, set.contrast, set.sharpen, 0},
@@ -1248,7 +1347,7 @@ struct Stage::Impl {
     c.cycle = false;
     auto *pass = SDL_BeginGPURenderPass(cmd, &c, 1, nullptr);
     uniforms(cmd, f);
-    full(cmd, pass, "final", SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, {{sharp, edge}, {bloom.empty() ? black : bloom[0], edge}, {linear, edge}}, 1, p, sizeof p);
+    full(cmd, pass, "final", {{sharp, edge}, {bloom.empty() || set.bloom <= 0 ? black : bloom[0], edge}, {linear, edge}}, 1, p, sizeof p);
     SDL_EndGPURenderPass(pass);
   }
   void clean() {
@@ -1277,12 +1376,22 @@ Stage::~Stage() = default;
 void Stage::begin(const Setup &setup, bool live) {
   auto &m = *my;
   m.set = setup;
+  if (!m.much.bloom)
+    m.set.bloom = 0;
+  if (!m.much.rays)
+    m.set.rays = 0;
+  if (!m.much.grain)
+    m.set.grain = 0;
+  if (!m.much.blur)
+    m.set.shutter = 0;
   m.live = live;
   ++m.count;
   m.room = 4u << 20; // na prática, uma imagem grande por quadro
   m.cards.clear(), m.cardSheets.clear(), m.groundKeys.clear();
   m.open = nullptr;
 }
+void Stage::detail(const Detail &d) { my->choose(d); }
+void Stage::warm(const std::function<void(float)> &progress) { my->warm(progress); }
 const Stage::Figure &Stage::figure(const std::string &map, const std::string &id) {
   auto &m = *my;
   auto it = m.maps.find(map);
@@ -1523,6 +1632,7 @@ void Stage::chunk(const std::string &name) {
       figures.push_back(&figure(id.substr(0, cut), id.substr(cut + 1)));
     }
     openBatch(name);
+    m.open->wild = true;
     for (const auto &c : got.plants) {
       Card k{};
       k.at = {c.x, c.y, c.z, c.shape ? float(c.shape % 16 - 8) * .011f : 0};
@@ -1555,7 +1665,7 @@ void Stage::solid(const std::string &name) {
 }
 SDL_Texture *Stage::finish(int w, int h) {
   auto &m = *my;
-  m.targets(w, h, std::clamp(m.set.quality, .4f, 1.f));
+  m.targets(w, h, std::clamp(m.set.quality, .4f, 1.f) * std::clamp(m.much.scale, .3f, 2.f));
   m.prepare();
   drawn = m.drawnCards;
   auto halton = [](int i, int base) {
@@ -1564,20 +1674,22 @@ SDL_Texture *Stage::finish(int w, int h) {
       f /= float(base), r += f * float(i % base);
     return r;
   };
-  const int samples = m.live ? 1 : 16;
+  // Sem a suavização não há história: o ruído fica parado, em vez de ferver.
+  const bool aa = m.much.aa;
+  const int samples = m.live || !aa ? 1 : 16;
   for (int n = 0; n < samples; ++n) {
-    const int index = m.live ? int(m.count % 1024) : n;
-    const float jx = halton(index % 16 + 1, 2) - .5f, jy = halton(index % 16 + 1, 3) - .5f;
+    const int index = !aa ? 0 : m.live ? int(m.count % 1024) : n;
+    const float jx = aa ? halton(index % 16 + 1, 2) - .5f : 0, jy = aa ? halton(index % 16 + 1, 3) - .5f : 0;
     auto f = m.frame(jx, jy, index);
     auto *cmd = SDL_AcquireGPUCommandBuffer(m.gpu);
     check(cmd, SDL_GetError());
     m.render(cmd, f);
     const int now = m.turn ^ 1;
-    const Vec4 p{m.live ? (m.fresh ? 1.f : .09f) : 1 / float(n + 1), m.live ? 0.f : 1.f, 0, 0};
+    const Vec4 p{m.live || !aa ? (m.fresh || !aa ? 1.f : .09f) : 1 / float(n + 1), m.live || !aa ? 0.f : 1.f, 0, 0};
     const auto c = Impl::target(m.history[now]);
     auto *pass = SDL_BeginGPURenderPass(cmd, &c, 1, nullptr);
     m.uniforms(cmd, f);
-    m.full(cmd, pass, "temporal", hdr, {{m.color, m.point}, {m.history[m.turn], m.edge}, {m.motion, m.point}, {m.linear, m.point}}, 1, &p, sizeof p);
+    m.full(cmd, pass, "temporal", {{m.color, m.point}, {m.history[m.turn], m.edge}, {m.motion, m.point}, {m.linear, m.point}}, 1, &p, sizeof p);
     SDL_EndGPURenderPass(pass);
     m.turn = now;
     if (n + 1 == samples) {

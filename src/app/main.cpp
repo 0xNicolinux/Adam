@@ -2,6 +2,14 @@
 #include <SDL3/SDL_main.h>
 #include <cstdlib>
 #include <iostream>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#else
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 static const char *usage = R"(uso: adam <pasta do jogo> [opções]
 
@@ -31,6 +39,21 @@ static std::string besideExecutable() {
   const auto folder = adam::pathOf(base ? base : "") / "jogo";
   std::error_code none;
   return base && adam::fs::exists(folder / "scene.json", none) ? adam::textOf(folder) : "";
+}
+
+// Aberto com dois cliques: ninguém lê a saída de erros, então o aviso precisa de uma janela. Num
+// terminal, ou com outro programa lendo por um cano ou arquivo, a janela só travaria quem espera.
+static bool nobodyReads() {
+#ifdef _WIN32
+  const DWORD kind = GetFileType(GetStdHandle(STD_ERROR_HANDLE));
+  if (kind == FILE_TYPE_PIPE || kind == FILE_TYPE_DISK)
+    return false;
+  DWORD one = 0; // um console só nosso fecha junto com o programa
+  return !GetConsoleWindow() || GetConsoleProcessList(&one, 1) == 1;
+#else
+  struct stat to {};
+  return !isatty(STDERR_FILENO) && !(fstat(STDERR_FILENO, &to) == 0 && (S_ISFIFO(to.st_mode) || S_ISREG(to.st_mode)));
+#endif
 }
 
 static adam::Options parse(int argc, char **argv) {
@@ -93,6 +116,10 @@ static adam::Options parse(int argc, char **argv) {
   }
   if (o.folder.empty())
     o.folder = besideExecutable(), o.released = true;
+  adam::check(!o.folder.empty() || !nobodyReads(),
+              "Não achei a pasta \"jogo\" ao lado deste programa.\n\nSe você abriu de dentro do .zip, "
+              "feche-o, clique nele com o botão direito, escolha Extrair Tudo e abra o programa na "
+              "pasta extraída.");
   adam::check(!o.folder.empty(), "informe a pasta do jogo (veja --help)");
   adam::check(o.wav.empty() || o.agent || o.headless,
               "--wav só funciona com --headless ou --agent");
@@ -108,8 +135,7 @@ int main(int argc, char **argv) try {
   return 0;
 } catch (const std::exception &e) {
   std::cerr << "erro: " << e.what() << '\n';
-  // Quem abriu com dois cliques não tem terminal para ler o erro.
-  if (argc == 1 && !besideExecutable().empty())
+  if (argc == 1 && nobodyReads())
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Não foi possível abrir o jogo", e.what(), nullptr);
   return 1;
 }

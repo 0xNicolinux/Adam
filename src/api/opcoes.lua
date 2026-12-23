@@ -1,6 +1,7 @@
 -- Preferências do jogador, menu de opções pronto, vagas de save e ícones de controle.
 -- Tudo mora em s.persist.settings e a engine obedece: sound e volumes (0 a 1), fullscreen,
--- shake, vibration, text (tamanho do texto) e keys = {acao={"Space","pad:a"}}.
+-- shake, vibration, text (tamanho do texto), vsync, fps (0 = sem limite), meter (mostra a taxa),
+-- video (veja adam.video) e keys = {acao={"Space","pad:a"}}.
 function adam.settings(s)
   return s.persist and s.persist.settings or {}
 end
@@ -8,6 +9,27 @@ local function own(s)
   s.persist = s.persist or {}
   s.persist.settings = s.persist.settings or {}
   return s.persist.settings
+end
+
+-- Predefinições do palco, da mais leve para a mais pesada. Alta é a imagem de referência, a das capturas.
+local levels = {
+  {"minima", "Mínima", {scale=0.5, shadows=0, clouds=1, water=0, foliage=0, textures=0, ao=false, aa=true, blur=false, bloom=false, rays=false, grain=false}},
+  {"baixa", "Baixa", {scale=0.67, shadows=1, clouds=1, water=0, foliage=0, textures=1, ao=false, aa=true, blur=false, bloom=true, rays=false, grain=false}},
+  {"media", "Média", {scale=0.83, shadows=1, clouds=2, water=1, foliage=1, textures=2, ao=true, aa=true, blur=true, bloom=true, rays=true, grain=true}},
+  {"alta", "Alta", {scale=1, shadows=2, clouds=3, water=2, foliage=2, textures=2, ao=true, aa=true, blur=true, bloom=true, rays=true, grain=true}},
+  {"ultra", "Ultra", {scale=1, shadows=3, clouds=4, water=2, foliage=2, textures=2, ao=true, aa=true, blur=true, bloom=true, rays=true, grain=true}},
+}
+-- v é s.persist.settings.video: {preset="auto" ou um dos nomes acima, e o que o jogador mudou à mão}.
+-- Devolve todos os valores. auto é o nível a que a engine chegou neste computador (4 = Alta).
+function adam.video(v, auto)
+  v = v or {}
+  local out = {}
+  local base = levels[auto or 4]
+  for _, l in ipairs(levels) do if l[1] == v.preset then base = l end end
+  for k, normal in pairs(base[3]) do
+    if type(v[k]) == type(normal) then out[k] = v[k] else out[k] = normal end
+  end
+  return out
 end
 
 -- Vibra o controle neste passo: força grave e aguda de 0 a 1, segundos.
@@ -101,6 +123,40 @@ end
 local function percent(v) return math.floor(v*100 + 0.5) .. "%" end
 local function yes(v) return v and "Sim" or "Não" end
 
+local rates = {0, 24, 30, 40, 45, 60, 75, 90, 100, 120, 144, 165, 180, 200, 240, 300, 360}
+-- Cada ajuste do palco: campo, nome, valores e o que ele faz.
+local details = {
+  {"scale", "Resolução interna", {{0.4, "40%"}, {0.5, "50%"}, {0.67, "67%"}, {0.75, "75%"}, {0.83, "83%"}, {1, "100%"}, {1.25, "125%"}, {1.5, "150%"}, {2, "200%"}},
+    "O tamanho em que a cena é calculada. É o ajuste que mais pesa. Acima de 100% a imagem fica mais lisa."},
+  {"shadows", "Sombras", {{0, "Desligadas"}, {1, "Simples"}, {2, "Altas"}, {3, "Ultra"}}, "Nitidez e suavidade das sombras do sol."},
+  {"clouds", "Nuvens", {{1, "Simples"}, {2, "Médias"}, {3, "Altas"}, {4, "Ultra"}}, "Quanto detalhe têm as nuvens e os redemoinhos."},
+  {"water", "Reflexo na água", {{0, "Só o céu"}, {1, "Simples"}, {2, "Completo"}}, "O que aparece refletido na água."},
+  {"foliage", "Vegetação", {{0, "Pouca"}, {1, "Média"}, {2, "Densa"}}, "Quantidade de capim e plantas pequenas. As árvores ficam."},
+  {"textures", "Texturas", {{0, "Baixas"}, {1, "Médias"}, {2, "Altas"}}, "Baixas ocupam bem menos memória de vídeo. Não mudam a velocidade se ela já for suficiente."},
+  {"ao", "Sombra de contato", nil, "Escurece os cantos e o encontro das coisas com o chão."},
+  {"aa", "Bordas suaves", nil, "Junta os quadros vizinhos para tirar o serrilhado e o chiado das sombras."},
+  {"blur", "Desfoque de movimento", nil, "Borra o que passa depressa, como numa câmera."},
+  {"bloom", "Brilho", nil, "Um halo em volta das luzes fortes."},
+  {"rays", "Raios de sol", nil, "Feixes de luz quando o sol aparece."},
+  {"grain", "Grão de filme", nil, "Um grão leve, que disfarça as faixas no céu."},
+}
+local notes = {
+  vsync="Mostra cada quadro no compasso do monitor, sem cortes na imagem. Desligado, responde um pouco mais rápido.",
+  fps="Segura os quadros por segundo. Ajuda a esfriar o computador e a poupar bateria.",
+  meter="Mostra no canto quantos quadros por segundo o jogo está fazendo.",
+  preset="Ajusta tudo de uma vez. Em Automática, o jogo começa em Alta e baixa sozinho se este computador não acompanhar. Trocar e voltar para ela refaz a medida.",
+  details="Cada ajuste gráfico, um por um.",
+}
+for _, d in ipairs(details) do notes[d[1]] = d[4] end
+local function custom(v) for _, d in ipairs(details) do if v[d[1]] ~= nil then return true end end return false end
+local function find(list, value) for i, x in ipairs(list) do if (type(x) == "table" and x[1] or x) == value then return i end end end
+
+-- O que faz a opção em foco, nas páginas de tela e de gráficos; nil nas outras.
+function adam.options_note(s)
+  local m = s.options
+  if m and (m.page == "screen" or m.page == "video") then return notes[m.focus] or "" end
+end
+
 local function rows(s, o)
   local set = adam.settings(s)
   local list = {}
@@ -110,6 +166,30 @@ local function rows(s, o)
       add("key:" .. a.id, a.name, s.options.wait == a.id and "aperte…" or label(s, a.id, s.device))
     end
     add("reset", "Voltar ao padrão")
+    add("back", "Voltar")
+  elseif s.options.page == "screen" then
+    add("vsync", "Sincronia vertical", yes(set.vsync ~= false))
+    local fps = set.fps or 0
+    add("fps", "Limite de quadros", fps == 0 and "Sem limite" or string.format("%d por segundo", fps))
+    add("meter", "Mostrar a taxa de quadros", yes(set.meter))
+    if (s.screen or {}).stage then
+      local v = set.video or {}
+      local name = "Automática"
+      for _, l in ipairs(levels) do if l[1] == v.preset then name = l[2] end end
+      add("preset", "Predefinição gráfica", custom(v) and "Personalizada" or name)
+      add("details", "Ajustar os gráficos")
+    end
+    add("back", "Voltar")
+  elseif s.options.page == "video" then
+    local v = set.video or {}
+    local now, auto = adam.video(v), (v.preset or "auto") == "auto"
+    for _, d in ipairs(details) do
+      local k, value = d[1]
+      if auto and v[k] == nil then value = "Automático"
+      elseif d[3] then value = (d[3][find(d[3], now[k])] or {nil, tostring(now[k])})[2]
+      else value = yes(now[k]) end
+      add(k, d[2], value)
+    end
     add("back", "Voltar")
   else
     add("sound", "Volume geral", percent(set.sound or 1), set.sound or 1)
@@ -123,6 +203,7 @@ local function rows(s, o)
     local size = sizes[1]
     for _, v in ipairs(sizes) do if v[1] == (set.text or 1) then size = v end end
     add("text", "Tamanho do texto", size[2])
+    add("screen", "Tela e desempenho")
     if o.actions and #o.actions > 0 then add("keys", "Controles") end
     add("back", "Voltar")
   end
@@ -194,10 +275,27 @@ function adam.options(s, tap, input, o)
     local at = 1
     for i, v in ipairs(sizes) do if v[1] == (set.text or 1) then at = i end end
     set.text = sizes[(at - 1 + (by ~= 0 and by or 1)) % #sizes + 1][1]
-  elseif act == "keys" then m.page, m.focus = "keys", nil
+  elseif id == "vsync" then set.vsync = set.vsync == false
+  elseif id == "meter" then set.meter = not set.meter
+  elseif id == "fps" then
+    set.fps = rates[((find(rates, set.fps or 0) or 1) - 1 + (by ~= 0 and by or 1)) % #rates + 1]
+  elseif id == "preset" then -- escolher uma predefinição desfaz o que foi mudado à mão
+    local v = set.video or {}
+    local at = 0
+    for i, l in ipairs(levels) do if l[1] == v.preset then at = i end end
+    if not custom(v) then at = (at + (by ~= 0 and by or 1)) % (#levels + 1) end
+    set.video = {preset=at == 0 and "auto" or levels[at][1]}
+  elseif m.page == "video" and notes[id] then
+    set.video = set.video or {}
+    local v, d = set.video, details[find(details, id)]
+    local now = adam.video(v)[id]
+    if d[3] then v[id] = d[3][((find(d[3], now) or 1) - 1 + (by ~= 0 and by or 1)) % #d[3] + 1][1] else v[id] = not now end
+  elseif act == "keys" or act == "screen" then m.page, m.focus = act, nil
+  elseif act == "details" then m.page, m.focus = "video", nil
   elseif act == "reset" then set.keys = nil
   elseif act == "back" then
-    if m.page then m.page, m.focus = nil, "keys" else s.options = nil return false end
+    if m.page == "video" then m.page, m.focus = "screen", "details"
+    elseif m.page then m.page, m.focus = nil, m.page else s.options = nil return false end
   elseif act then m.wait = act:sub(5) end
   return true
 end

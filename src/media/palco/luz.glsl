@@ -57,6 +57,8 @@ float cloudShade(sampler2D noise, vec3 world) {
   return 1.0 - F.sunColor.w * smoothstep(0.46, 0.62, n);
 }
 float shadowMap(sampler2DShadow map, vec3 rel, vec3 n, float bias, vec2 px) {
+  int taps = int(F.detail.y);
+  if (taps == 0) return 1.0;
   vec4 q = F.sunNear * vec4(rel + n * bias, 1);
   float half_ = 0.0;
   float soft = 1.6;
@@ -64,11 +66,11 @@ float shadowMap(sampler2DShadow map, vec3 rel, vec3 n, float bias, vec2 px) {
   if (max(abs(q.x), abs(q.y)) > 0.98 || q.z < 0.0 || q.z > 1.0) return 1.0;
   vec2 uv = vec2(q.x * 0.25 + 0.25 + half_, 0.5 - q.y * 0.5);
   float t = ign(px) * 6.2831853, s = 0.0;
-  vec2 texel = vec2(1.0 / 4096.0, 1.0 / 2048.0) * soft;
-  for (int i = 0; i < 8; ++i) { // disco de Vogel
-    float r = sqrt((float(i) + 0.5) / 8.0) * 2.2, a = float(i) * 2.399963 + t;
+  vec2 texel = vec2(0.5, 1.0) / F.detail.x * soft;
+  for (int i = 0; i < taps; ++i) { // disco de Vogel
+    float r = sqrt((float(i) + 0.5) / float(taps)) * 2.2, a = float(i) * 2.399963 + t;
     s += texture(map, vec3(uv + vec2(cos(a), sin(a)) * r * texel, q.z - 0.0004));
   }
-  s /= 8.0;
+  s /= float(taps);
   return half_ > 0.0 ? mix(s, 1.0, smoothstep(0.8, 0.98, max(abs(q.x), abs(q.y)))) : s;
 }

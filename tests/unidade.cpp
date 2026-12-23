@@ -84,6 +84,17 @@ int main() {
     for (int n = 0; n < 200; ++n)
       at += 1'000'000 + pace.wait(at + 1'000'000);
     expect(at > 170 * 5'555'555ull, "sem vsync o laço não gira solto");
+    at = 0;
+    adam::Pace slow(5'555'555);
+    slow.limit(16'666'666);
+    for (int n = 0; n < 120; ++n)
+      at += 1'000'000 + slow.wait(at + 1'000'000);
+    expect(at > 1'950'000'000ull && at < 2'050'000'000ull, "o limite de 60 por segundo vale desde o primeiro quadro");
+    slow.limit(0);
+    expect(slow.wait(at) == 0, "sem limite não há espera");
+    adam::Clock loose(1000, 0);
+    std::uint64_t when = 1000;
+    expect(std::abs(run(loose, when, 1'234'567, 810) - 60) <= 1, "sem vsync nem limite, 60 passos por segundo");
     adam::Pace held(5'555'555);
     for (int n = 0; n < 200; ++n)
       idle += held.wait(at += n % 2 ? 5'500'000 : 5'611'110);

@@ -246,7 +246,7 @@ end
 
 ## adam.*: opções, saves e controle
 
-As preferências ficam em `s.persist.settings` e a engine obedece: `sound` e `volumes` (por grupo, 0 a 1), `fullscreen`, `shake`, `vibration`, `text` (tamanho do texto) e `keys`.
+As preferências ficam em `s.persist.settings` e a engine obedece: `sound` e `volumes` (por grupo, 0 a 1), `fullscreen`, `shake`, `vibration`, `text` (tamanho do texto), `vsync`, `fps` (limite; 0 é sem limite), `meter` (mostra a taxa de quadros), `video` e `keys`.
 
 ```lua
 local o = {music={"music"}, effects={"sfx"}, actions={{id="action", name="Pular"}, {id="boost", name="Correr"}}}
@@ -257,12 +257,16 @@ if escolhido == "opcoes" then s.options = {} end                -- abre
 
 | Função | Efeito |
 |---|---|
-| options(s, tap, input, o) | menu pronto: volumes, tela cheia, tremor, vibração, tamanho do texto e troca de botões. true enquanto aberto |
+| options(s, tap, input, o) | menu pronto: volumes, tela cheia, tremor, vibração, tamanho do texto, tela e desempenho, e troca de botões. true enquanto aberto |
+| options_note(s) | o que faz a opção em foco nas páginas de tela e de gráficos; nil nas outras |
+| video(ajustes, nível) | os valores gráficos em vigor, a partir de `s.persist.settings.video` |
 | draw_options(s, o, cores) | só em draw.lua; o fundo é do jogo; `cores` aceita também `font`. Área em `o.x`, `o.y`, `o.w` e `o.h` |
 | icon(s, ação, x, y, tamanho) | só em draw.lua: a tecla ou o botão daquela ação no aparelho em uso, centrado; devolve a largura |
 | key(s, ação) | o mesmo em texto: "Espaço", "A", "L1" |
 | save(s, vaga, info) · load(s, vaga) | guarda · devolve o estado inteiro. `s.persist.slots[vaga]` tem a `info`, para listar; load devolve false se a vaga não existe |
 | rumble(s, grave, agudo, segundos) | vibra o controle |
+
+Com o palco, o menu ganha a **predefinição gráfica**: `s.persist.settings.video = {preset="media"}`. Os nomes são `minima`, `baixa`, `media`, `alta`, `ultra` e `auto`, o padrão. `auto` começa em Alta e desce um nível quando a janela não chega a 50 quadros por segundo; o nível fica guardado ao lado do progresso. Qualquer campo ao lado de `preset` vale mais que ela: `scale` (0.3 a 2, resolução interna), `shadows` (0 a 3), `clouds` (1 a 4), `water` (0 a 2), `foliage` (0 a 2), `textures` (0 a 2, só para folhas `.bc7`) e `ao`, `aa`, `blur`, `bloom`, `rays` e `grain` (true ou false). Sem escolha, a captura usa Alta.
 
 O progresso e cada vaga mantêm a versão anterior em `.bak`, usada se o arquivo estragar. Para o Steam Cloud, aponte `%APPDATA%/adam/saves` e `~/.local/share/adam/saves`. No Steam Deck, o texto precisa ficar com pelo menos 9 pixels em 1280 × 800: na tela de 960 × 540, use 12 ou mais.
 

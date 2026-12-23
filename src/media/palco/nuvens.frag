@@ -45,7 +45,7 @@ void main() {
   vec3 sum = vec3(0);
   float T = 1.0, t = t0, seen = 0.0, wsum = 0.0;
   // Passos que crescem com a distância.
-  int N = 80;
+  int N = int(F.detail.z);
   float ratio = pow(max(t1 / max(t0, 4.0), 1.001), 1.0 / float(N));
   float lin = (t1 - t0) / float(N);
   for (int i = 0; i < N && T > 0.02; ++i) {

@@ -6,7 +6,7 @@ struct Card { vec4 at, rect, uv, tint, vel, kind, base, stripe; };
 layout(std430, set = 0, binding = 0) readonly buffer Loose { Card loose[]; }; // só deste quadro
 layout(std430, set = 0, binding = 1) readonly buffer Stock { Card stock[]; }; // guardadas na placa
 layout(std430, set = 0, binding = 2) readonly buffer Order { uint order[]; };
-layout(std140, set = 1, binding = 1) uniform Pass { vec4 part; } P; // x: primeiro, y: 0 cena 1/2 sombra perto/longe
+layout(std140, set = 1, binding = 1) uniform Pass { vec4 part; } P; // x: primeiro, y: 0 cena 1/2 sombra perto/longe, z: tamanho da folha na placa em relação ao original
 layout(location = 0) out vec2 uv; // em pixels da folha
 layout(location = 1) out vec3 rel;
 layout(location = 2) flat out uint id;
@@ -25,7 +25,7 @@ void main() {
   if (P.part.y > 0.5) r = normalize(vec3(F.sun.z, 0, -F.sun.x) * (dot(vec3(F.sun.z, 0, -F.sun.x), r) < 0.0 ? -1.0 : 1.0) + r * 0.15);
   vec3 a = k.at.xyz - F.eye.xyz;
   vec3 back;
-  uv = mix(k.uv.xy, k.uv.zw, vec2(q.x, 1.0 - q.y));
+  uv = mix(k.uv.xy, k.uv.zw, vec2(q.x, 1.0 - q.y)) * P.part.z;
   local = q * 2.0 - 1.0;
   if (k.kind.w > 2.5) { // coluna de fumaça: o retângulo fica na frente do volume, e o fragmento anda por dentro dele
     vec3 near = a - F.ahead.xyz * min(k.rect.z * 0.5, max(dot(a, F.ahead.xyz) - 2.0, 0.0)); // nunca atrás da câmera

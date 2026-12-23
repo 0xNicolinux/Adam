@@ -112,6 +112,20 @@ with game(SCENE) as folder:
     alone = picture(folder, draws(3, 'card("teste", "bloco", 0, 4, 12, {scale=2})'))
     assert max(abs(p - q) for p, q in zip(ahead(160, 90), alone(160, 90))) <= 30, (ahead(160, 90), alone(160, 90))
 
+    # Predefinições: Alta é a imagem de referência, a leve muda o custo e não a cena, e sem sombra não há sombra.
+    def chosen(**video):
+        write(folder, scene={**SCENE, "persist": {"settings": {"video": video}}})
+        return picture(folder, draws(3, body + ' vortex(9, 0, -9, 20, 2, 0xffffff)', "water={level=-2}, clouds={base=60, top=120},"))
+    plain, high, low, ultra = chosen(), chosen(preset="alta"), chosen(preset="minima"), chosen(preset="ultra", scale=1.5)
+    assert plain.data == high.data
+    for other in (low, ultra):
+        assert all(abs(p - q) < 45 for x, y in ((160, 90), (290, 120), (20, 86)) for p, q in zip(high(x, y), other(x, y)))
+    assert max(abs(sum(chosen(shadows=0)(x, y)) - sum(high(x, y))) for x, y in darker) > 40, "a sombra não desligou"
+    write(folder, scene=SCENE)
+
+    # Ao abrir como na janela, todos os pipelines são montados antes do primeiro quadro.
+    adam(folder, "--headless", "--live", "--frames", "2", "--shot", folder / "a.bmp")
+
     # O mesmo estado dá a mesma imagem.
     write(folder, draw=draws(3, body + ' puff(4, 5, 1, 2, 0xffffff, .5) streak(-9, 2, 0, -2, 8, 0, .3, 0xffc040, 1, 4, .3, 60, 6) vortex(6, 0, -4, 20, 2, 0xffffff)'))
     shots = [folder / "1.bmp", folder / "2.bmp"]
