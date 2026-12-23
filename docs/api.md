@@ -146,6 +146,21 @@ A velocidade fica em `e.body`, em px/s. O resto fica em `e.move`: `state` (idle,
 
 Os ajustes usam blocos de `unit` pixels: `run`, `jump` (altura), `rise` (quadros até o topo), `dash`, `dashes` (0 desliga), `wall=false`. As dez tolerâncias também são ajustes, e 0 desliga cada uma: `coyote`, `buffer`, `apex`, `corner`, `dash_corner`, `pop`, `lift`, `wall_reach`, `super_reach` e `regret`. A lista completa, com os valores, está em [corpo.lua](../src/api/corpo.lua). O modelo `platformer` usa tudo.
 
+## adam.*: luta
+
+| Função | Efeito |
+|---|---|
+| area(e, caixa, face) | caixa relativa à entidade, espelhada quando ela olha para a esquerda |
+| strike(golpe, área, alvos, face) | aplica `{damage, push, lift, safe, stun, flash}` em quem tem `hp` e está na área; cada golpe acerta cada alvo uma vez. `alvo.hurt` é a área que leva dano. Devolve os atingidos |
+| recover(e) | conta `safe`, `stun` e `flash`, uma vez por passo; false enquanto atordoado |
+| impact(s, {freeze=, shake=}) · frozen(s) · shake(s, escala) | congela e treme · no começo do step, true enquanto congelado · deslocamento para o draw |
+| fight(e, livro, semente) | padrões de um chefe: aviso, golpe, recuperação, sequências, sorteio sem repetir e fases por vida. Devolve `e.act` |
+| shoot(lista, tiro, {n, spread, angle, speed}) | cria um tiro, um leque ou um círculo (360) |
+| shots(lista, limites, fn) | avança todos; `fn(tiro)` devolve true para apagar |
+| touches(tiro, retângulo) · aim(a, b) | disco contra retângulo · ângulo de a para b |
+
+O modelo `chefe` mostra uma luta inteira em duas fases. Mil tiros custam uns 2 ms de regras por passo.
+
 ## adam.*: física
 
 Para corpos que caem, empilham, quicam e giram. Um personagem de plataforma fica melhor com `runner`.
@@ -215,7 +230,7 @@ Cores são `0xRRGGBB` e alfa vai de 0 a 1. Onde aparece *tinta*, vale uma cor ou
 
 **Texto.** Opções: `size` (pixels, 24), `font` ("sans", "bold" ou um .ttf/.otf de assets/), `align` ("left", "center", "right"), `valign` ("top", "middle", "bottom", "baseline"), `width` (quebra de linha) e `alpha`. As fontes embutidas são Noto Sans e incluem ← ↑ → ↓.
 
-**Imagem.** Sem `w` e `h` usa o tamanho original; com um só, mantém a proporção. Opções: `alpha`, `tint`, `angle`, `flip`, `src={x,y,w,h}` (recorte) e `filter` ("linear" ou "nearest").
+**Imagem.** Sem `w` e `h` usa o tamanho original; com um só, mantém a proporção. Opções: `alpha`, `tint`, `angle`, `flip`, `src={x,y,w,h}` (recorte), `filter` ("linear" ou "nearest") e `flash` (0 a 1, cobre a imagem de branco ou de `flash_color`).
 
 `box`, `gradient` e `triangles` não têm borda suavizada, para peças vizinhas não mostrarem emenda. As outras formas têm, menos em telas `pixel`.
 

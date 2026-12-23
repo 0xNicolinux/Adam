@@ -123,7 +123,7 @@ python3 tools/adam.py check ../adam-jogos/meu-jogo --shot      # joga, confere e
 build/adam ../adam-jogos/meu-jogo                              # abre a janela
 ```
 
-Modelos: basico, platformer, shooter, tactics, narrativa, cartas e torres. Os seus jogos ficam fora deste repositório, cada um na sua pasta; `adam.py new` recusa criar dentro dele. A única exceção é a demo.
+Modelos: basico, platformer, chefe, shooter, tactics, narrativa, cartas e torres. Os seus jogos ficam fora deste repositório, cada um na sua pasta; `adam.py new` recusa criar dentro dele. A única exceção é a demo.
 
 Na janela: Esc sai, F5 recarrega regras, desenho e arte, F6 salva, F9 volta ao save, F11 alterna a tela cheia e F12 captura.
 

@@ -78,7 +78,8 @@ private:
   float detail() const { return scale * pose.zoom; }
   float fringe() const { return screen.pixel ? 0 : 1 / detail(); }
   Image upload(SDL_Surface *surface) const;
-  const Image &image(const std::string &name);
+  // shape devolve só a silhueta, em branco.
+  const Image &image(const std::string &name, bool shape = false);
   void mesh(const Mesh &mesh);
   void quad(const Image &image, Quad quad);
   // Escala em que o texto é rasterizado, para não borrar dentro de transform.

@@ -133,12 +133,20 @@ Canvas::Image Canvas::upload(SDL_Surface *surface) const {
   out.h = float(surface->h);
   return out;
 }
-const Canvas::Image &Canvas::image(const std::string &name) {
-  if (const auto found = now->images.find(name); found != now->images.end())
+const Canvas::Image &Canvas::image(const std::string &name, bool shape) {
+  const auto key = shape ? name + "\x1fsilhueta" : name;
+  if (const auto found = now->images.find(key); found != now->images.end())
     return found->second;
   const auto file = findAsset(folder / "assets", name, {".png", ".jpg", ".jpeg"});
   check(!file.empty(), "imagem não encontrada em assets/: " + name);
-  return now->images.emplace(name, upload(loadImage(file).get())).first->second;
+  const auto surface = loadImage(file);
+  if (shape) // alfa pré-multiplicado: branco é repetir o alfa nas três cores
+    for (int y = 0; y < surface->h; ++y) {
+      auto *p = static_cast<Uint8 *>(surface->pixels) + y * surface->pitch;
+      for (int x = 0; x < surface->w; ++x, p += 4)
+        p[0] = p[1] = p[2] = p[3];
+    }
+  return now->images.emplace(key, upload(surface.get())).first->second;
 }
 void Canvas::mesh(const Mesh &m) {
   if (m.index.empty())

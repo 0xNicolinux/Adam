@@ -18,6 +18,11 @@ def tool(*args, ok=True):
     return done.stdout + done.stderr
 
 
+def smoke(out):
+    """Com mais de uma fita, cada uma tem a sua subpasta."""
+    return next(out.glob("01-*-smoke"), out)
+
+
 with tempfile.TemporaryDirectory() as tmp:
     game, count = Path(tmp) / "jogo novo", 0
 
@@ -26,7 +31,7 @@ with tempfile.TemporaryDirectory() as tmp:
         count += 1
         out = Path(tmp) / f"r{count}"
         tool("check", game, "--exe", EXE, "--out", out, "--shot", ok=ok)
-        return json.loads((out / "report.json").read_text(encoding="utf8")), out
+        return json.loads((smoke(out) / "report.json").read_text(encoding="utf8")), smoke(out)
 
     assert "exige briefing" in tool("new", game, "--template", TEMPLATE, ok=False) and not game.exists()
     tool("new", game, "--template", TEMPLATE, "--sem-briefing")

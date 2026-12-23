@@ -226,10 +226,11 @@ struct Commands {
     lua_pushnumber(l, double(float(m.height) / k));
     return 2;
   }
-  // image(nome, x,y [,w,h [,{alpha,tint,angle,flip,src={x,y,w,h},filter}]])
+  // image(nome, x,y [,w,h [,{alpha,tint,angle,flip,src={x,y,w,h},filter,flash,flash_color}]])
   static int image(lua_State *l) {
     auto &c = self(l);
-    const auto &img = c.image(str(l, 1, 200));
+    const auto name = str(l, 1, 200);
+    const auto &img = c.image(name);
     Canvas::Quad q;
     q.source = {0, 0, img.w, img.h};
     if (lua_istable(l, 6) && lua_getfield(l, 6, "src") != LUA_TNIL) {
@@ -255,7 +256,16 @@ struct Commands {
     q.flip = field(l, 6, "flip", false, [&](int i) { return bool(lua_toboolean(l, i)); });
     q.nearest = choice(field(l, 6, "filter", c.screen.pixel ? "nearest" : "linear"),
                        {"linear", "nearest"});
-    c.quad(img, q);
+    const float flash = std::clamp(field(l, 6, "flash", 0.f), 0.f, 1.f);
+    if (flash < 1)
+      c.quad(img, q);
+    // flash (0 a 1) cobre a imagem com uma cor, respeitando o recorte dela.
+    if (flash > 0) {
+      const float alpha = q.color.a;
+      q.color = tint(l, 6, "flash_color", {1, 1, 1, 1});
+      q.color.a = alpha * flash;
+      c.quad(c.image(name, true), q);
+    }
     return 0;
   }
   static int imageSize(lua_State *l) {

@@ -1,0 +1,29 @@
+{
+  "theme": {
+    "placeholder": true,
+    "colors": {"background": "d9dcd6", "far": "c9cdc5", "solid": "77807a", "edge": "4a524d", "player": "2f5d62", "boss": "8a4b3c", "warn": "d08a2e", "shot": "a8442a", "slash": "ffffff", "ink": "25302c", "panel": "ffffff"},
+    "text": {"start": "ENTER começa  ·  A/D move  ·  ESPAÇO salta  ·  SHIFT dash  ·  E golpeia", "won": "Chefe vencido", "lost": "Você caiu", "again": "ENTER tenta de novo", "boss": "Guardião", "tag": "Arte provisória"}
+  },
+  "title": "Chefe", "frame": 0, "seed": 11, "tile": 40,
+  "map": [
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#...====......====.....#",
+    "#......................#",
+    "#......................#",
+    "########################",
+    "########################",
+    "########################"
+  ],
+  "phase": "title",
+  "entities": [
+    {"id": "hero", "x": 160, "y": 404, "w": 26, "h": 36},
+    {"id": "boss", "x": 700, "y": 340, "w": 90, "h": 100}
+  ]
+}

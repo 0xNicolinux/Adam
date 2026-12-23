@@ -46,10 +46,12 @@ Objetivo: dar à Adam o que falta para jogos 2D com acabamento de indie grande, 
 
 ### 3. Combate e chefes
 
-- [ ] Áreas de golpe e de dano, recuo, invencibilidade e morte.
-- [ ] Impacto: congelar por alguns quadros, piscar em branco, tremor e partículas.
-- [ ] Padrões de ataque: aviso, golpe, recuperação, sequência, sorteio sem repetição e troca de fase por vida.
-- [ ] Projéteis em quantidade, com medida de custo.
+- [x] Áreas de golpe e de dano, recuo, invencibilidade e morte.
+- [x] Impacto: congelar por alguns quadros, piscar em branco, tremor e partículas.
+- [x] Padrões de ataque: aviso, golpe, recuperação, sequência, sorteio sem repetição e troca de fase por vida.
+- [x] Projéteis em quantidade, com medida de custo.
+
+**Feito.** O modelo `chefe` tem uma fita de vitória e uma de derrota. Mil projéteis custam uns 2 ms de regras por passo.
 
 **Pronto quando:** um chefe provisório, com duas fases, puder ser vencido e perdido por fitas.
 

@@ -22,6 +22,7 @@ Os modelos entregam **mecânica**. Todos têm fim, reinício, fita de teste e ex
 |---|---|
 | basico | começar do zero (é o padrão) |
 | platformer | salto, dash, parede, rampas, balsa, coleta, fases em mapa de texto, câmera |
+| chefe | luta em duas fases: golpes, esquiva, projéteis, impacto |
 | shooter | ação vista de cima, ondas, mira no mouse, partículas |
 | tactics | turnos, quebra-cabeça em grade, roguelike |
 | narrativa | histórias com escolhas, visual novel, quiz |
