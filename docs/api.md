@@ -44,6 +44,7 @@ Chaves de scene.json que a engine lê:
 | title | nome da janela e do arquivo de progresso |
 | screen | `{"w":960,"h":540}` é o padrão. Com `"pixel":true`, nada é suavizado e a janela amplia por números inteiros |
 | bindings | teclas extras: `{"mapa":"Tab"}` cria `input.mapa` ([nomes](https://wiki.libsdl.org/SDL3/SDL_Scancode)) |
+| escape | `"pause"` faz o Esc valer como pause; o jogo fecha com `s.quit = true`. O padrão, `"quit"`, fecha a janela |
 | seed | semente de `adam.random(s)` |
 | smooth | campos suavizados em telas acima de 60 Hz. O padrão é `["entities.*.x","entities.*.y","cam.x","cam.y"]`; `false` desliga. Um salto maior que 1/8 da tela conta como teletransporte. Capturas não mudam |
 
@@ -70,9 +71,13 @@ Chaves ausentes são falsas. Ficam verdadeiras enquanto a tecla está apertada; 
 | pause | P | Back |
 | restart | R | |
 | pointerX pointerY click rightClick wheel | mouse, em coordenadas da tela do jogo | |
-| axisX axisY | | analógico, de -1 a 1 |
+| axisX axisY · aimX aimY | | analógico esquerdo · direito, de -1 a 1 |
+| prev next · zl zr | | botões de ombro · gatilhos (`triggerL` e `triggerR` dão de 0 a 1) |
+| stickL stickR | | apertar os analógicos |
+| device | ausente | xbox, playstation, switch ou deck: o que foi usado por último |
+| pressed | nome da tecla | `pad:a`, `pad:leftshoulder`…; só no quadro em que foi apertado |
 
-Para dois jogadores, use `p1` e `p2` antes do nome (`p2action`). No teclado, P1 usa WASD com F, G, V e B; P2 usa setas com J, K, N e M.
+Para dois jogadores, use `p1` e `p2` antes do nome (`p2action`); sem prefixo vale qualquer controle. No teclado, P1 usa WASD com F, G, V e B; P2 usa setas com J, K, N e M.
 
 Para menus, saltos e turnos, use `local tap = adam.edges(s, input)` uma vez por passo: `tap.action` só é verdadeiro no primeiro quadro.
 
@@ -238,6 +243,28 @@ end
 | waves(w, ondas, vivos) | `{{delay=, gap=, units={...}}}`; devolve o tipo a criar |
 | target(origem, lista, alcance, modo) | "near", "first" ou "weak" |
 | record(s, chave, valor, "max"/"min") | grava em `s.persist` se melhorou |
+
+## adam.*: opções, saves e controle
+
+As preferências ficam em `s.persist.settings` e a engine obedece: `sound` e `volumes` (por grupo, 0 a 1), `fullscreen`, `shake`, `vibration`, `text` (tamanho do texto) e `keys`.
+
+```lua
+local o = {music={"music"}, effects={"sfx"}, actions={{id="action", name="Pular"}, {id="boost", name="Correr"}}}
+if s.options then adam.options(s, tap, input, o) return s end   -- aberto
+if escolhido == "opcoes" then s.options = {} end                -- abre
+-- draw.lua: adam.draw_options(s, o, {ink=0xffffff, focus=0xffd080})
+```
+
+| Função | Efeito |
+|---|---|
+| options(s, tap, input, o) | menu pronto: volumes, tela cheia, tremor, vibração, tamanho do texto e troca de botões. true enquanto aberto |
+| draw_options(s, o, cores) | só em draw.lua; o fundo é do jogo. Área em `o.x`, `o.y`, `o.w` e `o.h` |
+| icon(s, ação, x, y, tamanho) | só em draw.lua: a tecla ou o botão daquela ação no aparelho em uso, centrado; devolve a largura |
+| key(s, ação) | o mesmo em texto: "Espaço", "A", "L1" |
+| save(s, vaga, info) · load(s, vaga) | guarda · devolve o estado inteiro. `s.persist.slots[vaga]` tem a `info`, para listar; load devolve false se a vaga não existe |
+| rumble(s, grave, agudo, segundos) | vibra o controle |
+
+O progresso e cada vaga mantêm a versão anterior em `.bak`, usada se o arquivo estragar. Para o Steam Cloud, aponte `%APPDATA%/adam/saves` e `~/.local/share/adam/saves`. No Steam Deck, o texto precisa ficar com pelo menos 9 pixels em 1280 × 800: na tela de 960 × 540, use 12 ou mais.
 
 ## adam.*: som
 

@@ -62,6 +62,7 @@ function adam.frozen(s)
 end
 -- Deslocamento do tremor em pixels inteiros, para não abrir emendas no cenário. scale de 0 a 1 respeita quem prefere menos.
 function adam.shake(s, scale)
+  if adam.settings(s).shake == false then return 0, 0 end
   local reach = (s.impact and s.impact.shake or 0) * (scale or 1)
   if reach == 0 then return 0, 0 end
   local f = s.frame

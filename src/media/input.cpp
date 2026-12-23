@@ -1,4 +1,5 @@
 #include "input.hpp"
+#include <algorithm>
 #include <cmath>
 
 namespace adam {
@@ -36,7 +37,29 @@ constexpr Button buttons[] = {
     {SDL_GAMEPAD_BUTTON_START, "start"},      {SDL_GAMEPAD_BUTTON_BACK, "pause"},
     {SDL_GAMEPAD_BUTTON_DPAD_UP, "up"},       {SDL_GAMEPAD_BUTTON_DPAD_DOWN, "down"},
     {SDL_GAMEPAD_BUTTON_DPAD_LEFT, "left"},   {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, "right"},
+    {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, "prev"}, {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, "next"},
+    {SDL_GAMEPAD_BUTTON_LEFT_STICK, "stickL"}, {SDL_GAMEPAD_BUTTON_RIGHT_STICK, "stickR"},
 };
+constexpr int triggerCode = 100;
+constexpr SDL_GamepadAxis triggers[] = {SDL_GAMEPAD_AXIS_LEFT_TRIGGER,
+                                        SDL_GAMEPAD_AXIS_RIGHT_TRIGGER};
+std::string family(SDL_Gamepad *pad) {
+  if (const char *deck = SDL_getenv("SteamDeck"); deck && *deck == '1')
+    return "deck";
+  switch (SDL_GetGamepadType(pad)) {
+  case SDL_GAMEPAD_TYPE_PS3:
+  case SDL_GAMEPAD_TYPE_PS4:
+  case SDL_GAMEPAD_TYPE_PS5:
+    return "playstation";
+  case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO:
+  case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
+  case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
+  case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR:
+    return "switch";
+  default:
+    return "xbox";
+  }
+}
 } // namespace
 
 Input::Input(const J &scene) {
@@ -48,24 +71,83 @@ Input::Input(const J &scene) {
     check(code != SDL_SCANCODE_UNKNOWN, where + ": tecla desconhecida: " + dump(key));
     extra.emplace_back(name, code);
   }
+  const auto escape = scene.value("escape", J("quit"));
+  check(escape == "quit" || escape == "pause", "scene.json: escape é \"quit\" ou \"pause\"");
+  if (escape == "pause")
+    extra.emplace_back("pause", SDL_SCANCODE_ESCAPE);
+  use(J::object());
+}
+void Input::use(const J &wanted) {
+  if (wanted == chosen)
+    return;
+  chosen = wanted;
+  keymap.clear(), padmap.clear();
+  std::set<std::string> noKeys, noPad; // ações com escolha própria perdem o padrão
+  if (wanted.is_object())
+    for (const auto &[action, list] : wanted.items())
+      for (const auto &item : list) {
+        if (!item.is_string())
+          continue;
+        const auto &name = item.get_ref<const std::string &>();
+        if (!name.starts_with("pad:")) {
+          const auto code = SDL_GetScancodeFromName(name.c_str());
+          if (code != SDL_SCANCODE_UNKNOWN)
+            keymap.emplace_back(action, code), noKeys.insert(action);
+        } else if (name == "pad:lefttrigger" || name == "pad:righttrigger")
+          padmap.emplace_back(action, triggerCode + (name == "pad:righttrigger")), noPad.insert(action);
+        else if (const auto code = SDL_GetGamepadButtonFromString(name.c_str() + 4);
+                 code != SDL_GAMEPAD_BUTTON_INVALID)
+          padmap.emplace_back(action, code), noPad.insert(action);
+      }
+  for (const auto &key : keys)
+    if (!noKeys.contains(key.name))
+      keymap.emplace_back(key.name, key.code);
+  for (const auto &[name, code] : extra)
+    if (!noKeys.contains(name))
+      keymap.emplace_back(name, code);
+  for (const auto &button : buttons)
+    if (!noPad.contains(button.name))
+      padmap.emplace_back(button.name, button.code);
+  for (int side = 0; side < 2; ++side)
+    if (const char *name = side ? "zr" : "zl"; !noPad.contains(name))
+      padmap.emplace_back(name, triggerCode + side);
+}
+void Input::rumble(const J &wanted) {
+  auto part = [&](const char *key, double other) {
+    const auto v = wanted.value(key, J(other));
+    return v.is_number() ? std::clamp(v.get<double>(), 0., 10.) : other;
+  };
+  if (pads[lastPad] && !device.empty())
+    SDL_RumbleGamepad(pads[lastPad], Uint16(std::min(1., part("low", .5)) * 65535),
+                      Uint16(std::min(1., part("high", .5)) * 65535),
+                      Uint32(part("seconds", .2) * 1000));
 }
 Input::~Input() {
   for (auto *pad : pads)
     SDL_CloseGamepad(pad);
 }
 void Input::event(const SDL_Event &e) {
+  auto press = [&](size_t n, int code, const char *raw) {
+    device = family(pads[n]), lastPad = n;
+    pressed = std::string("pad:") + (raw ? raw : "");
+    for (const auto &[name, wanted] : padmap)
+      if (wanted == code) {
+        latched.insert((n ? "p2" : "p1") + name);
+        latched.insert(name); // sem prefixo, vale qualquer controle
+      }
+  };
   switch (e.type) {
   case SDL_EVENT_KEY_DOWN:
     if (e.key.repeat)
       break;
-    for (const auto &key : keys)
-      if (key.code == e.key.scancode)
-        latched.insert(key.name);
-    for (const auto &[name, code] : extra)
+    device.clear();
+    pressed = SDL_GetScancodeName(e.key.scancode);
+    for (const auto &[name, code] : keymap)
       if (code == e.key.scancode)
         latched.insert(name);
     break;
   case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    device.clear();
     if (e.button.button == SDL_BUTTON_LEFT)
       latched.insert("click");
     if (e.button.button == SDL_BUTTON_RIGHT)
@@ -94,12 +176,17 @@ void Input::event(const SDL_Event &e) {
   case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
     for (size_t n = 0; n < pads.size(); ++n)
       if (pads[n] && SDL_GetGamepadID(pads[n]) == e.gbutton.which)
-        for (const auto &button : buttons)
-          if (button.code == e.gbutton.button) {
-            latched.insert((n ? "p2" : "p1") + std::string(button.name));
-            if (!n)
-              latched.insert(button.name);
-          }
+        press(n, e.gbutton.button, SDL_GetGamepadStringForButton(SDL_GamepadButton(e.gbutton.button)));
+    break;
+  case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+    for (size_t n = 0; n < pads.size(); ++n)
+      for (int side = 0; side < 2; ++side)
+        if (pads[n] && SDL_GetGamepadID(pads[n]) == e.gaxis.which && triggers[side] == e.gaxis.axis) {
+          const bool now = e.gaxis.value > 12000;
+          if (now && !pulled[n][size_t(side)])
+            press(n, triggerCode + side, side ? "righttrigger" : "lefttrigger");
+          pulled[n][size_t(side)] = now;
+        }
     break;
   default:
     break;
@@ -108,10 +195,7 @@ void Input::event(const SDL_Event &e) {
 J Input::take(SDL_FPoint pointer) {
   J out = J::object();
   const bool *down = SDL_GetKeyboardState(nullptr);
-  for (const auto &key : keys)
-    if (down[key.code])
-      out[key.name] = true;
-  for (const auto &[name, code] : extra)
+  for (const auto &[name, code] : keymap)
     if (down[code])
       out[name] = true;
   const auto mouse = SDL_GetMouseState(nullptr, nullptr);
@@ -128,14 +212,14 @@ J Input::take(SDL_FPoint pointer) {
     if (!pad)
       continue;
     const std::string player = n ? "p2" : "p1";
-    auto press = [&](const char *name) {
+    auto press = [&](const std::string &name) {
       out[player + name] = true;
-      if (!n)
-        out[name] = true;
+      out[name] = true;
     };
-    for (const auto &button : buttons)
-      if (SDL_GetGamepadButton(pad, button.code))
-        press(button.name);
+    for (const auto &[name, code] : padmap)
+      if (code >= triggerCode ? SDL_GetGamepadAxis(pad, triggers[code - triggerCode]) > 12000
+                              : SDL_GetGamepadButton(pad, SDL_GamepadButton(code)))
+        press(name);
     auto axis = [&](SDL_GamepadAxis a) {
       const double v = SDL_GetGamepadAxis(pad, a) / 32768.;
       return std::abs(v) < .18 ? 0. : v;
@@ -143,7 +227,15 @@ J Input::take(SDL_FPoint pointer) {
     const double x = axis(SDL_GAMEPAD_AXIS_LEFTX), y = axis(SDL_GAMEPAD_AXIS_LEFTY);
     out[player + "axisX"] = x;
     out[player + "axisY"] = y;
-    if (!n)
+    const std::pair<const char *, SDL_GamepadAxis> more[] = {
+        {"aimX", SDL_GAMEPAD_AXIS_RIGHTX}, {"aimY", SDL_GAMEPAD_AXIS_RIGHTY},
+        {"triggerL", triggers[0]}, {"triggerR", triggers[1]}};
+    for (const auto &[name, code] : more)
+      if (const double v = axis(code); v != 0) {
+        out[player + name] = v;
+        out[name] = v;
+      }
+    if (x != 0 || y != 0 || !out.contains("axisX"))
       out["axisX"] = x, out["axisY"] = y;
     if (x < -.5)
       press("left");
@@ -156,6 +248,11 @@ J Input::take(SDL_FPoint pointer) {
   }
   for (const auto &name : latched)
     out[name] = true;
+  if (!device.empty())
+    out["device"] = device;
+  if (!pressed.empty())
+    out["pressed"] = pressed;
+  pressed.clear();
   latched.clear();
   wheel = 0;
   return out;

@@ -79,5 +79,7 @@ end""") as folder:
     assert json.loads(save.read_text()) == {"vezes": 2, "melhor": 10}
     assert agent(folder, {"steps": 1})[0]["persist"]["vezes"] == 1
     save.write_text("{quebrado")
+    assert agent(folder, {"steps": 1}, options=keep)[0]["persist"]["vezes"] == 2, "volta da cópia de segurança"
+    save.write_text("{quebrado"), save.with_name("progresso.json.bak").write_text("")
     assert agent(folder, {"steps": 1}, options=keep)[0]["persist"]["vezes"] == 1
     assert save.with_name("progresso.json.corrompido").exists()

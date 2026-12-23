@@ -9,7 +9,7 @@
 namespace adam {
 struct Options {
   std::string folder, replay, record, trace, digest, load, save, shot, wav, persist;
-  bool agent = false, headless = false;
+  bool agent = false, headless = false, released = false; // released: jogo empacotado
   int frames = -1, scale = 1;
 };
 

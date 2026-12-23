@@ -86,7 +86,7 @@ static adam::Options parse(int argc, char **argv) {
     }
   }
   if (o.folder.empty())
-    o.folder = besideExecutable();
+    o.folder = besideExecutable(), o.released = true;
   adam::check(!o.folder.empty(), "informe a pasta do jogo (veja --help)");
   adam::check(o.wav.empty() || o.agent || o.headless,
               "--wav só funciona com --headless ou --agent");

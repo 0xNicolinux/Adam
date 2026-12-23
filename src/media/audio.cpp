@@ -75,7 +75,7 @@ struct Bus {
   Master &master;
   MIX_Group *group;
   // Pedidos do jogo; o som chega neles aos poucos, sem estalo.
-  std::atomic<float> gain{1}, muffle{0}, echo{0}, duck{1}, recover{.5f};
+  std::atomic<float> user{1}, gain{1}, muffle{0}, echo{0}, duck{1}, recover{.5f};
   float g = 1, m = 0, e = 0, dip = 1, low[4]{};
   Bus(Master &master, MIX_Mixer *mixer) : master(master), group(MIX_CreateGroup(mixer)) {
     check(group, SDL_GetError());
@@ -93,7 +93,7 @@ struct Bus {
     const float keep = 1 - std::exp(-2 * std::numbers::pi_v<float> * hz / rate);
     for (int n = 0; n + 1 < count; n += 2) {
       b.dip = std::min(1.f, b.dip + up);
-      b.g += (b.gain * b.dip - b.g) * slew;
+      b.g += (b.user * b.gain * b.dip - b.g) * slew;
       b.m += ((b.muffle > 0 ? 1.f : 0.f) - b.m) * slew;
       b.e += (b.echo - b.e) * slew;
       for (int side = 0; side < 2; ++side) {
@@ -317,6 +317,13 @@ void Audio::follow(const J &state) {
       b.muffle = float(number(wanted, "muffle", 0, 0, 1));
       b.echo = float(number(wanted, "echo", 0, 0, 1));
     }
+  // Preferências do jogador, por cima do que o jogo pede.
+  const J none = J::object(), *settings = lookup(state, "persist.settings");
+  const J &mine = settings && settings->is_object() ? *settings : none;
+  const auto volumes = mine.value("volumes", J::object());
+  for (auto &[group, b] : buses)
+    b->user = float(number(mine, "sound", 1, 0, 1) *
+                    (volumes.is_object() ? number(volumes, group.c_str(), 1, 0, 1) : 1));
   const bool heard = device || wav.is_open();
   for (auto &[_, loop] : loops)
     loop.gone = true;

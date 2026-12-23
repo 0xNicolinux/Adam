@@ -102,7 +102,8 @@ struct Commands {
   }
   // text(x,y,texto,cor [,tamanho ou opções])
   static int text(lua_State *l) {
-    const auto s = style(l, 5);
+    auto s = style(l, 5);
+    s.size *= self(l).reading;
     const int valign =
         choice(field(l, 5, "valign", "top"), {"top", "middle", "bottom", "baseline"});
     self(l).text(num(l, 1), num(l, 2), str(l, 3, 8192),
@@ -114,7 +115,7 @@ struct Commands {
     auto &c = self(l);
     const float k = c.textScale();
     auto s = style(l, 2);
-    s.size *= k;
+    s.size *= k * c.reading;
     s.wrap = int(std::lround(float(s.wrap) * k));
     const auto m = c.now->fonts.measure(s, str(l, 1, 8192));
     lua_pushnumber(l, double(float(m.width) / k));

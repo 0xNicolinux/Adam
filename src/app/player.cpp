@@ -277,6 +277,10 @@ void Player::run() {
     std::cout << dump(game.state()) << std::endl;
 }
 void Player::hotkey(SDL_Keycode key, bool &quit) {
+  if (key == SDLK_ESCAPE && game.state().value("escape", J()) == "pause")
+    return; // o jogo recebe como pause e fecha com s.quit
+  if (options.released && key != SDLK_ESCAPE && key != SDLK_F11 && key != SDLK_F12)
+    return;
   switch (key) {
   case SDLK_ESCAPE:
     quit = true;
@@ -309,6 +313,7 @@ void Player::windowLoop() {
   Clock clock(SDL_GetTicksNS());
   J before = game.state(); // o passo anterior, para telas acima de 60 Hz
   int last = game.frame();
+  bool full = false;
   // Uma falha não fecha a janela: aparece nela até o F5 recarregar o jogo corrigido.
   auto attempt = [&](const char *what, auto action) {
     try {
@@ -327,6 +332,10 @@ void Player::windowLoop() {
       input.event(e);
       if (e.type == SDL_EVENT_QUIT)
         quit = true;
+      if (e.type == SDL_EVENT_RENDER_TARGETS_RESET && canvas)
+        canvas->forget();
+      if (e.type == SDL_EVENT_RENDER_DEVICE_RESET && canvas)
+        attempt("desenho", [&] { canvas->reload(game.state()); });
       if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat)
         attempt("atalho", [&] { hotkey(e.key.key, quit); });
     }
@@ -339,7 +348,17 @@ void Player::windowLoop() {
           SDL_RenderCoordinatesFromWindow(renderer, mouse.x, mouse.y, &pointer.x,
                                           &pointer.y);
           before = game.state();
+          const J none = J::object(), *chosen = lookup(before, "persist.settings");
+          const J &mine = chosen && chosen->is_object() ? *chosen : none;
+          input.use(mine.value("keys", none));
+          if (const bool wanted = mine.value("fullscreen", J(false)) == true; wanted != full)
+            SDL_SetWindowFullscreen(window, full = wanted);
           step(input.take(pointer));
+          if (const J *shake = lookup(game.state(), "rumble");
+              shake && shake->is_object() && mine.value("vibration", J(true)) == true)
+            input.rumble(*shake);
+          if (game.state().value("quit", J(false)) == true)
+            quit = true;
           last = game.frame();
         }
       });

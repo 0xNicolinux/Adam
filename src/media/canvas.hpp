@@ -25,6 +25,8 @@ public:
   // Relê draw.lua e assets/. Se falhar, o que estava carregado continua valendo.
   void reload(const J &state);
   // Texto da própria engine (erros), sem passar pelo Lua.
+  // A placa perdeu o conteúdo dos alvos (troca de tela cheia no Windows).
+  void forget();
   void message(const std::string &title, const std::string &body);
 
 private:
@@ -67,6 +69,7 @@ private:
   bool software;
   std::unique_ptr<Loaded> now;
   float scale = 1; // pixels da tela por unidade lógica
+  float reading = 1; // tamanho do texto escolhido pelo jogador
   unsigned long count = 0;
   Pose pose;
   int depth = 0;

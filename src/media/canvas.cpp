@@ -109,6 +109,12 @@ void Canvas::unloadIdle() {
   }
 }
 void Canvas::draw(const J &state) {
+  const J *wanted = lookup(state, "persist.settings.text");
+  const float size = wanted && wanted->is_number() ? std::clamp(wanted->get<float>(), .5f, 2.f) : 1;
+  if (size != reading) {
+    reading = size;
+    now->backdrops.clear(); // podem ter texto
+  }
   check(fs::exists(folder / "draw.lua"), "falta draw.lua em " + textOf(folder));
   begin();
   try {
@@ -118,6 +124,10 @@ void Canvas::draw(const J &state) {
     SDL_SetRenderClipRect(r, nullptr);
     throw;
   }
+}
+void Canvas::forget() {
+  now->backdrops.clear();
+  spare.clear();
 }
 void Canvas::reload(const J &state) {
   auto old = std::move(now);

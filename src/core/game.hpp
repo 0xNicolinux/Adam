@@ -1,5 +1,6 @@
 #pragma once
 #include "script.hpp"
+#include <map>
 #include <optional>
 
 namespace adam {
@@ -9,6 +10,8 @@ class Game {
   std::optional<Script> rules;
   J s, written;
   std::string name;
+  std::map<std::string, J> slots; // vagas usadas nesta partida; no disco, com progresso ligado
+  void useSlot(const J &wanted);
   void writeProgress();
 
 public:

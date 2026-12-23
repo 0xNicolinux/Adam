@@ -77,5 +77,52 @@ int main() {
          "teclas viram ações dos dois jogadores e das bindings");
   expect(first["pointerX"] == 3 && first["wheel"] == 2, "ponteiro e roda");
   expect(!second.contains("left") && !second.contains("wheel"), "um toque vale por um quadro");
+
+  // Troca de tecla: só aquela ação perde o padrão.
+  input.use(adam::J{{"action", {"K", "pad:x"}}});
+  e = {};
+  e.type = SDL_EVENT_KEY_DOWN;
+  for (auto code : {SDL_SCANCODE_SPACE, SDL_SCANCODE_A}) {
+    e.key.scancode = code;
+    input.event(e);
+  }
+  auto now2 = input.take({});
+  expect(!now2.contains("action") && now2.contains("left") && now2["pressed"] == "A", "Espaço deixou de agir");
+  e.key.scancode = SDL_SCANCODE_K;
+  input.event(e);
+  expect(input.take({}).contains("action"), "K passou a agir");
+
+  // Controle virtual da SDL: botões trocados, gatilho, segundo analógico e tipo.
+  SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
+  SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+  expect(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD), "SDL sem janela");
+  SDL_VirtualJoystickDesc desc;
+  SDL_INIT_INTERFACE(&desc);
+  desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+  desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
+  desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+  desc.axis_mask = (1u << SDL_GAMEPAD_AXIS_COUNT) - 1;
+  desc.button_mask = (1u << SDL_GAMEPAD_BUTTON_COUNT) - 1;
+  const auto id = SDL_AttachVirtualJoystick(&desc);
+  expect(id != 0, "controle virtual");
+  if (auto *joystick = SDL_OpenJoystick(id)) {
+    auto pump = [&] {
+      SDL_UpdateJoysticks();
+      for (SDL_Event each; SDL_PollEvent(&each);)
+        if (each.type >= SDL_EVENT_JOYSTICK_AXIS_MOTION && each.type < SDL_EVENT_FINGER_DOWN)
+          input.event(each);
+      return input.take({});
+    };
+    pump();
+    SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_WEST, true);
+    SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_RIGHTX, 32767);
+    SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 32767);
+    const auto held = pump();
+    expect(held.contains("action") && (held.contains("p1action") || held.contains("p2action")), "o botão trocado age");
+    expect(held.contains("zr") && held.value("triggerR", 0.) > .9 && held.value("aimX", 0.) > .9,
+           "gatilho e segundo analógico");
+    expect(held.value("device", "") == "xbox" && held.contains("pressed"), "tipo do controle e botão cru");
+    SDL_CloseJoystick(joystick);
+  }
   return failures;
 }

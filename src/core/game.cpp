@@ -33,6 +33,37 @@ void validate(const J &s) {
       check(sound.is_object(), "cada item de s.sounds é uma tabela");
   }
 }
+// Guarda a versão anterior ao lado: uma queda de luz no meio nunca leva as duas.
+void writeSafe(const fs::path &path, const J &value) {
+  if (path.has_parent_path())
+    fs::create_directories(path.parent_path());
+  auto before = path;
+  before += ".bak";
+  std::error_code ignored;
+  if (fs::exists(path, ignored))
+    fs::rename(path, before, ignored);
+  writeFile(path, dump(value) + "\n");
+}
+J readSafe(const fs::path &path) {
+  auto before = path;
+  before += ".bak";
+  for (const auto &file : {path, before}) {
+    std::error_code ignored;
+    if (!fs::exists(file, ignored))
+      continue;
+    try {
+      auto value = readJson(file);
+      check(value.is_object(), "não é um objeto");
+      return value;
+    } catch (const std::exception &e) {
+      std::cerr << "arquivo ignorado: " << e.what() << '\n';
+      auto aside = file;
+      aside += ".corrompido";
+      fs::rename(file, aside, ignored);
+    }
+  }
+  return {};
+}
 } // namespace
 
 Game::Game(fs::path where) : folder(std::move(where)) {
@@ -58,7 +89,8 @@ void Game::reload() {
 }
 void Game::step(const J &input) {
   J before = s;
-  before.erase("sounds"); // os sons valem por um passo
+  before.erase("sounds"); // os sons e a vibração valem por um passo
+  before.erase("rumble");
   rules->call("step", {&before, &input}, 1);
   lua_State *l = *rules;
   const bool table = lua_istable(l, -1);
@@ -68,10 +100,63 @@ void Game::step(const J &input) {
   next["frame"] = frame() + 1;
   validate(next);
   s = std::move(next);
+  if (const auto it = s.find("slot"); it != s.end()) {
+    const J wanted = std::move(*it);
+    s.erase("slot");
+    useSlot(wanted);
+  }
   writeProgress();
 }
+// {"save": vaga, "info": o que o menu mostra} ou {"load": vaga}. persist fica fora da vaga.
+void Game::useSlot(const J &wanted) {
+  check(wanted.is_object(), "s.slot é da engine; use adam.save e adam.load");
+  const bool saving = wanted.contains("save");
+  const auto id = wanted.value(saving ? "save" : "load", J());
+  check(id.is_string() && !id.empty() && id.get_ref<const std::string &>().size() <= 20 &&
+            id.get_ref<const std::string &>().find_first_not_of(
+                "abcdefghijklmnopqrstuvwxyz0123456789-") == std::string::npos,
+        "adam.save: a vaga é um número ou um nome curto, com letras minúsculas");
+  fs::path file;
+  if (!progress.empty()) {
+    file = progress;
+    file.replace_extension();
+    file += "-" + id.get<std::string>() + ".json";
+  }
+  if (saving) {
+    J kept = s;
+    for (const char *key : {"persist", "sounds", "rumble"})
+      kept.erase(key);
+    s["persist"]["slots"][id.get<std::string>()] = wanted.value("info", J::object());
+    slots[id] = std::move(kept);
+    if (!file.empty())
+      try {
+        writeSafe(file, {{"schema", 1}, {"project", name}, {"state", slots[id]}});
+      } catch (const std::exception &e) {
+        std::cerr << "save não gravado: " << e.what() << '\n';
+      }
+    return;
+  }
+  if (!slots.contains(id) && !file.empty())
+    if (const auto root = readSafe(file); root.is_object() && root.value("project", J()) == name)
+      slots[id] = root.value("state", J());
+  if (!slots.contains(id)) {
+    std::cerr << "a vaga " << dump(id) << " está vazia\n";
+    if (const auto list = s.find("persist"); list != s.end() && list->contains("slots"))
+      (*list)["slots"].erase(id.get<std::string>());
+    return;
+  }
+  J next = slots[id];
+  next["persist"] = s.value("persist", J::object());
+  if (s.contains("keys"))
+    next["keys"] = s["keys"]; // o botão que escolheu a vaga não vale de novo
+  validate(next);
+  s = std::move(next);
+}
 void Game::save(const fs::path &path) const {
-  writeFile(path, dump({{"schema", 1}, {"project", name}, {"state", s}}) + "\n");
+  J root{{"schema", 1}, {"project", name}, {"state", s}};
+  if (!slots.empty())
+    root["slots"] = slots;
+  writeFile(path, dump(root) + "\n");
 }
 void Game::load(const fs::path &path) {
   auto root = readJson(path);
@@ -80,6 +165,10 @@ void Game::load(const fs::path &path) {
         textOf(path) + " não é um save deste jogo (" + name + ")");
   validate(root["state"]);
   s = std::move(root["state"]);
+  slots.clear();
+  const J kept = root.value("slots", J::object());
+  for (const auto &[id, state] : kept.items())
+    slots[id] = state;
 }
 fs::path Game::progressPath() const {
   std::string slug;
@@ -102,20 +191,10 @@ fs::path Game::progressPath() const {
 }
 void Game::keepProgress(const fs::path &path) {
   progress = path;
-  if (!path.empty() && fs::exists(path)) {
-    try {
-      const auto saved = readJson(path);
-      check(saved.is_object(), "não é um objeto");
+  if (!path.empty())
+    if (const auto saved = readSafe(path); saved.is_object())
       for (const auto &[key, value] : saved.items())
         s["persist"][key] = value;
-    } catch (const std::exception &e) {
-      std::cerr << "progresso ignorado: " << e.what() << '\n';
-      auto aside = path;
-      aside += ".corrompido";
-      std::error_code ignored;
-      fs::rename(path, aside, ignored);
-    }
-  }
   written = s.value("persist", J());
 }
 // Falha de disco avisa, mas não derruba a partida.
@@ -127,9 +206,7 @@ void Game::writeProgress() {
     return;
   written = std::move(now);
   try {
-    if (progress.has_parent_path())
-      fs::create_directories(progress.parent_path());
-    writeFile(progress, dump(written) + "\n");
+    writeSafe(progress, written);
   } catch (const std::exception &e) {
     std::cerr << "progresso não gravado: " << e.what() << '\n';
   }

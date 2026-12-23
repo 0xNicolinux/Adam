@@ -100,10 +100,12 @@ Objetivo: dar à Adam o que falta para jogos 2D com acabamento de indie grande, 
 
 ### 8. Controles e acabamento
 
-- [ ] Trocar teclas e botões, gatilhos, segundo analógico e vibração.
-- [ ] Ícones do controle em uso: Xbox, PlayStation, Switch, Steam Deck ou teclado.
-- [ ] Menu de opções pronto: volumes, tela, controles, tremor reduzido e tamanho do texto.
-- [ ] Vários saves, com cópia de segurança. Pasta de saves e texto dentro do que a [Steam pede](https://partner.steamgames.com/doc/steamhardware/compat).
+- [x] Trocar teclas e botões, gatilhos, segundo analógico e vibração.
+- [x] Ícones do controle em uso: Xbox, PlayStation, Switch, Steam Deck ou teclado.
+- [x] Menu de opções pronto: volumes, tela, controles, tremor reduzido e tamanho do texto.
+- [x] Vários saves, com cópia de segurança. Pasta de saves e texto dentro do que a [Steam pede](https://partner.steamgames.com/doc/steamhardware/compat).
+
+**Feito.** `src/api/opcoes.lua`. `tests/opcoes.py` usa o menu inteiro só com entradas de controle, e `tests/unidade.cpp` liga um controle virtual da SDL. Falta testar com um controle de verdade: vibração e ícones certos dependem dele.
 
 **Pronto quando:** o menu inteiro puder ser usado só com controle simulado, sem janela.
 

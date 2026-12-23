@@ -12,6 +12,7 @@ function adam.edges(s, input)
     end
   end
   s.keys = any and now or nil
+  s.device = input.device -- nil no teclado; adam.icon desenha o botão certo
   return new
 end
 
