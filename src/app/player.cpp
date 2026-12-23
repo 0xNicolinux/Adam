@@ -24,6 +24,7 @@ Player::Player(Options o)
   open(record, options.record);
   open(trace, options.trace);
   open(digest, options.digest);
+  open(times, options.times);
   const Input names(game.state()); // confere bindings mesmo sem janela
   if (!automatic)
     openWindow();
@@ -32,6 +33,12 @@ Player::Player(Options o)
 }
 Player::~Player() {
   audio.reset();
+  // Deixa o último quadro chegar à tela antes de desmontar a janela: o Hyprland 0.57 pode cair quando
+  // ela some com um quadro ainda agendado.
+  if (window && gpu) {
+    SDL_WaitForGPUIdle(gpu);
+    SDL_Delay(60);
+  }
   canvas.reset();
   SDL_DestroyTexture(page);
   SDL_DestroyRenderer(renderer);
@@ -60,7 +67,19 @@ SDL_Renderer *Player::stageRenderer(SDL_Window *where) {
   auto *device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, false, "vulkan");
   check(device, std::string("este jogo precisa de uma placa de vídeo com Vulkan: ") + SDL_GetError());
   gpu = device;
-  return SDL_CreateGPURenderer(device, where);
+  // O vsync precisa valer desde a criação: ligado depois, há compositor que não o respeita em tela cheia.
+  const auto props = SDL_CreateProperties();
+  SDL_SetStringProperty(props, SDL_PROP_RENDERER_CREATE_NAME_STRING, SDL_GPU_RENDERER);
+  SDL_SetPointerProperty(props, SDL_PROP_RENDERER_CREATE_GPU_DEVICE_POINTER, device);
+  if (where) {
+    SDL_SetPointerProperty(props, SDL_PROP_RENDERER_CREATE_WINDOW_POINTER, where);
+    SDL_SetNumberProperty(props, SDL_PROP_RENDERER_CREATE_PRESENT_VSYNC_NUMBER, 1);
+  }
+  auto *made = where ? SDL_CreateRendererWithProperties(props) : SDL_CreateGPURenderer(device, nullptr);
+  SDL_DestroyProperties(props);
+  if (made && where) // regras e placa trabalham ao mesmo tempo, em quadros vizinhos
+    SDL_SetGPUAllowedFramesInFlight(device, 2);
+  return made;
 }
 void Player::openSurface() {
   if (screen.stage) {
@@ -245,9 +264,10 @@ int Player::serve(std::istream &in, std::ostream &out) {
 }
 
 // --- Fita, lote e janela
-void Player::tape(const std::string &path) {
+std::vector<std::pair<int, J>> Player::tape(const std::string &path) const {
   std::ifstream in(pathOf(path));
   check(in.good(), "não foi possível abrir " + path);
+  std::vector<std::pair<int, J>> out;
   int number = 0;
   for (std::string line; std::getline(in, line);) {
     ++number;
@@ -258,36 +278,19 @@ void Player::tape(const std::string &path) {
     check(row.is_object() && row.contains("steps") && row["steps"].is_number_integer() &&
               row["steps"] >= 0,
           where + ": esperado {\"steps\":N,\"input\":{...}}");
-    const auto input = row.value("input", J::object());
-    for (int n = row["steps"]; n > 0; --n) {
-      if (options.frames >= 0 && game.frame() >= options.frames)
-        return;
-      if (!window) {
-        step(input);
-        continue;
-      }
-      // Numa janela a fita passa na velocidade do jogo, para uma pessoa assistir.
-      SDL_Event e;
-      while (SDL_PollEvent(&e))
-        if (e.type == SDL_EVENT_QUIT ||
-            (e.type == SDL_EVENT_KEY_DOWN && e.key.key == SDLK_ESCAPE))
-          return;
-      const auto start = SDL_GetTicksNS();
-      step(input);
-      picture().draw(game.state());
-      SDL_RenderPresent(renderer);
-      if (const auto spent = SDL_GetTicksNS() - start; spent < 16666667)
-        SDL_DelayPrecise(16666667 - spent);
-    }
+    out.emplace_back(row["steps"].get<int>(), row.value("input", J::object()));
   }
+  return out;
 }
 void Player::run() {
   const int start = game.frame();
-  if (!options.replay.empty())
-    tape(options.replay);
-  else if (window)
+  if (window)
     windowLoop();
-  else
+  else if (!options.replay.empty()) {
+    for (const auto &[steps, input] : tape(options.replay))
+      for (int n = 0; n < steps && (options.frames < 0 || game.frame() < options.frames); ++n)
+        step(input);
+  } else
     for (const int end = options.frames < 0 ? start + 600 : options.frames;
          game.frame() < end;)
       step(J::object());
@@ -330,13 +333,28 @@ void Player::hotkey(SDL_Keycode key, bool &quit) {
     break;
   }
 }
+// Quanto dura um quadro da tela onde a janela está, em nanossegundos.
+static Uint64 screenPeriod(SDL_Window *window) {
+  const auto *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+  const double rate = mode && mode->refresh_rate >= 20 ? double(mode->refresh_rate) : 60;
+  return Uint64(1e9 / rate);
+}
 void Player::windowLoop() {
   Input input(game.state());
-  Clock clock(SDL_GetTicksNS());
+  Uint64 period = screenPeriod(window);
+  Clock clock(SDL_GetTicksNS(), double(period) * 1e-9);
+  Pace pace(period);
   J before = game.state(); // o passo anterior, para telas acima de 60 Hz
   int last = game.frame();
   double shown = last; // instante do último quadro desenhado, em passos
   bool full = false;
+  // A fita, se houver, toma o lugar do teclado; a janela fecha quando ela acaba.
+  const auto lines = options.replay.empty() ? std::vector<std::pair<int, J>>{} : tape(options.replay);
+  size_t line = 0;
+  int played = 0;
+  auto previous = SDL_GetTicksNS();
+  if (times.is_open())
+    times << "quadro,desde_o_anterior,passos,regras,desenho,apresentacao\n";
   // Uma falha não fecha a janela: aparece nela até o F5 recarregar o jogo corrigido.
   auto attempt = [&](const char *what, auto action) {
     try {
@@ -355,6 +373,12 @@ void Player::windowLoop() {
       input.event(e);
       if (e.type == SDL_EVENT_QUIT)
         quit = true;
+      if (e.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED || e.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED ||
+          e.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN || e.type == SDL_EVENT_WINDOW_LEAVE_FULLSCREEN ||
+          e.type == SDL_EVENT_WINDOW_EXPOSED || e.type == SDL_EVENT_DISPLAY_CURRENT_MODE_CHANGED) {
+        period = screenPeriod(window);
+        clock.screen(double(period) * 1e-9), pace.reset(period);
+      }
       if (e.type == SDL_EVENT_RENDER_TARGETS_RESET && canvas)
         canvas->forget();
       if (e.type == SDL_EVENT_RENDER_DEVICE_RESET && canvas)
@@ -362,7 +386,8 @@ void Player::windowLoop() {
       if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat)
         attempt("atalho", [&] { hotkey(e.key.key, quit); });
     }
-    const int steps = clock.advance(SDL_GetTicksNS());
+    const auto began = SDL_GetTicksNS();
+    const int steps = clock.advance(began);
     if (error.empty())
       attempt("regras", [&] {
         for (int n = 0; n < steps; ++n) {
@@ -376,7 +401,19 @@ void Player::windowLoop() {
           input.use(mine.value("keys", none));
           if (const bool wanted = mine.value("fullscreen", J(false)) == true; wanted != full)
             SDL_SetWindowFullscreen(window, full = wanted);
-          step(input.take(pointer));
+          const J typed = input.take(pointer);
+          if (options.replay.empty())
+            step(typed);
+          else {
+            while (line < lines.size() && played >= lines[line].first)
+              ++line, played = 0;
+            if (line == lines.size() || (options.frames >= 0 && game.frame() >= options.frames)) {
+              quit = true;
+              break;
+            }
+            ++played;
+            step(lines[line].second);
+          }
           if (const J *shake = lookup(game.state(), "rumble");
               shake && shake->is_object() && mine.value("vibration", J(true)) == true)
             input.rumble(*shake);
@@ -385,6 +422,7 @@ void Player::windowLoop() {
           last = game.frame();
         }
       });
+    const auto ruled = SDL_GetTicksNS();
     if (error.empty())
       attempt("desenho", [&] {
         // Um save carregado ou uma recarga não têm passo anterior.
@@ -404,10 +442,15 @@ void Player::windowLoop() {
         return;
       }
     }
+    const auto drew = SDL_GetTicksNS();
     SDL_RenderPresent(renderer);
-    // Sem vsync (janela escondida, alguns drivers) o laço não pode girar solto.
-    if (!steps)
-      SDL_DelayNS(1000000);
+    if (times.is_open()) {
+      const auto ms = [](Uint64 from, Uint64 to) { return double(to - from) * 1e-6; };
+      times << game.frame() << ',' << ms(previous, began) << ',' << steps << ',' << ms(began, ruled) << ',' << ms(ruled, drew) << ',' << ms(drew, SDL_GetTicksNS()) << '\n';
+    }
+    previous = began;
+    if (const auto rest = pace.wait(SDL_GetTicksNS()))
+      SDL_DelayPrecise(rest);
   }
 }
 } // namespace adam

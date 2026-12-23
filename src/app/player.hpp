@@ -8,7 +8,7 @@
 
 namespace adam {
 struct Options {
-  std::string folder, replay, record, trace, digest, load, save, shot, wav, persist;
+  std::string folder, replay, record, trace, digest, load, save, shot, wav, persist, times;
   bool agent = false, headless = false, released = false, live = false; // released: jogo empacotado
   int frames = -1, scale = 1;
 };
@@ -37,7 +37,7 @@ private:
   SDL_Texture *page = nullptr;  // onde o palco desenha sem janela
   std::unique_ptr<Canvas> canvas;
   std::unique_ptr<Audio> audio;
-  std::ofstream record, trace, digest;
+  std::ofstream record, trace, digest, times;
   std::string error; // mostrado na janela até recarregar
 
   void openWindow();
@@ -50,7 +50,7 @@ private:
   void reload();
   J command(const J &cmd);
   J profile(int steps, const J &input);
-  void tape(const std::string &path);
+  std::vector<std::pair<int, J>> tape(const std::string &path) const; // passos e entrada de cada linha
   void windowLoop();
   void hotkey(SDL_Keycode key, bool &quit);
 };

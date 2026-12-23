@@ -174,6 +174,8 @@ struct Stage::Impl {
     std::string name;
     SDL_GPUTexture *color = nullptr, *normal = nullptr, *mat = nullptr;
     std::future<std::array<Pixels, 3>> coming;
+    std::array<Pixels, 3> got; // lidas, à espera de subir
+    int up = 0;                // quantas das três já foram tratadas
     float w = 1, h = 1;
     bool asked = false;
     unsigned long used = 0;
@@ -198,17 +200,80 @@ struct Stage::Impl {
     bool wide = false; // índices de 32 bits
     unsigned long used = 0;
   };
+  // Chão pronto para subir: tudo o que dá para fazer fora do quadro.
+  struct Mesh {
+    std::vector<Vertex> v;
+    std::vector<Uint16> narrow;
+    std::vector<Uint32> wide;
+    std::vector<std::string> layers;
+    std::vector<float> size;
+  };
+  struct Planted { // uma figura de um bloco, como está no arquivo
+    Uint16 id;
+    Uint8 flip, shape; // shape: largura nos 4 bits de cima, inclinação nos de baixo; 0 é a figura como ela é
+    float x, y, z, scale, wind, r, g, b, through;
+  };
+  struct Block {
+    Mesh mesh;
+    std::vector<std::string> ids; // "mapa:figura"
+    std::vector<Planted> plants;
+  };
+  // O que a escolha de cada quadro precisa saber de uma figura, junto na memória.
+  struct Brief {
+    float x, y, z, reach;
+    int sheet;
+    float soft; // kind.w
+  };
+  static Brief brief(const Card &c, int sheet) {
+    const auto &q = c.rect;
+    const float reach = c.kind.w > 1.5f ? 1e4f : std::hypot(std::max(std::abs(q.x), std::abs(q.x + q.z)), std::max(std::abs(q.y), std::abs(q.y + q.w)));
+    return {c.at.x, c.at.y, c.at.z, reach, sheet, c.kind.w};
+  }
   struct Batch {
     std::vector<Card> cards;
     std::vector<int> sheets;
+    std::vector<Brief> briefs;
+    int slot = -1; // onde começa no acervo da placa; −1: não coube e vai a cada quadro
     unsigned long used = 0;
   };
+  // Acervo: as figuras dos lotes ficam na placa enquanto o lote existir. Cada quadro manda só os números delas.
+  static constexpr Uint32 stock = 1 << 16;
+  std::map<Uint32, Uint32> taken; // começo → quantas
+  SDL_GPUBuffer *stockBuffer = nullptr;
+  void store(Batch &b) {
+    const Uint32 n = Uint32(b.cards.size());
+    b.briefs.clear();
+    for (size_t i = 0; i < b.cards.size(); ++i)
+      b.briefs.push_back(brief(b.cards[i], b.sheets[i]));
+    b.slot = -1;
+    if (!n)
+      return;
+    Uint32 at = 0;
+    for (const auto &[start, many] : taken) {
+      if (start - at >= n)
+        break;
+      at = start + many;
+    }
+    if (at + n > stock)
+      return;
+    if (!stockBuffer) {
+      const SDL_GPUBufferCreateInfo info{SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ, stock * Uint32(sizeof(Card)), 0};
+      stockBuffer = SDL_CreateGPUBuffer(gpu, &info);
+      check(stockBuffer, SDL_GetError());
+    }
+    send(stockBuffer, at * Uint32(sizeof(Card)), b.cards.data(), n * Uint32(sizeof(Card)));
+    taken[at] = n, b.slot = int(at);
+  }
   std::vector<Sheet> sheets;
   std::map<std::string, int> sheetOf;
   std::map<std::string, std::map<std::string, Figure>> maps;
   std::map<std::string, Sky> skies;
   std::map<std::string, std::future<SkyData>> skyComing;
   std::map<std::string, std::future<std::array<Pixels, 2>>> layerComing;
+  std::map<std::string, std::future<Block>> blockComing;
+  std::map<std::string, std::future<Mesh>> solidComing;
+  std::set<std::string> absent; // blocos vizinhos que não existem
+  size_t room = 0;              // quanto ainda pode subir para a placa neste quadro
   std::map<std::string, Land> lands;
   std::map<std::string, Batch> batches;
   std::map<std::string, int> layerOf;
@@ -224,9 +289,12 @@ struct Stage::Impl {
   SDL_GPUTexture *flatNormal = nullptr, *flatMat = nullptr, *black = nullptr, *noise = nullptr, *shape = nullptr;
   SDL_GPUTexture *groundColor = nullptr, *groundRelief = nullptr, *sunMap = nullptr;
   bool groundPacked = false;
-  SDL_GPUBuffer *cardBuffer = nullptr;
-  SDL_GPUTransferBuffer *cardTransfer = nullptr;
-  Uint32 cardRoom = 0;
+  // Refeito a cada quadro: as figuras avulsas e a lista de quais desenhar, em ordem.
+  struct Flow {
+    SDL_GPUBuffer *buffer = nullptr;
+    SDL_GPUTransferBuffer *transfer = nullptr;
+    Uint32 room = 0;
+  } cardFlow, orderFlow;
 
   // Alvos do tamanho da tela
   int w = 0, h = 0, outW = 0, outH = 0;
@@ -267,8 +335,9 @@ struct Stage::Impl {
       SDL_ReleaseGPUGraphicsPipeline(gpu, p);
     for (auto &[_, s] : shaders)
       SDL_ReleaseGPUShader(gpu, s);
-    SDL_ReleaseGPUBuffer(gpu, cardBuffer);
-    SDL_ReleaseGPUTransferBuffer(gpu, cardTransfer);
+    for (auto *f : {&cardFlow, &orderFlow})
+      SDL_ReleaseGPUBuffer(gpu, f->buffer), SDL_ReleaseGPUTransferBuffer(gpu, f->transfer);
+    SDL_ReleaseGPUBuffer(gpu, stockBuffer);
   }
 
   // --- Recursos
@@ -306,6 +375,10 @@ struct Stage::Impl {
     const SDL_GPUBufferCreateInfo info{usage, size, 0};
     auto *b = SDL_CreateGPUBuffer(gpu, &info);
     check(b, SDL_GetError());
+    send(b, 0, data, size);
+    return b;
+  }
+  void send(SDL_GPUBuffer *b, Uint32 where, const void *data, Uint32 size) {
     const SDL_GPUTransferBufferCreateInfo up{SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, size, 0};
     auto *t = SDL_CreateGPUTransferBuffer(gpu, &up);
     std::memcpy(SDL_MapGPUTransferBuffer(gpu, t, false), data, size);
@@ -313,12 +386,28 @@ struct Stage::Impl {
     auto *cmd = SDL_AcquireGPUCommandBuffer(gpu);
     auto *pass = SDL_BeginGPUCopyPass(cmd);
     const SDL_GPUTransferBufferLocation from{t, 0};
-    const SDL_GPUBufferRegion to{b, 0, size};
+    const SDL_GPUBufferRegion to{b, where, size};
     SDL_UploadToGPUBuffer(pass, &from, &to, false);
     SDL_EndGPUCopyPass(pass);
     SDL_SubmitGPUCommandBuffer(cmd);
     SDL_ReleaseGPUTransferBuffer(gpu, t);
-    return b;
+  }
+  void flow(SDL_GPUCopyPass *pass, Flow &f, const void *data, Uint32 size) {
+    if (std::max(size, 64u) > f.room) {
+      SDL_ReleaseGPUBuffer(gpu, f.buffer), SDL_ReleaseGPUTransferBuffer(gpu, f.transfer);
+      f.room = std::max(size * 2, 4096u);
+      const SDL_GPUBufferCreateInfo b{SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ, f.room, 0};
+      const SDL_GPUTransferBufferCreateInfo t{SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, f.room, 0};
+      f.buffer = SDL_CreateGPUBuffer(gpu, &b), f.transfer = SDL_CreateGPUTransferBuffer(gpu, &t);
+      check(f.buffer && f.transfer, SDL_GetError());
+    }
+    if (!size)
+      return;
+    std::memcpy(SDL_MapGPUTransferBuffer(gpu, f.transfer, true), data, size);
+    SDL_UnmapGPUTransferBuffer(gpu, f.transfer);
+    const SDL_GPUTransferBufferLocation from{f.transfer, 0};
+    const SDL_GPUBufferRegion to{f.buffer, 0, size};
+    SDL_UploadToGPUBuffer(pass, &from, &to, true);
   }
   void makeSamplers() {
     auto make = [&](SDL_GPUFilter f, SDL_GPUSamplerAddressMode u, SDL_GPUSamplerAddressMode v, float aniso, bool cmp) {
@@ -393,7 +482,7 @@ struct Stage::Impl {
       s.coming.wait();
     for (auto **t : {&s.color, &s.normal, &s.mat})
       SDL_ReleaseGPUTexture(gpu, *t), *t = nullptr;
-    s.asked = false;
+    s.asked = false, s.up = 0, s.got = {};
   }
   int sheet(const std::string &name) {
     const auto [it, added] = sheetOf.try_emplace(name, int(sheets.size()));
@@ -446,7 +535,7 @@ struct Stage::Impl {
   bool ready(int index) {
     auto &s = sheets[size_t(index)];
     s.used = count;
-    if (s.color)
+    if (s.up == 3)
       return true;
     if (!s.asked) {
       const auto stem = s.name.substr(0, s.name.rfind('.'));
@@ -463,11 +552,21 @@ struct Stage::Impl {
       });
       s.asked = true;
     }
-    if (live && s.coming.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
-      return false;
-    const auto p = s.coming.get();
-    s.w = float(p[0].w), s.h = float(p[0].h);
-    s.color = image(p[0], true), s.normal = image(p[1], false), s.mat = image(p[2], false);
+    if (s.coming.valid()) {
+      if (live && s.coming.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+        return false;
+      s.got = s.coming.get();
+      s.w = float(s.got[0].w), s.h = float(s.got[0].h);
+    }
+    // Várias folhas grandes no mesmo quadro travariam o voo: na janela sobem em doses.
+    for (; s.up < 3; ++s.up) {
+      auto &p = s.got[size_t(s.up)];
+      if (live && !room)
+        return false;
+      room -= std::min(room, p.data.size());
+      (s.up == 0 ? s.color : s.up == 1 ? s.normal : s.mat) = image(p, s.up == 0);
+      p = {};
+    }
     return true;
   }
   void askLayer(const std::string &name) {
@@ -790,82 +889,137 @@ struct Stage::Impl {
     int sheet; // −1: sem imagem
     Uint32 first, count;
   };
-  std::vector<Run> sorted, airy, solid; // na ordem de mistura; airy: fumaça e riscos próximos; solid: agrupadas por folha
-  void prepare() {
-    std::vector<std::pair<const Card *, int>> list;
-    auto add = [&](const std::vector<Card> &c, const std::vector<int> &s) {
-      for (size_t i = 0; i < c.size(); ++i)
-        list.emplace_back(&c[i], s[i]);
-    };
-    add(cards, cardSheets);
-    for (auto &[_, b] : batches)
-      if (b.used == count)
-        add(b.cards, b.sheets);
-    const Vec3 right{std::cos(set.yaw), 0, std::sin(set.yaw)}, ahead{std::sin(set.yaw), 0, -std::cos(set.yaw)};
-    struct Item {
-      float d;
-      const Card *c;
-      int s;
-    };
-    std::vector<Item> seen, smoke, casts; // também o que está fora da tela e pode jogar sombra
-    const float fx = set.focal / halfW();
-    for (const auto &[c, s] : list) {
-      const Vec3 p = Vec3{c->at.x, c->at.y, c->at.z} - set.eye;
-      const float d = dot(p, ahead), x = dot(p, right);
-      const float reach = c->kind.w > 1.5f ? 1e4f : std::hypot(std::max(std::abs(c->rect.x), std::abs(c->rect.x + c->rect.z)), std::max(std::abs(c->rect.y), std::abs(c->rect.y + c->rect.w)));
-      if (d < -reach || d > 9000)
-        continue;
-      if (s >= 0 && !ready(s))
-        continue;
-      const bool visible = d > near_ && std::abs(x) * fx < d * 1.03f + reach * fx;
-      if (visible)
-        (c->kind.w > .3f && d < 400 ? smoke : seen).push_back({d, c, s});
-      if (s >= 0 && c->kind.w == 0 && d < set.shadowFar * 2 && std::abs(x) < set.shadowFar * 1.6f)
-        casts.push_back({d, c, s});
+  // sorted e airy (fumaça e riscos próximos), na ordem de mistura. As outras não misturam nada, então vão
+  // agrupadas por folha: first, a profundidade; solid, as que jogam sombra no mapa de perto e no de longe.
+  std::vector<Run> sorted, airy, first, solid[2];
+  struct Item {
+    float d;
+    Uint32 id; // no acervo ou, de `stock` em diante, entre as avulsas
+    int s;
+  };
+  std::vector<Item> seen, smoke, plain, spare, casts[2]; // casts: também o que está fora da tela e pode jogar sombra
+  std::vector<std::pair<Uint64, Uint32>> keys, keysTo;
+  std::vector<Card> loose;
+  std::vector<Uint32> order;
+  std::vector<signed char> open_; // por folha, neste quadro: 0 não perguntou, 1 pronta, −1 a caminho
+  // Junta por folha sem mudar a ordem dentro dela.
+  void gather(std::vector<Item> &v) {
+    std::vector<Uint32> start(sheets.size() + 1);
+    for (const auto &i : v)
+      ++start[size_t(i.s) + 1];
+    for (size_t n = 1; n < start.size(); ++n)
+      start[n] += start[n - 1];
+    spare.resize(v.size());
+    for (const auto &i : v)
+      spare[start[size_t(i.s)]++] = i;
+    v.swap(spare);
+  }
+  // Ordena por chaves de 64 bits, 11 por vez.
+  void rank() {
+    keysTo.resize(keys.size());
+    for (int shift = 0; shift < 64; shift += 11) {
+      std::array<Uint32, 2049> start{};
+      for (const auto &k : keys)
+        ++start[size_t((k.first >> shift) & 2047) + 1];
+      for (size_t n = 1; n < start.size(); ++n)
+        start[n] += start[n - 1];
+      for (const auto &k : keys)
+        keysTo[start[size_t((k.first >> shift) & 2047)]++] = k;
+      keys.swap(keysTo);
     }
-    for (auto *v : {&seen, &smoke})
-      std::stable_sort(v->begin(), v->end(), [](const Item &a, const Item &b) { return a.d > b.d; });
-    std::stable_sort(casts.begin(), casts.end(), [](const Item &a, const Item &b) { return a.s < b.s; });
-    std::vector<Card> all;
-    all.reserve(seen.size() + smoke.size() + casts.size());
+  }
+  void prepare() {
+    const Vec3 right{std::cos(set.yaw), 0, std::sin(set.yaw)}, ahead{std::sin(set.yaw), 0, -std::cos(set.yaw)};
+    for (auto *v : {&seen, &smoke, &casts[0], &casts[1]})
+      v->clear();
+    open_.assign(sheets.size(), 0);
+    const float fx = set.focal / halfW();
+    const std::pair<Mat4, float> suns[2]{{sunMatrix(set.shadowNear, set.shadowAt), set.shadowNear}, {sunMatrix(set.shadowFar, set.shadowFar * .8f), set.shadowFar}};
+    auto place = [&](const Brief &c, Uint32 id) {
+      const Vec3 p{c.x - set.eye.x, c.y - set.eye.y, c.z - set.eye.z};
+      const float d = p.x * ahead.x + p.z * ahead.z, x = p.x * right.x + p.z * right.z;
+      if (d < -c.reach || d > 9000)
+        return;
+      const bool visible = d > near_ && std::abs(x) * fx < d * 1.03f + c.reach * fx;
+      const bool shades = c.sheet >= 0 && c.soft == 0 && d < set.shadowFar * 2 && std::abs(x) < set.shadowFar * 1.6f;
+      if (!visible && !shades)
+        return;
+      if (c.sheet >= 0) {
+        auto &known = open_[size_t(c.sheet)];
+        if (!known)
+          known = ready(c.sheet) ? 1 : -1;
+        if (known < 0)
+          return;
+      }
+      if (visible)
+        (c.soft > .3f && d < 400 ? smoke : seen).push_back({d, id, c.sheet});
+      if (shades)
+        for (int n = 0; n < 2; ++n) { // só entra no mapa que alcança; a folga cobre o balanço do vento
+          const auto &[m, size] = suns[n];
+          const float edge = 1 + (c.reach * 1.5f + 1) / size;
+          if (std::abs(m[0] * p.x + m[4] * p.y + m[8] * p.z + m[12]) < edge && std::abs(m[1] * p.x + m[5] * p.y + m[9] * p.z + m[13]) < edge)
+            casts[n].push_back({d, id, c.sheet});
+        }
+    };
+    loose = cards;
+    for (size_t i = 0; i < cards.size(); ++i)
+      place(brief(cards[i], cardSheets[i]), stock + Uint32(i));
+    for (auto &[_, b] : batches)
+      if (b.used == count) {
+        Uint32 at = Uint32(b.slot);
+        if (b.slot < 0)
+          at = stock + Uint32(loose.size()), loose.insert(loose.end(), b.cards.begin(), b.cards.end());
+        for (size_t i = 0; i < b.briefs.size(); ++i)
+          place(b.briefs[i], at + Uint32(i));
+      }
+    std::stable_sort(smoke.begin(), smoke.end(), [](const Item &a, const Item &b) { return a.d > b.d; });
+    plain.clear();
+    for (const auto &i : seen)
+      if (i.s >= 0)
+        plain.push_back(i);
+    gather(plain), gather(casts[0]), gather(casts[1]);
+    // A profundidade já foi resolvida antes, pixel a pixel; a ordem só decide as bordas macias. Longe, o que
+    // está quase à mesma distância vai junto por folha, em faixas presas ao mundo: milhares de trocas a menos.
+    const float base = dot(set.eye, ahead);
+    keys.clear();
+    for (size_t i = 0; i < seen.size(); ++i) {
+      const float d = seen[i].d, wide = d < 300 ? 3.f : 12.f;
+      const float band = d < 60 || seen[i].s < 0 ? d : std::clamp((std::floor((d + base) / wide) + .5f) * wide - base, 0.f, 9100.f);
+      auto far = [](float v) { return Uint64((9200 - v) * 4096); }; // de trás para a frente, em 26 bits
+      keys.emplace_back(far(band) << 38 | Uint64((seen[i].s + 1) & 4095) << 26 | far(d), Uint32(i));
+    }
+    rank();
+    spare.clear();
+    for (const auto &k : keys)
+      spare.push_back(seen[k.second]);
+    seen.swap(spare);
+    order.clear();
     auto runs = [&](const std::vector<Item> &from, std::vector<Run> &to) {
       to.clear();
       for (const auto &i : from) {
         if (to.empty() || to.back().sheet != i.s)
-          to.push_back({i.s, Uint32(all.size()), 0});
-        all.push_back(*i.c);
-        if (i.s >= 0) { // de pixels da folha para 0 a 1
-          const auto &q = sheets[size_t(i.s)];
-          auto &uv = all.back().uv;
-          uv = {uv.x / q.w, uv.y / q.h, uv.z / q.w, uv.w / q.h};
-        }
+          to.push_back({i.s, Uint32(order.size()), 0});
+        order.push_back(i.id);
         ++to.back().count;
       }
     };
-    runs(seen, sorted), runs(smoke, airy), runs(casts, solid);
+    runs(seen, sorted), runs(smoke, airy), runs(plain, first), runs(casts[0], solid[0]), runs(casts[1], solid[1]);
     drawnCards = int(seen.size() + smoke.size());
-    const Uint32 size = Uint32(std::max<size_t>(all.size(), 64) * sizeof(Card));
-    if (size > cardRoom) {
-      SDL_ReleaseGPUBuffer(gpu, cardBuffer), SDL_ReleaseGPUTransferBuffer(gpu, cardTransfer);
-      cardRoom = size * 2;
-      const SDL_GPUBufferCreateInfo b{SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ, cardRoom, 0};
-      const SDL_GPUTransferBufferCreateInfo t{SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, cardRoom, 0};
-      cardBuffer = SDL_CreateGPUBuffer(gpu, &b), cardTransfer = SDL_CreateGPUTransferBuffer(gpu, &t);
-      check(cardBuffer && cardTransfer, SDL_GetError());
-    }
-    if (all.empty())
-      return;
-    std::memcpy(SDL_MapGPUTransferBuffer(gpu, cardTransfer, true), all.data(), all.size() * sizeof(Card));
-    SDL_UnmapGPUTransferBuffer(gpu, cardTransfer);
     auto *cmd = SDL_AcquireGPUCommandBuffer(gpu);
     auto *pass = SDL_BeginGPUCopyPass(cmd);
-    const SDL_GPUTransferBufferLocation from{cardTransfer, 0};
-    const SDL_GPUBufferRegion to{cardBuffer, 0, Uint32(all.size() * sizeof(Card))};
-    SDL_UploadToGPUBuffer(pass, &from, &to, true);
+    flow(pass, cardFlow, loose.data(), Uint32(loose.size() * sizeof(Card)));
+    flow(pass, orderFlow, order.data(), Uint32(order.size() * 4));
     SDL_EndGPUCopyPass(pass);
     SDL_SubmitGPUCommandBuffer(cmd);
   }
   int drawnCards = 0;
+
+  static Mesh shaped(const Ground &g);
+  static Block readBlock(const fs::path &file, const std::string &name);
+  static Mesh readSolid(const fs::path &file, const std::string &name);
+  bool askBlock(const std::string &name);
+  bool askSolid(const std::string &name);
+  void settle(const std::string &key, const Mesh &g); // manda para a placa
 
   // --- Passadas
   SDL_GPUTextureSamplerBinding skyOf(const std::string &name) { return {name.empty() ? black : sky(name).map, around}; }
@@ -886,21 +1040,22 @@ struct Stage::Impl {
     }
   }
   void figures(SDL_GPUCommandBuffer *cmd, SDL_GPURenderPass *pass, const std::vector<Run> &runs, float mode, int lit) {
-    SDL_BindGPUVertexStorageBuffers(pass, 0, &cardBuffer, 1);
-    SDL_BindGPUFragmentStorageBuffers(pass, 0, &cardBuffer, 1);
+    SDL_GPUBuffer *in[3]{cardFlow.buffer, stockBuffer ? stockBuffer : cardFlow.buffer, orderFlow.buffer};
+    SDL_BindGPUVertexStorageBuffers(pass, 0, in, 3);
+    SDL_BindGPUFragmentStorageBuffers(pass, 0, in, 2);
     for (const auto &run : runs) {
       if (run.sheet < 0 && lit < 1)
         continue;
-      SDL_GPUTextureSamplerBinding in[3]{{black, wrap}, {flatNormal, wrap}, {flatMat, wrap}};
+      SDL_GPUTextureSamplerBinding maps[3]{{black, wrap}, {flatNormal, wrap}, {flatMat, wrap}};
       if (run.sheet >= 0) {
         const auto &s = sheets[size_t(run.sheet)];
-        in[0].texture = s.color;
+        maps[0].texture = s.color;
         if (s.normal)
-          in[1].texture = s.normal;
+          maps[1].texture = s.normal;
         if (s.mat)
-          in[2].texture = s.mat;
+          maps[2].texture = s.mat;
       }
-      SDL_BindGPUFragmentSamplers(pass, 0, in, 3);
+      SDL_BindGPUFragmentSamplers(pass, 0, maps, 3);
       const Vec4 p{float(run.first), mode, 0, 0};
       SDL_PushGPUVertexUniformData(cmd, 1, &p, sizeof p);
       SDL_DrawGPUPrimitives(pass, 6, run.count, 0, 0);
@@ -936,7 +1091,7 @@ struct Stage::Impl {
     if (!mirrored)
       m.targets.push_back(hdr);
     m.deep = m.blend = true, m.write = mirrored;
-    SDL_BindGPUGraphicsPipeline(pass, pipe(mirrored ? "cartaor" : "cartao", shader("cartao.vert", 0, 1, 2), shader("cartao.frag", 9, 1, 1), m));
+    SDL_BindGPUGraphicsPipeline(pass, pipe(mirrored ? "cartaor" : "cartao", shader("cartao.vert", 0, 3, 2), shader("cartao.frag", 9, 2, 1), m));
     const SDL_GPUTextureSamplerBinding in[]{skyOf(set.skyA), skyOf(set.skyB.empty() ? set.skyA : set.skyB), {sunMap, compare}, {aoSoft, point}, {noise, wrap}, {linear, point}};
     SDL_BindGPUFragmentSamplers(pass, 3, in, 6);
     figures(cmd, pass, runs, 0, 1);
@@ -1003,8 +1158,8 @@ struct Stage::Impl {
           SDL_BindGPUGraphicsPipeline(pass, pipe("terreno sombra", shader("terreno.vert", 0, 0, 2), shader("nada.frag", 0, 0, 0), m));
           land(cmd, pass, float(half_ + 1), false);
         }
-        SDL_BindGPUGraphicsPipeline(pass, pipe("cartao sombra", shader("cartao.vert", 0, 1, 2), shader("cartao_sombra.frag", 3, 1, 1), o));
-        figures(cmd, pass, solid, float(half_ + 1), 0);
+        SDL_BindGPUGraphicsPipeline(pass, pipe("cartao sombra", shader("cartao.vert", 0, 3, 2), shader("cartao_sombra.frag", 3, 2, 1), o));
+        figures(cmd, pass, solid[half_], float(half_ + 1), 0);
       }
       SDL_EndGPURenderPass(pass);
     }
@@ -1020,8 +1175,8 @@ struct Stage::Impl {
         SDL_BindGPUGraphicsPipeline(pass, pipe("terreno fundo", shader("terreno.vert", 0, 0, 2), shader("nada.frag", 0, 0, 0), m));
         land(cmd, pass, 0, false);
       }
-      SDL_BindGPUGraphicsPipeline(pass, pipe("cartao fundo", shader("cartao.vert", 0, 1, 2), shader("cartao_fundo.frag", 3, 1, 1), o));
-      figures(cmd, pass, sorted, 0, 0); // a fumaça fica de fora: ela nunca cobre o que está atrás
+      SDL_BindGPUGraphicsPipeline(pass, pipe("cartao fundo", shader("cartao.vert", 0, 3, 2), shader("cartao_fundo.frag", 3, 2, 1), o));
+      figures(cmd, pass, first, 0, 0); // a fumaça fica de fora: ela nunca cobre o que está atrás
       SDL_EndGPURenderPass(pass);
     }
     auto quad = [&](SDL_GPUTexture *to, const char *name, SDL_GPUTextureFormat format, const std::vector<SDL_GPUTextureSamplerBinding> &in,
@@ -1103,9 +1258,15 @@ struct Stage::Impl {
       SDL_ReleaseGPUBuffer(gpu, e.second.vertices), SDL_ReleaseGPUBuffer(gpu, e.second.indices);
       return true;
     });
-    std::erase_if(batches, [&](auto &e) { return e.second.used + 240 <= count; });
+    std::erase_if(batches, [&](auto &e) {
+      if (e.second.used + 240 > count)
+        return false;
+      if (e.second.slot >= 0)
+        taken.erase(Uint32(e.second.slot));
+      return true;
+    });
     for (auto &s : sheets) // um minuto sem aparecer
-      if (s.color && s.used + 3600 < count)
+      if (s.up && s.used + 3600 < count)
         release(s);
   }
 };
@@ -1118,6 +1279,7 @@ void Stage::begin(const Setup &setup, bool live) {
   m.set = setup;
   m.live = live;
   ++m.count;
+  m.room = 4u << 20; // na prática, uma imagem grande por quadro
   m.cards.clear(), m.cardSheets.clear(), m.groundKeys.clear();
   m.open = nullptr;
 }
@@ -1174,167 +1336,221 @@ void Stage::openBatch(const std::string &key) {
   my->open = &my->batches[key];
   my->open->used = my->count;
 }
-void Stage::closeBatch() { my->open = nullptr; }
+void Stage::closeBatch() {
+  my->store(*my->open);
+  my->open = nullptr;
+}
+// Além de ler, termina o que já chegou, um por quadro: no primeiro uso, um céu ou uma camada de chão
+// ainda custaria a subida para a placa.
 void Stage::preload(const std::string &name, bool ground) {
-  if (ground)
-    my->askLayer(name);
-  else if (!my->askSky(name))
-    my->ready(my->sheet(name));
-}
-void Stage::ground(const std::string &key, const std::function<Ground()> &make) {
   auto &m = *my;
-  auto it = m.lands.find(key);
-  if (it == m.lands.end()) {
-    const auto g = make();
-    const int cols = int(g.x.size()), rows_ = int(g.z.size());
-    check(cols >= 4 && rows_ >= 4 && int(g.h.size()) == cols * rows_, "terrain: h tem um valor por ponto da grade, coluna por coluna, com uma fileira extra em cada lado");
-    check(g.weight.size() == g.layers.size() && !g.layers.empty() && g.layers.size() <= 8, "terrain: de 1 a 8 camadas, com um peso cada");
-    for (const auto &q : g.weight)
-      check(q.size() == g.h.size(), "terrain: cada peso tem um valor por ponto");
-    std::vector<Vertex> v;
-    std::vector<Uint16> index;
-    auto at = [&](int c, int r) { return g.h[size_t(c * rows_ + r)]; };
-    for (int c = 1; c + 1 < cols; ++c)
-      for (int r = 1; r + 1 < rows_; ++r) {
-        const Vec3 n = unit({-(at(c + 1, r) - at(c - 1, r)) / (g.x[size_t(c + 1)] - g.x[size_t(c - 1)]), 1,
-                             -(at(c, r + 1) - at(c, r - 1)) / (g.z[size_t(r + 1)] - g.z[size_t(r - 1)])});
-        Vertex p{g.x[size_t(c)], at(c, r), g.z[size_t(r)], {Sint8(n.x * 127), Sint8(n.y * 127), Sint8(n.z * 127), 0}, {}, {}};
-        for (size_t l = 0; l < g.weight.size(); ++l)
-          (l < 4 ? p.w0[l] : p.w1[l - 4]) = Uint8(std::lround(std::clamp(g.weight[l][size_t(c * rows_ + r)], 0.f, 1.f) * 255));
-        v.push_back(p);
-      }
-    check(v.size() < 65535, "terrain: grade grande demais (até 65 mil pontos)");
-    const int inner = rows_ - 2;
-    for (int c = 0; c + 3 < cols; ++c)
-      for (int r = 0; r + 1 < inner; ++r) {
-        const Uint16 a = Uint16(c * inner + r), b = Uint16(a + 1), d = Uint16(a + inner), e = Uint16(d + 1);
-        index.insert(index.end(), {a, b, e, a, e, d});
-      }
-    Impl::Land l;
-    for (size_t i = 0; i < g.layers.size(); ++i)
-      l.layers[i] = float(m.layer(g.layers[i])), l.size[i] = i < g.size.size() ? g.size[i] : 8;
-    l.vertices = m.buffer(v.data(), Uint32(v.size() * sizeof(Vertex)), SDL_GPU_BUFFERUSAGE_VERTEX);
-    l.indices = m.buffer(index.data(), Uint32(index.size() * 2), SDL_GPU_BUFFERUSAGE_INDEX);
-    l.count = Uint32(index.size());
-    it = m.lands.emplace(key, l).first;
-  }
-  it->second.used = m.count;
-  m.groundKeys.push_back(key);
+  auto here = [&](const auto &coming) {
+    const auto it = coming.find(name);
+    return it != coming.end() && m.room > 0 && it->second.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
+  };
+  if (ground) {
+    m.askLayer(name);
+    if (here(m.layerComing))
+      m.room = 0, m.layer(name);
+  } else if (m.sheetOf.contains(name))
+    m.ready(m.sheet(name));
+  else if (m.askSky(name)) {
+    if (here(m.skyComing))
+      m.room = 0, m.sky(name);
+  } else if (!m.askSolid(name))
+    m.ready(m.sheet(name));
 }
-void Stage::chunk(const std::string &name) {
-  auto &m = *my;
-  if (m.lands.contains(name) && m.batches.contains(name)) {
-    ground(name, [] { return Ground{}; });
-    hasBatch(name);
-    return;
-  }
-  const auto file = findAsset(m.assets, name, {".bloco"});
-  check(!file.empty(), "bloco não encontrado em assets/: " + name + ".bloco");
-  const auto data = readFile(file);
+// Da grade de alturas aos triângulos. Não toca na placa: pode rodar em outra linha de execução.
+Stage::Impl::Mesh Stage::Impl::shaped(const Ground &g) {
+  const int cols = int(g.x.size()), rows_ = int(g.z.size());
+  check(cols >= 4 && rows_ >= 4 && int(g.h.size()) == cols * rows_, "terrain: h tem um valor por ponto da grade, coluna por coluna, com uma fileira extra em cada lado");
+  check(g.weight.size() == g.layers.size() && !g.layers.empty() && g.layers.size() <= 8, "terrain: de 1 a 8 camadas, com um peso cada");
+  for (const auto &q : g.weight)
+    check(q.size() == g.h.size(), "terrain: cada peso tem um valor por ponto");
+  Mesh out;
+  out.layers = g.layers, out.size = g.size;
+  auto &v = out.v;
+  v.reserve(size_t((cols - 2) * (rows_ - 2)));
+  auto at = [&](int c, int r) { return g.h[size_t(c * rows_ + r)]; };
+  for (int c = 1; c + 1 < cols; ++c)
+    for (int r = 1; r + 1 < rows_; ++r) {
+      const Vec3 n = unit({-(at(c + 1, r) - at(c - 1, r)) / (g.x[size_t(c + 1)] - g.x[size_t(c - 1)]), 1,
+                           -(at(c, r + 1) - at(c, r - 1)) / (g.z[size_t(r + 1)] - g.z[size_t(r - 1)])});
+      Vertex p{g.x[size_t(c)], at(c, r), g.z[size_t(r)], {Sint8(n.x * 127), Sint8(n.y * 127), Sint8(n.z * 127), 0}, {}, {}};
+      for (size_t l = 0; l < g.weight.size(); ++l)
+        (l < 4 ? p.w0[l] : p.w1[l - 4]) = Uint8(std::lround(std::clamp(g.weight[l][size_t(c * rows_ + r)], 0.f, 1.f) * 255));
+      v.push_back(p);
+    }
+  check(v.size() < 65535, "terrain: grade grande demais (até 65 mil pontos)");
+  const int inner = rows_ - 2;
+  out.narrow.reserve(size_t((cols - 3) * (inner - 1) * 6));
+  for (int c = 0; c + 3 < cols; ++c)
+    for (int r = 0; r + 1 < inner; ++r) {
+      const Uint16 a = Uint16(c * inner + r), b = Uint16(a + 1), d = Uint16(a + inner), e = Uint16(d + 1);
+      out.narrow.insert(out.narrow.end(), {a, b, e, a, e, d});
+    }
+  return out;
+}
+void Stage::Impl::settle(const std::string &key, const Mesh &g) {
+  Land l;
+  for (size_t i = 0; i < g.layers.size(); ++i)
+    l.layers[i] = float(layer(g.layers[i])), l.size[i] = i < g.size.size() ? g.size[i] : 8;
+  l.vertices = buffer(g.v.data(), Uint32(g.v.size() * sizeof(Vertex)), SDL_GPU_BUFFERUSAGE_VERTEX);
+  l.wide = !g.wide.empty();
+  l.count = Uint32(l.wide ? g.wide.size() : g.narrow.size());
+  l.indices = l.wide ? buffer(g.wide.data(), l.count * 4, SDL_GPU_BUFFERUSAGE_INDEX) : buffer(g.narrow.data(), l.count * 2, SDL_GPU_BUFFERUSAGE_INDEX);
+  lands.emplace(key, l);
+}
+// Lê um arquivo do palco em ordem, sem passar do fim.
+struct Reader {
+  std::string data, cut; // cut: o que dizer se faltar um pedaço
   size_t at = 0;
-  auto bytes = [&](void *to, size_t n) {
-    check(at + n <= data.size(), "bloco cortado: " + name);
+  void bytes(void *to, size_t n) {
+    check(n <= data.size() - at, cut);
     std::memcpy(to, data.data() + at, n);
     at += n;
-  };
-  auto number = [&] {
+  }
+  Uint32 number() {
     Uint32 v = 0;
     bytes(&v, 4);
     return v;
-  };
-  auto word = [&] {
+  }
+  std::string word() {
     std::string s(std::min<size_t>(number(), 200), ' ');
     bytes(s.data(), s.size());
     return s;
-  };
+  }
+};
+Stage::Impl::Block Stage::Impl::readBlock(const fs::path &file, const std::string &name) {
+  Reader in{readFile(file), "bloco cortado: " + name};
   char mark[8];
-  bytes(mark, 8);
+  in.bytes(mark, 8);
   check(!std::memcmp(mark, "PALCO1", 6), "não é um bloco do palco: " + name);
-  const Uint32 cols = number(), rows_ = number(), layers = number();
+  const Uint32 cols = in.number(), rows_ = in.number(), layers = in.number();
   check(cols <= 4096 && rows_ <= 4096 && layers >= 1 && layers <= 8, "bloco com medidas inválidas: " + name);
   Ground g;
   for (Uint32 i = 0; i < layers; ++i) {
     float size;
-    bytes(&size, 4);
+    in.bytes(&size, 4);
     g.size.push_back(size);
-    g.layers.push_back(word());
+    g.layers.push_back(in.word());
   }
   const size_t n = size_t(cols) * rows_;
   g.x.resize(cols), g.z.resize(rows_), g.h.resize(n);
-  bytes(g.x.data(), cols * 4), bytes(g.z.data(), rows_ * 4), bytes(g.h.data(), n * 4);
+  in.bytes(g.x.data(), cols * 4), in.bytes(g.z.data(), rows_ * 4), in.bytes(g.h.data(), n * 4);
   std::vector<Uint8> w(n);
   for (Uint32 i = 0; i < layers; ++i) {
-    bytes(w.data(), n);
+    in.bytes(w.data(), n);
     auto &to = g.weight.emplace_back(n);
     for (size_t k = 0; k < n; ++k)
       to[k] = float(w[k]) / 255;
   }
-  ground(name, [&] { return g; });
-  std::vector<const Figure *> figures;
-  for (Uint32 i = 0, count = number(); i < count && i < 65536; ++i) { // "mapa:figura"
-    const auto id = word();
-    const auto cut = id.find(':');
-    check(cut != std::string::npos, "bloco " + name + ": figura sem mapa: " + id);
-    figures.push_back(&figure(id.substr(0, cut), id.substr(cut + 1)));
+  Block out;
+  out.mesh = shaped(g);
+  for (Uint32 i = 0, count = in.number(); i < count && i < 65536; ++i)
+    out.ids.push_back(in.word());
+  const Uint32 count = in.number();
+  check(count <= (in.data.size() - in.at) / sizeof(Planted), in.cut);
+  out.plants.resize(count);
+  in.bytes(out.plants.data(), count * sizeof(Planted));
+  for (const auto &p : out.plants)
+    check(p.id < out.ids.size(), "bloco " + name + ": figura fora da lista");
+  return out;
+}
+bool Stage::Impl::askBlock(const std::string &name) {
+  if ((lands.contains(name) && batches.contains(name)) || blockComing.contains(name))
+    return true;
+  if (absent.contains(name))
+    return false;
+  const auto file = findAsset(assets, name, {".bloco"});
+  if (file.empty()) {
+    absent.insert(name);
+    return false;
   }
-  openBatch(name);
-  for (Uint32 i = 0, count = number(); i < count; ++i) {
-    struct {
-      Uint16 id;
-      Uint8 flip, shape; // shape: largura nos 4 bits de cima, inclinação nos de baixo; 0 é a figura como ela é
-      float x, y, z, scale, wind, r, g, b, through;
-    } c;
-    bytes(&c, sizeof c);
-    check(c.id < figures.size(), "bloco " + name + ": figura fora da lista");
-    Card k{};
-    k.at = {c.x, c.y, c.z, c.shape ? float(c.shape % 16 - 8) * .011f : 0};
-    k.rect = {c.scale, float(c.flip), c.shape ? 1 + float(c.shape / 16 - 8) * .045f : 0, 0};
-    k.tint = {c.r, c.g, c.b, 1};
-    k.kind = {c.wind, 0, 0, 0};
-    k.stripe.w = c.through;
-    card(*figures[c.id], k);
-  }
-  closeBatch();
+  blockComing[name] = std::async(std::launch::async, [file, name] { return readBlock(file, name); });
+  return true;
 }
 // Formato, sem espaços: "MALHA1\0\0", camadas, pontos e índices (u32); por camada, tamanho (f32) e nome (u32 e bytes);
 // por ponto, x y z (f32), normal e luz do ambiente (4 × i8) e pesos das 8 camadas (u8); por fim, os índices (u32), três por triângulo.
+Stage::Impl::Mesh Stage::Impl::readSolid(const fs::path &file, const std::string &name) {
+  Reader in{readFile(file), "malha cortada: " + name};
+  char mark[8];
+  Uint32 head[3];
+  in.bytes(mark, 8), in.bytes(head, sizeof head);
+  check(!std::memcmp(mark, "MALHA1", 6), "não é uma malha do palco: " + name);
+  check(head[0] >= 1 && head[0] <= 8 && head[1] >= 3 && head[1] < 1u << 22 && head[2] >= 3 && head[2] % 3 == 0 && head[2] < 1u << 25, "malha com medidas inválidas: " + name);
+  Mesh out;
+  for (Uint32 i = 0; i < head[0]; ++i) {
+    float size;
+    in.bytes(&size, 4);
+    out.size.push_back(size);
+    out.layers.push_back(in.word());
+  }
+  out.v.resize(head[1]), out.wide.resize(head[2]);
+  in.bytes(out.v.data(), out.v.size() * sizeof(Vertex)), in.bytes(out.wide.data(), out.wide.size() * 4);
+  for (const auto i : out.wide)
+    check(i < head[1], "malha " + name + ": índice fora da lista de pontos");
+  return out;
+}
+bool Stage::Impl::askSolid(const std::string &name) {
+  if (lands.contains(name) || solidComing.contains(name))
+    return true;
+  const auto file = findAsset(assets, name, {".malha"});
+  if (file.empty())
+    return false;
+  solidComing[name] = std::async(std::launch::async, [file, name] { return readSolid(file, name); });
+  return true;
+}
+void Stage::ground(const std::string &key, const std::function<Ground()> &make) {
+  auto &m = *my;
+  if (!m.lands.contains(key))
+    m.settle(key, Impl::shaped(make()));
+  m.lands.at(key).used = m.count;
+  m.groundKeys.push_back(key);
+}
+void Stage::chunk(const std::string &name) {
+  auto &m = *my;
+  if (!m.lands.contains(name) || !m.batches.contains(name)) {
+    check(m.askBlock(name), "bloco não encontrado em assets/: " + name + ".bloco");
+    const auto got = m.blockComing.at(name).get();
+    m.blockComing.erase(name);
+    if (!m.lands.contains(name))
+      m.settle(name, got.mesh);
+    std::vector<const Figure *> figures;
+    for (const auto &id : got.ids) {
+      const auto cut = id.find(':');
+      check(cut != std::string::npos, "bloco " + name + ": figura sem mapa: " + id);
+      figures.push_back(&figure(id.substr(0, cut), id.substr(cut + 1)));
+    }
+    openBatch(name);
+    for (const auto &c : got.plants) {
+      Card k{};
+      k.at = {c.x, c.y, c.z, c.shape ? float(c.shape % 16 - 8) * .011f : 0};
+      k.rect = {c.scale, float(c.flip), c.shape ? 1 + float(c.shape / 16 - 8) * .045f : 0, 0};
+      k.tint = {c.r, c.g, c.b, 1};
+      k.kind = {c.wind, 0, 0, 0};
+      k.stripe.w = c.through;
+      card(*figures[c.id], k);
+    }
+    closeBatch();
+  }
+  m.lands.at(name).used = m.count;
+  m.groundKeys.push_back(name);
+  hasBatch(name);
+  // Quem usa o bloco 12 logo pede o 13: ele já fica lido.
+  const auto digits = name.find_last_not_of("0123456789") + 1;
+  if (digits < name.size() && name.size() - digits < 9)
+    m.askBlock(name.substr(0, digits) + std::to_string(std::stoi(name.substr(digits)) + 1));
+}
 void Stage::solid(const std::string &name) {
   auto &m = *my;
-  auto it = m.lands.find(name);
-  if (it == m.lands.end()) {
-    const auto file = findAsset(m.assets, name, {".malha"});
-    check(!file.empty(), "malha não encontrada em assets/: " + name + ".malha");
-    const auto data = readFile(file);
-    size_t at = 0;
-    auto bytes = [&](void *to, size_t n) {
-      check(at + n <= data.size(), "malha cortada: " + name);
-      std::memcpy(to, data.data() + at, n);
-      at += n;
-    };
-    char mark[8];
-    Uint32 head[3];
-    bytes(mark, 8), bytes(head, sizeof head);
-    check(!std::memcmp(mark, "MALHA1", 6), "não é uma malha do palco: " + name);
-    check(head[0] >= 1 && head[0] <= 8 && head[1] >= 3 && head[1] < 1u << 22 && head[2] >= 3 && head[2] % 3 == 0 && head[2] < 1u << 25, "malha com medidas inválidas: " + name);
-    Impl::Land l;
-    for (Uint32 i = 0; i < head[0]; ++i) {
-      Uint32 n = 0;
-      bytes(&l.size[i], 4), bytes(&n, 4);
-      std::string layer(std::min<size_t>(n, 200), ' ');
-      bytes(layer.data(), layer.size());
-      l.layers[i] = float(m.layer(layer));
-    }
-    std::vector<Vertex> v(head[1]);
-    std::vector<Uint32> index(head[2]);
-    bytes(v.data(), v.size() * sizeof(Vertex)), bytes(index.data(), index.size() * 4);
-    for (const auto i : index)
-      check(i < head[1], "malha " + name + ": índice fora da lista de pontos");
-    l.vertices = m.buffer(v.data(), Uint32(v.size() * sizeof(Vertex)), SDL_GPU_BUFFERUSAGE_VERTEX);
-    l.indices = m.buffer(index.data(), Uint32(index.size() * 4), SDL_GPU_BUFFERUSAGE_INDEX);
-    l.count = head[2], l.wide = true;
-    it = m.lands.emplace(name, l).first;
+  if (!m.lands.contains(name)) {
+    check(m.askSolid(name), "malha não encontrada em assets/: " + name + ".malha");
+    const auto got = m.solidComing.at(name).get();
+    m.solidComing.erase(name);
+    m.settle(name, got);
   }
-  it->second.used = m.count;
+  m.lands.at(name).used = m.count;
   m.groundKeys.push_back(name);
 }
 SDL_Texture *Stage::finish(int w, int h) {

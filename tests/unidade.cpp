@@ -31,7 +31,7 @@ int main() {
   // Uma bola a 3 px por passo, vista a 144 Hz: anda sempre o mesmo tanto e nunca volta.
   {
     std::uint64_t at = 1000;
-    adam::Clock fast(at);
+    adam::Clock fast(at, 6'944'444e-9);
     adam::J old, state{{"n", 0}, {"entities", {{{"id", "a"}, {"x", 0}}, {{"id", "b"}, {"x", 0}}}}};
     old = state;
     double shown = 0, low = 9, high = -9;
@@ -56,9 +56,39 @@ int main() {
     const auto half = adam::between(first, swapped, .5, {"entities.*.x"}, 120);
     expect(half["entities"][0]["x"] == 15. && half["entities"][1]["x"] == 15., "casa pelo id");
   }
-  expect(clock.fraction() < 1, "sem vsync de 60 Hz há fração");
+  clock.screen(1. / 144);
+  clock.advance(now += 6'944'444);
+  expect(clock.fraction() < 1, "fora dos 60 Hz há fração");
+  clock.screen(1. / 60);
   clock.advance(now += 16'600'000);
   expect(clock.fraction() == 1, "a 60 Hz mostra o passo atual, sem atraso");
+
+  // A 180 Hz com medidas tremidas, o tempo do jogo anda no compasso da tela.
+  {
+    std::uint64_t at = 1000;
+    adam::Clock tv(at, 1. / 180);
+    double shown = 0, low = 9, high = -9, steps = 0;
+    for (int n = 0; n < 1800; ++n) {
+      steps += tv.advance(at += n % 3 ? 5'055'555 : 6'555'555);
+      const double x = steps + tv.fraction();
+      if (n > 10)
+        low = std::min(low, x - shown), high = std::max(high, x - shown);
+      shown = x;
+    }
+    expect(low > .33 && high < .34, "a 180 Hz o tremor da medida não chega à tela");
+    expect(std::abs(steps - 600) <= 1, "a 180 Hz, 60 passos por segundo");
+  }
+  { // sem vsync o laço espera; com ele, não
+    std::uint64_t at = 0, idle = 0;
+    adam::Pace pace(5'555'555);
+    for (int n = 0; n < 200; ++n)
+      at += 1'000'000 + pace.wait(at + 1'000'000);
+    expect(at > 170 * 5'555'555ull, "sem vsync o laço não gira solto");
+    adam::Pace held(5'555'555);
+    for (int n = 0; n < 200; ++n)
+      idle += held.wait(at += n % 2 ? 5'500'000 : 5'611'110);
+    expect(idle == 0, "com vsync não há espera extra");
+  }
 
   adam::Input input(adam::J{{"bindings", {{"mapa", "Tab"}}}});
   SDL_Event e{};

@@ -11,14 +11,16 @@ layout(set = 2, binding = 5) uniform sampler2DShadow sunMap;
 layout(set = 2, binding = 6) uniform sampler2D aoMap;
 layout(set = 2, binding = 7) uniform sampler2D noiseMap;
 layout(set = 2, binding = 8) uniform sampler2D depthMap;
-layout(std430, set = 2, binding = 9) readonly buffer Cards { Card c[]; };
+layout(std430, set = 2, binding = 9) readonly buffer Loose { Card loose[]; };
+layout(std430, set = 2, binding = 10) readonly buffer Stock { Card stock[]; };
 #include "luz.glsl"
 layout(location = 0) out vec4 color;
 layout(location = 1) out vec4 motion;
 #else
-layout(std430, set = 2, binding = 3) readonly buffer Cards { Card c[]; };
+layout(std430, set = 2, binding = 3) readonly buffer Loose { Card loose[]; };
+layout(std430, set = 2, binding = 4) readonly buffer Stock { Card stock[]; };
 #endif
-layout(location = 0) in vec2 uv;
+layout(location = 0) in vec2 pixel;
 layout(location = 1) in vec3 rel;
 layout(location = 2) flat in uint id;
 layout(location = 3) in vec4 now;
@@ -97,7 +99,8 @@ vec4 column(Card k, vec3 dir, float stop, out float mid) {
 #endif
 
 void main() {
-  Card k = c[id];
+  Card k = id < 65536u ? stock[id] : loose[id - 65536u]; // 65536: Impl::stock
+  vec2 uv = pixel / vec2(textureSize(colorMap, 0));
   bool plain = k.kind.w > 0.5;
   vec4 nm = plain ? vec4(0.5, 0.5, 0.5, 0) : texture(normalMap, uv);
 #ifdef MINI
@@ -178,6 +181,8 @@ void main() {
   }
   float d = flatDepth - (nm.b - 0.5) * k.kind.y;
   gl_FragDepth = F.lens.w / max(d, 0.5);
+  // Coberto por algo já resolvido na passada de profundidade: o teste o recusaria no fim, depois de pagar toda a luz.
+  if (F.misc.y < 0.5 && d * 0.998 - 0.01 > texelFetch(depthMap, ivec2(gl_FragCoord.xy), 0).r) discard;
   vec3 p = rel * (d / flatDepth);
   vec2 xy = nm.rg * 2.0 - 1.0;
   if (k.uv.x > k.uv.z) xy.x = -xy.x;

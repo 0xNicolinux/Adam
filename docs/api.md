@@ -371,7 +371,7 @@ Cena de 2D com profundidade, iluminada na placa de vídeo: figuras viradas para 
 | chunk(nome) | `nome.bloco` de assets/: chão e figuras prontos, no formato lido por `Stage::chunk` |
 | vortex(x,y,z,altura,raio,cor [,opções]) | redemoinho ou tromba-d’água: coluna de fumaça com volume, traçada por dentro e iluminada pelo sol; figuras e chão a cortam de verdade. Opções: `top` (raio no alto), `skirt` (raio da saia de poeira, 0 tira), `lean_x`, `lean_z` (inclinação), `spin` (voltas por segundo), `density` (por unidade), `alpha`, `seed`, `vx`, `vz` |
 | solid(nome) | `nome.malha` de assets/: malha livre com as camadas de chão, para arcos, cavernas e pedras que a figura atravessa de verdade. O formato está em `Stage::solid` |
-| preload(nome [,"terrain"]) | começa a ler, sem travar o quadro, uma folha, um céu (`nome.hdr`) ou, com `"terrain"`, uma camada de chão |
+| preload(nome [,"terrain"]) | começa a ler, sem travar o quadro, uma folha, um céu (`nome.hdr`), uma malha (`nome.malha`) ou, com `"terrain"`, uma camada de chão. Repetido a cada quadro, também termina de enviá-los à placa. O bloco seguinte de `chunk` é lido sozinho |
 
 Cada entrada do mapa é `[folha, x, y, w, h, âncora x, âncora y, pixels por unidade, fundo]`. A folha é `folha.png` (cor), `folha_n.png` (normal em RG, profundidade em B, faixa em A) e `folha_m.png` (oclusão, rugosidade, metal, pintura); só a cor é obrigatória. Camadas de chão são `nome.png` e `nome_n.png` de 1024 × 1024.
 

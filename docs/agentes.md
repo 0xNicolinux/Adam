@@ -69,6 +69,7 @@ build/adam ../adam-jogos/nome --headless --replay ../adam-jogos/nome/smoke.jsonl
 | --live | no palco, captura como a janela, com a história entre quadros |
 | --wav | grava o som |
 | --persist | onde ler e gravar `s.persist` |
+| --times | na janela, grava em `.csv` quanto cada quadro demorou, em ms: regras, desenho e apresentação. Com `--replay`, a fita toca na janela e ela fecha no fim |
 
 Ou comando a comando, com `--agent`. Cada linha responde uma linha; chaves podem ser combinadas e agem nesta ordem: load, reload, steps, save, shot, get.
 

@@ -3,9 +3,11 @@
 #include "comum.glsl"
 // Figuras voltadas para a câmera (ou para o sol, no mapa de sombra), uma por instância.
 struct Card { vec4 at, rect, uv, tint, vel, kind, base, stripe; };
-layout(std430, set = 0, binding = 0) readonly buffer Cards { Card c[]; };
+layout(std430, set = 0, binding = 0) readonly buffer Loose { Card loose[]; }; // só deste quadro
+layout(std430, set = 0, binding = 1) readonly buffer Stock { Card stock[]; }; // guardadas na placa
+layout(std430, set = 0, binding = 2) readonly buffer Order { uint order[]; };
 layout(std140, set = 1, binding = 1) uniform Pass { vec4 part; } P; // x: primeiro, y: 0 cena 1/2 sombra perto/longe
-layout(location = 0) out vec2 uv;
+layout(location = 0) out vec2 uv; // em pixels da folha
 layout(location = 1) out vec3 rel;
 layout(location = 2) flat out uint id;
 layout(location = 3) out vec4 now;
@@ -14,8 +16,8 @@ layout(location = 5) out vec2 turn;
 layout(location = 6) out vec2 local;
 const vec2 Q[6] = vec2[](vec2(0, 0), vec2(1, 0), vec2(1, 1), vec2(0, 0), vec2(1, 1), vec2(0, 1));
 void main() {
-  id = uint(P.part.x) + gl_InstanceIndex;
-  Card k = c[id];
+  id = order[uint(P.part.x) + gl_InstanceIndex];
+  Card k = id < 65536u ? stock[id] : loose[id - 65536u];
   vec2 q = Q[gl_VertexIndex % 6];
   float s = sin(k.at.w), co = cos(k.at.w);
   turn = vec2(co, s);

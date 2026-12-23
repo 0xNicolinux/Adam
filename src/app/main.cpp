@@ -22,6 +22,7 @@ F11 tela cheia, F12 captura.
   --live             desenha cada quadro como na janela, com a história do antisserrilhado
   --wav arquivo      grava o som da partida sem janela
   --persist arquivo  onde guardar s.persist
+  --times arquivo    na janela, grava quanto cada quadro demorou, em ms (.csv)
 )";
 
 // Um jogo distribuído traz a pasta `jogo` ao lado do executável e abre com dois cliques.
@@ -81,6 +82,8 @@ static adam::Options parse(int argc, char **argv) {
       o.wav = value();
     else if (arg == "--persist")
       o.persist = value();
+    else if (arg == "--times")
+      o.times = value();
     else if (arg.starts_with("-"))
       adam::fail("opção desconhecida: " + arg + " (veja --help)");
     else {
