@@ -20,6 +20,13 @@ extern const V sun;
 void shade(lua_State *l, unsigned color, V normal, float legacy);
 
 // shapes.cpp
+int push(lua_State *);
+int pop(lua_State *);
+int translate(lua_State *);
+int rotate(lua_State *);
+int mesh(lua_State *);
+int blend(lua_State *);
+int bloom(lua_State *);
 int camera(lua_State *l);
 int line(lua_State *l);
 int box(lua_State *l);

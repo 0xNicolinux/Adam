@@ -23,20 +23,42 @@ void Canvas::release(std::uintptr_t t) { SDL_DestroyTexture(texture(t)); }
 void Canvas::mesh(const draw::Mesh &m) {
   if (m.index.empty())
     return;
-  SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-  SDL_RenderGeometry(r, nullptr, m.vertices.data(), int(m.vertices.size()),
-                     m.index.data(), int(m.index.size()));
+  SDL_SetRenderDrawBlendMode(r, mode);
+  auto *data = m.vertices.data();
+  if (depth) {
+    transformed = m.vertices;
+    for (auto &v : transformed)
+      v.position = pose.apply(v.position);
+    data = transformed.data();
+  }
+  SDL_RenderGeometry(r, nullptr, data, int(m.vertices.size()), m.index.data(),
+                     int(m.index.size()));
 }
-void Canvas::quad(const draw::Image &image, const draw::Quad &q) {
+void Canvas::quad(const draw::Image &image, const draw::Quad &original) {
+  auto q = original;
+  if (depth) {
+    auto &b = q.area;
+    auto center = pose.apply({b.x + b.w * .5f, b.y + b.h * .5f});
+    b.w *= pose.zoom;
+    b.h *= pose.zoom;
+    b.x = center.x - b.w * .5f;
+    b.y = center.y - b.h * .5f;
+    q.angle += pose.angle;
+  }
   auto *t = texture(image.handle);
+  SDL_SetTextureBlendMode(t, mode);
   SDL_SetTextureColorModFloat(t, q.tint.r, q.tint.g, q.tint.b);
   SDL_SetTextureAlphaModFloat(t, q.tint.a);
-  SDL_RenderTextureRotated(r, t, &q.source, &q.area, q.angle, nullptr,
-                           q.flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+  if (!q.flip && !q.angle)
+    SDL_RenderTexture(r, t, &q.source, &q.area);
+  else
+    SDL_RenderTextureRotated(r, t, &q.source, &q.area, q.angle, nullptr,
+                             q.flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
 }
 void Canvas::pixelText(float x, float y, const char *text, unsigned color,
                        int scale) {
-  drawText(r, x, y, text, color, float(scale));
+  auto point = pose.apply({x, y});
+  drawText(r, point.x, point.y, text, color, float(scale) * pose.zoom);
 }
 float Canvas::scale() {
   int w = 0, h = 0;
@@ -66,6 +88,7 @@ void Canvas::open(SDL_Renderer *renderer, const std::string &dir,
 bool Canvas::draw(const J &state) {
   if (!lua)
     return false;
+  mode = SDL_BLENDMODE_BLEND;
   kit->frame(state);
   auto *l = lua.get();
   limitInstructions(l, limit, drawLimit);
@@ -76,6 +99,7 @@ bool Canvas::draw(const J &state) {
 }
 void Canvas::reload(const std::string &dir, const J &state) {
   // Keep Lua callback pointers attached to this canvas.
+  auto oldBackdrops = std::move(backdrops);
   auto oldKit = std::move(kit);
   auto oldLua = std::move(lua);
   try {
@@ -84,6 +108,7 @@ void Canvas::reload(const std::string &dir, const J &state) {
   } catch (...) {
     if (kit)
       kit->release();
+    backdrops = std::move(oldBackdrops);
     kit = std::move(oldKit);
     lua = std::move(oldLua);
     throw;
@@ -92,6 +117,7 @@ void Canvas::reload(const std::string &dir, const J &state) {
     oldKit->release();
 }
 void Canvas::clear() {
+  backdrops.clear();
   lua.reset();
   if (kit)
     kit->release();

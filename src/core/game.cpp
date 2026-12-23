@@ -3,8 +3,8 @@
 #ifdef ADAM_BOX2D
 #include "physics/box2d.hpp"
 #endif
-#include <filesystem>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -85,10 +85,25 @@ void Game::validate() const {
   if (!s.isMember("sounds") || s["sounds"].empty())
     return;
   check(s["sounds"].isArray(), "s.sounds precisa ser uma lista");
+  double seconds = 0;
   for (const auto &sound : s["sounds"]) {
     check(sound.isObject(), "cada item de s.sounds é {key=...}");
     if (sound["stop"].isBool() && sound["stop"].asBool())
       continue;
+    if (sound.isMember("wave")) {
+      auto w = sound["wave"].asString();
+      auto duration = sound.get("duration", .25).asDouble();
+      auto hz = sound.get("frequency", 440).asDouble();
+      seconds += duration;
+      check(duration >= .001 && duration <= 10 && seconds <= 20 && hz >= 1 &&
+                hz <= 20000 && sound.get("attack", .005).asDouble() >= 0 &&
+                sound.get("release", .02).asDouble() >= 0,
+            "invalid synth parameters");
+      check(w == "sine" || w == "square" || w == "triangle" || w == "saw" ||
+                w == "noise",
+            "unknown synth wave");
+      continue;
+    }
     check(sound["key"].isString() && s["wav"].isObject() &&
               s["wav"].isMember(sound["key"].asString()),
           "s.sounds: key " + dump(sound["key"]) +
@@ -118,7 +133,8 @@ void Game::save(const std::string &path) const {
 }
 void Game::load(const std::string &path) {
   auto root = parseFile(path);
-  check(root.isObject() && root["schema"].asInt() == 1 && root["project"].asString() == project,
+  check(root.isObject() && root["schema"].asInt() == 1 &&
+            root["project"].asString() == project,
         "incompatible snapshot");
   restore(root["state"]);
 }
@@ -179,7 +195,8 @@ void Game::tick(const J &i) {
   if (lua_gethook(l))
     limitInstructions(l, lua_gethook(l), instructionLimit);
   lua_getglobal(l, "step");
-  check(lua_isfunction(l, -1), "game.lua precisa definir function step(s, input)");
+  check(lua_isfunction(l, -1),
+        "game.lua precisa definir function step(s, input)");
   push(l, s);
   push(l, i);
   call(l, 2, 1, "Lua step error");

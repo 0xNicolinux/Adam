@@ -1,4 +1,5 @@
 #include "audio/mixer.hpp"
+#include "audio/scene_audio.hpp"
 #include <SDL3/SDL.h>
 #include <array>
 #include <cmath>
@@ -97,6 +98,27 @@ int main() try {
     invalid = true;
   }
   expect(invalid, "nonfinite");
+  {
+    Mixer synth;
+    adam::J scene, cmd;
+    cmd["wave"] = "square";
+    cmd["duration"] = .01;
+    cmd["attack"] = .001;
+    cmd["release"] = .001;
+    cmd["loop"] = true;
+    cmd["group"] = "motor";
+    scene["sounds"].append(cmd);
+    adam::playSounds(synth, scene);
+    std::array<float, 1000> samples{};
+    synth.render(samples);
+    closeTo(samples[0], 0);
+    closeTo(samples[96], 1);
+    closeTo(samples[960], 0);
+    closeTo(samples[980], samples[20]);
+    synth.stopGroup("motor");
+    synth.render(samples);
+    closeTo(samples[96], 0);
+  }
   SDL_SetHintWithPriority(SDL_HINT_AUDIO_DRIVER, "dummy", SDL_HINT_OVERRIDE);
   id = m.play("step");
   expect(m.open(), "SDL dummy device");

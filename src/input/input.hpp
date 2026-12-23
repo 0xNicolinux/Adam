@@ -9,7 +9,7 @@ namespace adam {
 // Um toque mais curto que um passo fica retido até o próximo consume().
 class Input {
   std::set<std::string> latched;
-  SDL_Gamepad *pad = nullptr;
+  SDL_Gamepad *pads[2]{};
 
 public:
   Input();

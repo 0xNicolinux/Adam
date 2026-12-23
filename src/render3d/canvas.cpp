@@ -1,5 +1,6 @@
 #include "canvas.hpp"
 #include "commands.hpp"
+#include "gl.hpp"
 #include <algorithm>
 
 namespace adam::three {
@@ -12,7 +13,10 @@ const luaL_Reg functions[] = {
     {"fog", gfx::fog},           {"disc", gfx::disc},
     {"rect", gfx::rect},         {"overlay", gfx::overlay},
     {"plane", gfx::plane},       {"billboard", gfx::billboard},
-    {"light", gfx::light},
+    {"light", gfx::light},       {"push", gfx::push},
+    {"pop", gfx::pop},           {"translate", gfx::translate},
+    {"rotate", gfx::rotate},     {"mesh", gfx::mesh},
+    {"blend", gfx::blend},       {"bloom", gfx::bloom},
     {nullptr, nullptr}};
 void limit(lua_State *l, lua_Debug *) {
   luaL_error(l, "draw instruction limit");
@@ -44,6 +48,14 @@ Canvas3D::Canvas3D(const std::string &folder) : vm(newLua()) {
 Canvas3D::~Canvas3D() {
   if (!SDL_GL_GetCurrentContext())
     return;
+  for (auto &[key, list] : assets.meshes)
+    glDeleteLists(list, 1);
+  glDeleteTextures(1, &assets.bloomTexture);
+  if (!assets.programs.empty()) {
+    ADAM_GL(PFNGLDELETEPROGRAMPROC, glDeleteProgram);
+    for (auto &[key, program] : assets.programs)
+      glDeleteProgram_(program);
+  }
   assets.kit->release();
   assets.textures.clear();
   assets.lighting.release();
@@ -82,6 +94,7 @@ void Canvas3D::pass(Display &d, const J &s, const View &v) {
   glDepthMask(GL_TRUE);
   lighting.fog(false);
   lighting.opacity = 1;
+  assets.additive = false;
   if (!lighting.shadowPass) {
     lighting.light = Light{};
     glDisable(GL_SCISSOR_TEST);
@@ -94,7 +107,18 @@ void Canvas3D::pass(Display &d, const J &s, const View &v) {
   d.overlay();
   lua_getglobal(l, "draw");
   push(l, s);
-  call(l, 1, 0, "draw.lua error");
+  try {
+    call(l, 1, 0, "draw.lua error");
+    check(assets.depth == 0, "unbalanced gfx.push");
+  } catch (...) {
+    glMatrixMode(GL_MODELVIEW);
+    while (assets.depth > 0) {
+      glPopMatrix();
+      --assets.depth;
+    }
+    lighting.deactivate();
+    throw;
+  }
   lighting.deactivate();
 }
 void Canvas3D::draw(Display &d, const J &s) {

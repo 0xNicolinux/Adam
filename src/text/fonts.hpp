@@ -19,6 +19,7 @@ struct Metrics {
 
 class Fonts {
   using Font = std::unique_ptr<TTF_Font, decltype(&TTF_CloseFont)>;
+  std::map<int, Font> symbols;
   std::map<std::pair<std::string, int>, Font> fonts;
   std::filesystem::path root;
   TTF_Font *get(const Style &style);

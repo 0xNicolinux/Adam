@@ -15,8 +15,7 @@ View::View(bool head, bool play, const std::string &dir, const J &scene)
   } else {
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
       throw std::runtime_error(SDL_GetError());
-    w = SDL_CreateWindow("Adam   /   Review", width, 540,
-                         SDL_WINDOW_RESIZABLE);
+    w = SDL_CreateWindow("Adam   /   Review", width, 540, SDL_WINDOW_RESIZABLE);
     if (w)
       r = SDL_CreateRenderer(w, "vulkan");
     if (w && !r)
@@ -29,7 +28,7 @@ View::View(bool head, bool play, const std::string &dir, const J &scene)
   canvas.open(r, dir, scene);
   fonts = std::make_unique<text::Fonts>(dir + "/assets");
   loadSounds(mixer, dir, scene);
-  if (!head && scene.isMember("wav"))
+  if (!head)
     mixer.open();
 }
 View::~View() {
@@ -43,12 +42,11 @@ View::~View() {
   SDL_Quit();
 }
 void View::sounds(const J &state) {
-  if (state.isMember("sounds")) {
+  if (state.isMember("sounds"))
     playSounds(mixer, state);
-    if (!w) {
-      std::array<float, 1600> buffer;
-      mixer.render(buffer);
-    }
+  if (!w) {
+    std::array<float, 1600> buffer;
+    mixer.render(buffer);
   }
   synth.step(speaker, state["sound"].asInt(), state.get("tone", 0).asDouble());
 }

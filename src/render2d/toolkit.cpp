@@ -145,7 +145,11 @@ int image(lua_State *l) {
       int src = lua_gettop(l);
       float v[4];
       for (int k = 0; k < 4; ++k) {
-        lua_rawgeti(l, src, k + 1);
+        constexpr const char *fields[] = {"x", "y", "w", "h"};
+        if (lua_rawlen(l, src) == 0)
+          lua_getfield(l, src, fields[k]);
+        else
+          lua_rawgeti(l, src, k + 1);
         v[k] = at(l, -1);
         lua_pop(l, 1);
       }

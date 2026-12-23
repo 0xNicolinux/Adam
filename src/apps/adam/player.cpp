@@ -1,11 +1,11 @@
 #include "player.hpp"
 #include "runtime/session.hpp"
 #include "runtime/timing.hpp"
-#include <stdexcept>
 #include <algorithm>
 #include <iostream>
 #include <spdlog/spdlog.h>
 #include <sstream>
+#include <stdexcept>
 
 namespace adam {
 Player::Player(const Options &o)
@@ -61,6 +61,11 @@ void Player::restore(const J &cmd) {
   if (cmd.get("reload", false).asBool())
     reload();
 }
+void Player::begin(const J &cmd) {
+  measureFrames = cmd.get("profile_frames", false).asBool();
+  samples.clear();
+  sim = render = audioMs = 0;
+}
 void Player::tick(const J &input) {
   if (record.is_open()) {
     record << dump(input) << '\n';
@@ -72,10 +77,12 @@ void Player::tick(const J &input) {
                     input["y"].asInt());
     return;
   }
+  double stepMs = 0;
   try {
     auto begin = SDL_GetTicksNS();
     game.tick(input);
     auto ms = (SDL_GetTicksNS() - begin) / 1e6;
+    stepMs = ms;
     total += ms;
     worst = std::max(worst, ms);
   } catch (const std::exception &e) {
@@ -90,13 +97,46 @@ void Player::tick(const J &input) {
     trace << dump(row) << '\n';
     check(trace.good(), "cannot write trace");
   }
+  auto start = measureFrames ? SDL_GetTicksNS() : 0;
   view.sounds(game.state());
+  if (measureFrames) {
+    auto middle = SDL_GetTicksNS();
+    view.draw(game.state(), false);
+    check(SDL_FlushRenderer(view.r), SDL_GetError());
+    double drawMs = (SDL_GetTicksNS() - middle) * 1e-6;
+    double soundMs = (middle - start) * 1e-6;
+    samples.push_back(stepMs + soundMs + drawMs);
+    sim += stepMs;
+    render += drawMs;
+    audioMs += soundMs;
+  }
 }
 void Player::shot(const std::string &path) {
   view.draw(game.state(), false);
   view.snap(path);
 }
 J Player::reply(const J &cmd) {
+  if (measureFrames) {
+    J stats;
+    stats["state"] = game.state();
+    stats["steps"] = int(samples.size());
+    double n = std::max<size_t>(1, samples.size());
+    stats["simulation_ms"] = sim / n;
+    stats["render_ms"] = render / n;
+    stats["audio_ms"] = audioMs / n;
+    stats["mean_ms"] = (sim + render + audioMs) / n;
+    auto &frames = stats["frame_ms"] = J(Json::arrayValue);
+    for (auto ms : samples)
+      frames.append(ms);
+    std::sort(samples.begin(), samples.end());
+    stats["p95_ms"] =
+        samples.empty() ? 0 : samples[(samples.size() * 95 - 1) / 100];
+    stats["max_ms"] = samples.empty() ? 0 : samples.back();
+    stats["over_budget"] =
+        int(std::count_if(samples.begin(), samples.end(),
+                          [](double ms) { return ms > 1000. / 60; }));
+    return stats;
+  }
   if (!cmd.get("profile", false).asBool())
     return game.state();
   J stats;

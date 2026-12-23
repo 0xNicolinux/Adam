@@ -19,6 +19,11 @@ public:
     std::filesystem::path root;
     // Luz, sombras e gfx.alpha do quadro.
     Lighting lighting;
+    int depth = 0;
+    bool additive = false;
+    std::map<std::string, unsigned> meshes;
+    size_t vertices = 0;
+    unsigned bloomTexture = 0;
     // Texto, imagens e formas; o Hud precisa viver mais que o Toolkit.
     Hud hud;
     std::unique_ptr<draw::Toolkit> kit;

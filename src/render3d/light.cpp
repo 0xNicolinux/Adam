@@ -242,6 +242,9 @@ void Lighting::beginShadow(const Light &from) {
   glPolygonOffset(1.5f, 2);
 }
 void Lighting::endShadow() {
+  // Sem soltar a textura da unidade 0, o primeiro desenho 2D depois do passe de
+  // sombra (o degradê de fundo) sai preto no Mesa.
+  glBindTexture(GL_TEXTURE_2D, 0);
   ADAM_GL(PFNGLBINDFRAMEBUFFERPROC, glBindFramebuffer);
   glDisable(GL_POLYGON_OFFSET_FILL);
   glBindFramebuffer_(GL_FRAMEBUFFER, 0);

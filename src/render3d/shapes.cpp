@@ -7,6 +7,8 @@
 
 namespace adam::three::gfx {
 int camera(lua_State *l) {
+  if (store(l).depth)
+    return luaL_error(l, "pop before camera");
   auto eye = vec(l, 1), target = vec(l, 4);
   float span = num(l, 7);
   if (span <= 0 || glm::length(glm::cross(target - eye, V(0, 1, 0))) < .001f)
@@ -151,7 +153,8 @@ int billboard(lua_State *l) {
   auto &lighting = store(l).lighting;
   float alpha = 1, src[4]{};
   unsigned color = 0xffffff;
-  bool flip = false, upright = true, lit = false, center = false, region = false;
+  bool flip = false, upright = true, lit = false, center = false,
+       region = false;
   int filter = -1;
   if (lua_istable(l, 7)) {
     auto get = [&](const char *key) {
@@ -221,7 +224,8 @@ int billboard(lua_State *l) {
   // Receber a própria sombra cortaria a imagem ao meio.
   lighting.receive(false);
   glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  glBlendFunc(GL_SRC_ALPHA,
+              store(l).additive ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA);
   glEnable(GL_ALPHA_TEST);
   glAlphaFunc(GL_GREATER, lighting.shadowPass ? .5f : .02f);
   glBegin(GL_QUADS);

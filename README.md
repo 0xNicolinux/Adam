@@ -103,3 +103,15 @@ Código próprio sob [MIT](LICENSE). As bibliotecas e os assets conservam suas l
 A Adam inclui [Awesome GameDev Agent Skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills), de **Abhishek Barali e colaboradores**, sob [Apache 2.0](.agents/LICENSE). Consulte o [aviso original](.agents/NOTICE). Comece pelo [router](.agents/skills/router/SKILL.md) e siga o [modo padrão](AGENTS.md).
 
 Para interfaces, usamos o [OpenGame Game UI Database](https://opengame.io/gui), da equipe **OpenGame**, como referência visual. Configure o servidor MCP HTTP `opengame-gui` em `https://gui.opengame.io/mcp` sem chave para buscas públicas. Consulte os [termos da coleção](https://github.com/opengamehq/game-ui-database/blob/main/LICENSE.md). As imagens e os vídeos da coleção não fazem parte da distribuição da Adam.
+
+### Medir e capturar um quadro 3D
+
+Na raiz, com a compilação 3D pronta, use o agente para salvar um quadro e restaurá-lo em outra execução. Troque a pasta pelo seu jogo e ajuste os passos e a entrada.
+
+```sh
+export SDL_VIDEODRIVER=offscreen
+echo '{"steps":60,"input":{"up":true},"profile":true,"save":"build/quadro.json"}' | build/fps/studio --play templates/arena3d --agent
+echo '{"load":"build/quadro.json","shot":"build/quadro.png"}' | build/fps/studio --play templates/arena3d --agent
+```
+
+O perfil 3D aquece o desenho antes da medição e sincroniza a GPU por quadro. Cada comando informa `frame_ms`, média `mean_ms`, máximo `max_ms`, médias `simulation_ms` e `render_ms`, passos e estado. O tempo exclui espera por apresentação, áudio e gravação da captura. Para medir 60 Hz, confira quantos quadros passam de 16,67 ms. Em 2D o perfil existente mede passos da simulação. O save contém `schema`, `project` e `state`. Restaure no mesmo projeto e omita steps para capturar sem avançar.

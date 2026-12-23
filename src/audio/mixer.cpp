@@ -107,11 +107,30 @@ VoiceId Mixer::play(const std::string &key, const Play &o) {
   if (!std::isfinite(o.pan) || !std::isfinite(o.radius) || o.radius <= 0)
     throw std::invalid_argument("Invalid pan or radius");
   std::lock_guard lock(guard);
-  auto &clip = clips.at(key);
+  return start(&clips.at(key), {}, o);
+}
+VoiceId Mixer::playPCM(Clip data, const Play &o) {
+  if (data.empty() || data.size() % 2 || !std::isfinite(o.pan) ||
+      !std::isfinite(o.radius) || o.radius <= 0 ||
+      !std::all_of(data.begin(), data.end(), [](float v) {
+        return std::isfinite(v) && std::abs(v) <= 16;
+      }))
+    throw std::invalid_argument("Invalid generated clip");
+  if (o.source)
+    checkPoint(*o.source);
+  std::lock_guard lock(guard);
+  return start(nullptr, std::move(data), o);
+}
+VoiceId Mixer::start(const Clip *clip, Clip data, const Play &o) {
   auto &bus = groups.try_emplace(o.group, 1.f).first->second;
   for (auto &v : voices)
     if (!v.id) {
-      v = {next,     &clip,          &bus,
+      if (!clip) {
+        auto &slot = generated[&v - voices.data()];
+        slot.swap(data);
+        clip = &slot;
+      }
+      v = {next,     clip,           &bus,
            0,        gain(o.volume), std::clamp(o.pan, -1.f, 1.f),
            o.radius, o.loop,         false,
            o.source};

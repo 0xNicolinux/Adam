@@ -71,16 +71,16 @@ void openSandbox(lua_State *l) {
   luaL_requiref(l, "_G", luaopen_base, 1);
   lua_pop(l, 1);
   for (auto name : {"dofile", "loadfile", "load", "require", "collectgarbage",
-                    "pcall", "xpcall", "getmetatable", "setmetatable",
-                    "rawset", "rawget", "rawequal", "rawlen", "warn"}) {
+                    "pcall", "xpcall", "getmetatable", "setmetatable", "rawset",
+                    "rawget", "rawequal", "rawlen", "warn"}) {
     lua_pushnil(l);
     lua_setglobal(l, name);
   }
   lua_pushcfunction(l, printToStderr);
   lua_setglobal(l, "print");
-  for (auto [name, open] : {std::pair{"math", luaopen_math},
-                            std::pair{"table", luaopen_table},
-                            std::pair{"string", luaopen_string}}) {
+  for (auto [name, open] :
+       {std::pair{"math", luaopen_math}, std::pair{"table", luaopen_table},
+        std::pair{"string", luaopen_string}}) {
     luaL_requiref(l, name, open, 1);
     lua_pop(l, 1);
   }
@@ -88,8 +88,7 @@ void openSandbox(lua_State *l) {
 static void require(lua_State *l, int status, const char *fallback) {
   if (!status)
     return;
-  std::string message =
-      lua_isstring(l, -1) ? lua_tostring(l, -1) : fallback;
+  std::string message = lua_isstring(l, -1) ? lua_tostring(l, -1) : fallback;
   lua_pop(l, 1);
   throw std::runtime_error(message);
 }
@@ -100,6 +99,67 @@ void loadApi(lua_State *l) {
           "Lua API error");
 }
 void runFile(lua_State *l, const std::string &path, const char *fallback) {
+  // Resolve somente arquivos irmãos. A VM restrita nunca recebe package.
+  lua_pushstring(l, std::filesystem::path(path).parent_path().string().c_str());
+  lua_pushcclosure(
+      l,
+      [](lua_State *L) -> int {
+        size_t size;
+        const char *key = luaL_checklstring(L, 1, &size);
+        if (!size || size > 80 ||
+            std::strspn(key, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVW"
+                             "XYZ0123456789_") != size)
+          return luaL_error(L, "invalid local module");
+        int status = 0;
+        {
+          namespace fs = std::filesystem;
+          auto file = fs::path(lua_tostring(L, lua_upvalueindex(1))) /
+                      (std::string(key) + ".lua");
+          std::error_code ec;
+          if (!fs::is_regular_file(fs::symlink_status(file, ec)))
+            return 0;
+          if (fs::file_size(file, ec) > 1024 * 1024 || ec)
+            status = -1;
+          else {
+            std::ifstream stream(file, std::ios::binary);
+            std::string code{std::istreambuf_iterator<char>(stream), {}};
+            status = stream.fail()
+                         ? -1
+                         : luaL_loadbufferx(
+                               L, code.data(), code.size(),
+                               ("@" + file.filename().string()).c_str(), "t");
+          }
+        }
+        if (status < 0)
+          return luaL_error(L, "cannot read module");
+        if (status)
+          return lua_error(L);
+        return 1;
+      },
+      1);
+  require(l, luaL_loadstring(l, R"lua(
+    local find, fallback = ..., require
+    local cache, loading = {}, {}
+    function require(name)
+      if cache[name] ~= nil then return cache[name] end
+      if loading[name] then error("circular module: "..name) end
+      if fallback and (type(name)~="string" or not name:match("^[%w_]+$")) then return fallback(name) end
+      local chunk=find(name)
+      if not chunk then
+        if fallback then return fallback(name) end
+        error("missing local module: "..name)
+      end
+      loading[name]=true
+      local value=chunk(name)
+      loading[name]=nil
+      if value==nil then value=true end
+      cache[name]=value
+      return value
+    end
+  )lua"),
+          fallback);
+  lua_insert(l, -2);
+  call(l, 1, 0, fallback);
   std::ifstream in(path, std::ios::binary);
   if (!in)
     throw std::runtime_error("não foi possível abrir " + path);
@@ -110,8 +170,7 @@ void runFile(lua_State *l, const std::string &path, const char *fallback) {
   const std::filesystem::path full(path);
   const auto name =
       "@" + (full.parent_path().filename() / full.filename()).generic_string();
-  require(l,
-          luaL_loadbufferx(l, code.data(), code.size(), name.c_str(), "t"),
+  require(l, luaL_loadbufferx(l, code.data(), code.size(), name.c_str(), "t"),
           fallback);
   call(l, 0, 0, fallback);
 }

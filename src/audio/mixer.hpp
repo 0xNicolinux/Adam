@@ -39,6 +39,7 @@ public:
   void loadWav(const std::string &key, const std::string &path);
   void loadPCM(const std::string &key, std::vector<float> stereo);
   bool unload(const std::string &key);
+  VoiceId playPCM(std::vector<float> stereo, const Play &options = {});
   VoiceId play(const std::string &key, const Play &options = {});
   bool stop(VoiceId id);
   bool pause(VoiceId id, bool paused = true);
@@ -64,6 +65,8 @@ private:
     std::optional<Point> source;
   };
   static void SDLCALL pump(void *, SDL_AudioStream *, int, int);
+  std::array<Clip, maxVoices> generated;
+  VoiceId start(const Clip *clip, Clip data, const Play &options);
   Voice *lookup(VoiceId id);
   void release(const Clip &clip);
   SDL_AudioStream *stream = nullptr;

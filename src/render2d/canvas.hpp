@@ -8,6 +8,22 @@ namespace adam {
 // Executa o draw.lua 2D numa VM separada, com imagens, fontes e formas.
 class Canvas : draw::Backend {
   SDL_Renderer *r = nullptr;
+  using Target = std::unique_ptr<SDL_Texture, decltype(&SDL_DestroyTexture)>;
+  std::map<std::string, Target> backdrops;
+  bool caching = false;
+  struct Pose {
+    float x = 0, y = 0, zoom = 1, angle = 0, c = 1, s = 0;
+    SDL_FPoint apply(SDL_FPoint p) const {
+      return {x + p.x * c - p.y * s, y + p.x * s + p.y * c};
+    }
+  } pose;
+  int depth = 0;
+  std::vector<SDL_Vertex> transformed;
+  static int transform(lua_State *);
+  SDL_BlendMode mode = SDL_BLENDMODE_BLEND;
+  static int backdrop(lua_State *);
+  static int blend(lua_State *);
+  static int triangles(lua_State *);
   // Tudo o que uma recarga substitui.
   std::unique_ptr<draw::Toolkit> kit;
   LuaPtr lua{nullptr, lua_close};

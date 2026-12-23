@@ -25,6 +25,10 @@ class Player : public AgentSession {
   bool paused = false, quit = false;
   int frame = 0;
   double total = 0, worst = 0;
+  bool measureFrames = false;
+  double sim = 0, render = 0, audioMs = 0;
+  std::vector<double> samples;
+  void begin(const J &cmd) override;
 
   void reload();
   void events(Input &controls, bool &single, bool &capture);

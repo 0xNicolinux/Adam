@@ -24,16 +24,24 @@ int alpha(lua_State *l) {
   float a = std::clamp(num(l, 1), 0.f, 1.f);
   ADAM_GL(PFNGLBLENDCOLORPROC, glBlendColor);
   store(l).lighting.opacity = a;
-  if (a < 1) {
+  if (a < 1 || store(l).additive) {
     glEnable(GL_BLEND);
     glBlendColor_(0, 0, 0, a);
-    glBlendFunc(GL_CONSTANT_ALPHA, GL_ONE_MINUS_CONSTANT_ALPHA);
+    glBlendFunc(GL_CONSTANT_ALPHA,
+                store(l).additive ? GL_ONE : GL_ONE_MINUS_CONSTANT_ALPHA);
     glDepthMask(GL_FALSE);
   } else {
     glDisable(GL_BLEND);
     glDepthMask(GL_TRUE);
   }
   return 0;
+}
+int blend(lua_State *l) {
+  const char *modes[] = {"normal", "add", nullptr};
+  store(l).additive = luaL_checkoption(l, 1, "normal", modes) == 1;
+  lua_settop(l, 0);
+  lua_pushnumber(l, store(l).lighting.opacity);
+  return alpha(l);
 }
 // fog(cor, inicio, fim) mistura a cor com a distância. fog() desliga.
 int fog(lua_State *l) {
@@ -59,6 +67,7 @@ int disc(lua_State *l) {
   float glow = luaL_optnumber(l, 6, 0);
   Unlit unlit(store(l).lighting);
   if (glow > 0) {
+    glPushAttrib(GL_COLOR_BUFFER_BIT);
     glEnable(GL_BLEND);
     glBlendFunc(GL_ONE, GL_ONE);
   }
@@ -73,7 +82,7 @@ int disc(lua_State *l) {
   }
   glEnd();
   if (glow > 0)
-    glDisable(GL_BLEND);
+    glPopAttrib();
   return 0;
 }
 int rect(lua_State *l) {
@@ -82,6 +91,8 @@ int rect(lua_State *l) {
   return 0;
 }
 int overlay(lua_State *l) {
+  if (store(l).depth)
+    return luaL_error(l, "pop before overlay");
   store(l).lighting.deactivate();
   screen(l).overlay();
   return 0;

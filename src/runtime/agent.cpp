@@ -26,6 +26,7 @@ void serveSession(std::istream &in, std::ostream &out, AgentSession &session) {
     }
     int steps = cmd.get("steps", 0).asInt();
     check(steps >= 0 && steps <= 100000, "steps out of range");
+    session.begin(cmd);
     auto input = cmd.get("input", J(Json::objectValue));
     for (int k = 0; k < steps; k++)
       session.tick(input);

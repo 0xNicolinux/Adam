@@ -83,6 +83,17 @@ end
     assert abs(lit(*ground)[0] - 203) <= 3, lit(*ground)
     assert lit(50, 40) == (0, 255, 0)
 
+    # O degradê de fundo continua depois do passe de sombra.
+    sky = capture("sky", """
+function draw(s)
+  gfx.gradient(0x0000ff, 0x0000ff)
+  gfx.camera(0,20,0.01, 0,0,0, 20)
+  gfx.light{direction={1,1,0}, shadows=true}
+  gfx.ball(0,0,0, 1,1,1, 0xff0000)
+end
+""")
+    assert sky(50, 270) == (0, 0, 255), sky(50, 270)
+
     # Sem gfx.light o sombreamento padrão continua o mesmo de antes.
     flat = capture("flat", "function draw(s) gfx.camera(0,20,0.01, 0,0,0, 20) gfx.plane(0,0,0,40,40,0x808080) end")
     assert flat(480, 270) == (128, 128, 128), flat(480, 270)
@@ -109,3 +120,47 @@ end
     ]:
         (game / "draw.lua").write_text(f"function draw(s) {code} end")
         run([exe, "--play", game, "--shot", out / "x.png"], fail=message)
+
+    (game / "shared.lua").write_text("return {distance=3}")
+    (game / "game.lua").write_text("""
+local m=require("shared")
+function step(s) s.distance=m.distance return s end""")
+    (game / "draw.lua").write_text("""
+local m=require("shared")
+local created=false
+function draw(s)
+  gfx.camera(0,0,10,0,0,0,10)
+  gfx.push()
+  gfx.translate(m.distance,0,0)
+  gfx.rotate(0,0,90)
+  if created then gfx.mesh("tri")
+  else
+    gfx.mesh("tri",{{0,-1,0},{2,-1,0},{1,1,0}},{0xff0000,0xff0000,0xff0000})
+    created=true
+  end
+  gfx.pop()
+  gfx.box(0,0,0,1,1,1,0x00ff00)
+  gfx.overlay()
+  gfx.rect(10,10,100,100,0x800000)
+  gfx.blend("add")
+  gfx.rect(10,10,100,100,0x008000)
+  gfx.blend("normal")
+  gfx.rect(200,100,60,60,0xffffff)
+  gfx.bloom(1,.8,4)
+  gfx.text(20,440,"← ↑ → ↓",0xffffff,{size=36})
+end""")
+    shot = out / "geometry.png"
+    stats, = run([exe, "--play", game, "--agent"],
+                 lines=[{"profile": True, "steps": 3, "shot": str(shot)}])
+    assert stats["state"]["distance"] == 3 and stats["steps"] == 3
+    assert stats["mean_ms"] >= stats["render_ms"] > 0
+    assert len(stats["frame_ms"]) == 3 and max(stats["frame_ms"]) == stats["max_ms"]
+    pixel = png(shot)
+    assert pixel(642,216)[0] > 200
+    assert pixel(480,270)[1] > 150
+    assert pixel(40,40)[:2] == (128,128)
+    assert pixel(262,130)[0] > 0, pixel(262,130)
+    for code, message in [("gfx.pop()", "without push"), ("gfx.push()", "unbalanced"),
+                          ('gfx.mesh("x",{{1,2,3}})', "invalid mesh")]:
+        (game / "draw.lua").write_text(f"function draw(s) {code} end")
+        run([exe, "--play", game, "--shot", shot], fail=message)

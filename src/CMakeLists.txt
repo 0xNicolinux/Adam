@@ -55,7 +55,7 @@ add_custom_command(OUTPUT ${font_header}
   COMMAND ${CMAKE_COMMAND} -DSOURCE=${font_dir} -DOUTPUT=${font_header}
     -P ${font_dir}/embed.cmake
   DEPENDS ${font_dir}/embed.cmake ${font_dir}/NotoSans-Regular.ttf
-    ${font_dir}/NotoSans-Bold.ttf)
+    ${font_dir}/NotoSans-Bold.ttf ${font_dir}/Arrows.ttf)
 adam_library(adam_draw assets/image.cpp text/fonts.cpp ${font_header}
   render2d/shapes.cpp render2d/toolkit.cpp)
 target_include_directories(adam_draw PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
@@ -97,7 +97,7 @@ if(ADAM_3D)
   # draw.lua 3D.
   adam_library(adam_canvas3d
     render3d/canvas.cpp render3d/arguments.cpp render3d/shapes.cpp
-    render3d/models.cpp render3d/shaders.cpp render3d/screen.cpp
+    render3d/geometry.cpp render3d/models.cpp render3d/shaders.cpp render3d/screen.cpp
     render3d/hud.cpp render3d/light.cpp)
   target_link_libraries(adam_canvas3d PUBLIC adam3d PRIVATE ${LUA_LIBRARIES})
 

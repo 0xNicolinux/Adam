@@ -15,6 +15,7 @@ public:
   virtual bool restores(const J &cmd) const { return cmd.isMember("load"); }
   // Uma falha aqui vira {"error": ...} e a partida continua.
   virtual void restore(const J &cmd) = 0;
+  virtual void begin(const J &) {}
   virtual void tick(const J &input) = 0;
   virtual void save(const std::string &path) = 0;
   // Chamado depois dos passos e do save, antes da captura.
