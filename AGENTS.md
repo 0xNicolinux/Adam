@@ -5,7 +5,7 @@ Engine C++20 de jogos 2D para agentes: você cria, joga sem janela, confere e en
 - **Jogo novo começa pelo briefing.** Siga a skill [adam-briefing](.agents/skills/adam-briefing/SKILL.md) antes de criar qualquer jogo ou protótipo e espere as respostas, mesmo que outra skill mande escolher a direção sozinha. Sem isso, os jogos saem todos com a mesma cara. Se não houver como perguntar, devolva as perguntas e não crie.
 - **Os modelos e jogos locais são referência de mecânica, não de visual**, porque a arte deles é provisória ou de um briefing específico.
 - **Para trabalhar em um jogo, abra a skill [router](.agents/skills/router/SKILL.md).** As skills que ela indica não aparecem na lista do Claude Code; abra-as pelo caminho.
-- **Telas e HUD:** busque referências no MCP `opengame-gui` e registre link e crédito.
+- **Telas e HUD:** busque referências com `python3 tools/telas.py` e registre link e crédito.
 - **Não abra janelas no desktop** sem pedido, porque o usuário está usando a tela. Use `--headless` ou `--agent`; `build/adam <pasta>` sozinho abre uma.
 - **Jogos não entram neste repositório.** Crie cada um em outra pasta, por exemplo `../adam-jogos/nome`; aqui ficam só a engine, os modelos e a vitrine, `demo/quinta-marcha`, que é a única exceção. Regra de um jogo não entra em `src/`.
 - **O repositório é público.** Ao importar código ou arte, registre origem, versão, licença e atribuição. Antes de propor uma dependência, veja as [escolhas técnicas](docs/stack.md).

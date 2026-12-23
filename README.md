@@ -164,4 +164,4 @@ Ele usa o executável do sistema em que você está. As licenças das biblioteca
 Código próprio sob [MIT](LICENSE). As bibliotecas estão em [escolhas técnicas](docs/stack.md#o-que-usamos), com versão e licença.
 
 - [Awesome GameDev Agent Skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills), de **Abhishek Barali e colaboradores**, sob [Apache 2.0](.agents/LICENSE) ([aviso](.agents/NOTICE)).
-- [OpenGame Game UI Database](https://opengame.io/gui), da equipe **OpenGame**, como referência visual de interfaces, pelo servidor MCP `https://gui.opengame.io/mcp` ([termos](https://github.com/opengamehq/game-ui-database/blob/main/LICENSE.md)). As imagens da coleção não fazem parte da Adam.
+- [OpenGame Game UI Database](https://opengame.io/gui), da equipe **OpenGame**, como referência visual de interfaces, pelo catálogo público, com `tools/telas.py` ([termos](https://github.com/opengamehq/game-ui-database/blob/main/LICENSE.md)). As imagens da coleção não fazem parte da Adam.

@@ -39,8 +39,8 @@ que o projeto está esperando e não crie o jogo.
 Silêncio não é delegação. Não invente resposta nem `fala`: o revisor usa esse registro para saber
 o que o usuário de fato escolheu.
 
-Para telas, HUD e menus, busque referências no MCP `opengame-gui` pelo estilo ou jogo citado, veja
-a imagem e guarde link e crédito no campo extra `referencias`. Se ele não estiver disponível, avise.
+Para telas, HUD e menus, busque referências com `python3 tools/telas.py` pelo estilo ou jogo citado,
+veja a imagem e guarde link e crédito no campo extra `referencias`.
 
 Se o estilo esbarrar em um limite da engine (3D, shader, pós-processamento, animação esquelética, SVG), avise e ofereça saídas antes de criar. A lista está em
 [direção de arte](../../../docs/direcao-de-arte.md).
