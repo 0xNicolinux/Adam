@@ -16,9 +16,16 @@ Engine de jogos 2D feita para agentes. Um agente cria o jogo, joga sem abrir jan
 | ![Pelotão na chuva do Passo da Garoa](docs/media/demo-chuva.png) | ![Dois carros lado a lado na Avenida Neon, à noite](docs/media/demo-noite.png) |
 | ![Garagem com um carro na plataforma e barras de atributos](docs/media/demo-garagem.png) | ![Pódio com os três primeiros do campeonato](docs/media/demo-podio.png) |
 
-Para jogar, copie e cole os comandos do seu sistema. A primeira vez baixa e compila tudo, e pode levar alguns minutos.
-
 ### Windows 10 e 11
+
+1. Baixe [Quinta-Marcha-Windows.zip](https://github.com/0xNicolinux/Adam/releases/latest/download/Quinta-Marcha-Windows.zip).
+2. Clique nele com o botão direito e escolha **Extrair Tudo**.
+3. Na pasta extraída, dê dois cliques em **Quinta Marcha**.
+
+Se aparecer "O Windows protegeu o computador", clique em **Mais informações** e em **Executar assim mesmo**: o aviso surge porque o programa não tem assinatura digital paga.
+
+<details>
+<summary>Prefere compilar no Windows? Copie e cole estes comandos</summary>
 
 1. Clique com o botão direito no menu Iniciar, abra o **Terminal** (ou PowerShell) e instale as ferramentas. Aceite os pedidos de permissão:
 
@@ -39,7 +46,11 @@ Para jogar, copie e cole os comandos do seu sistema. A primeira vez baixa e comp
    .\build\Release\adam.exe demo\quinta-marcha
    ```
 
+</details>
+
 ### Linux
+
+Copie e cole os comandos do seu sistema. A primeira vez baixa e compila tudo, e pode levar alguns minutos.
 
 1. Instale as ferramentas. No **Ubuntu 24.04, Mint 22** e parecidos:
 
@@ -116,6 +127,14 @@ Modelos: basico, platformer, shooter, tactics, narrativa, cartas e torres. Os se
 
 Na janela: Esc sai, F5 recarrega regras, desenho e arte, F6 salva, F9 volta ao save, F11 alterna a tela cheia e F12 captura.
 
+Para entregar o jogo pronto a outra pessoa:
+
+```sh
+python3 tools/empacotar.py ../adam-jogos/meu-jogo   # um .zip que abre com dois cliques
+```
+
+Ele usa o executável do sistema em que você está. As licenças das bibliotecas entram no pacote.
+
 ## Jogar por linha de comando
 
 `build/adam <pasta> --agent` recebe um comando JSON por linha e responde com o estado:
@@ -136,7 +155,7 @@ Na janela: Esc sai, F5 recarrega regras, desenho e arte, F6 salva, F9 volta ao s
 | demo/ | [Quinta Marcha](demo/quinta-marcha/README.md), a vitrine da engine |
 | templates/ | Modelos de mecânica usados por `adam.py new` |
 | tests/ | Testes |
-| tools/ | Criar, conferir, buscar assets, gravar vídeo |
+| tools/ | Criar, conferir, empacotar, buscar assets, gravar vídeo |
 | docs/ | Guias |
 | .agents/ | Skills dos agentes |
 

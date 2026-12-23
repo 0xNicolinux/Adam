@@ -25,7 +25,7 @@ A decisão saiu destes requisitos, que não são os de um estúdio com editor:
 | [earcut.hpp](https://github.com/mapbox/earcut.hpp) | 3.2.5 | [ISC](../src/third_party/earcut/LICENSE) | triangulação de polígonos (embutido) |
 | [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic) | | [OFL 1.1](../src/fonts/OFL.txt) | fonte padrão (embutida) |
 
-Versões e SHA-256 ficam em [cmake/dependencias.cmake](../cmake/dependencias.cmake). Lua, JSON e Box2D são sempre os baixados, porque uma versão diferente mudaria a simulação. Ao distribuir um executável, inclua os avisos de licença dessas bibliotecas.
+Versões e SHA-256 ficam em [cmake/dependencias.cmake](../cmake/dependencias.cmake). Lua, JSON e Box2D são sempre os baixados, porque uma versão diferente mudaria a simulação. Ao distribuir um executável, inclua os avisos de licença dessas bibliotecas; `tools/empacotar.py` já faz isso.
 
 ## O que ficou de fora
 

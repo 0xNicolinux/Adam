@@ -1,0 +1,22 @@
+QUINTA MARCHA
+
+Extraia a pasta inteira antes de abrir e dê dois cliques em "Quinta Marcha".
+
+Se o Windows mostrar "O Windows protegeu o computador", é porque o programa
+não tem assinatura digital paga. Clique em "Mais informações" e depois em
+"Executar assim mesmo".
+
+TECLAS
+  Setas             dirigir, acelerar e frear
+  Espaço ou Shift   nitro (três por corrida)
+  Enter             confirmar
+  E                 voltar
+  P                 pausar
+  F11               tela cheia
+  Esc               sair
+
+Chegue entre os cinco primeiros para avançar. Se o tanque não durar, entre no
+box, à direita, logo depois da largada.
+
+Feito com a Adam: https://github.com/0xNicolinux/Adam
+Arte, músicas e sons são CC0. Créditos em jogo/assets/CREDITOS.md.

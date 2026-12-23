@@ -5,6 +5,7 @@
 
 static const char *usage = R"(uso: adam <pasta do jogo> [opções]
 
+Sem a pasta, usa a pasta `jogo` ao lado do executável, se existir.
 Sem opções abre a janela: Esc sai, F5 recarrega, F6 salva, F9 volta ao save,
 F11 tela cheia, F12 captura.
 
@@ -20,6 +21,14 @@ F11 tela cheia, F12 captura.
   --wav arquivo      grava o som da partida sem janela
   --persist arquivo  onde guardar s.persist
 )";
+
+// Um jogo distribuído traz a pasta `jogo` ao lado do executável e abre com dois cliques.
+static std::string besideExecutable() {
+  const char *base = SDL_GetBasePath();
+  const auto folder = adam::pathOf(base ? base : "") / "jogo";
+  std::error_code none;
+  return base && adam::fs::exists(folder / "scene.json", none) ? adam::textOf(folder) : "";
+}
 
 static adam::Options parse(int argc, char **argv) {
   adam::Options o;
@@ -73,6 +82,8 @@ static adam::Options parse(int argc, char **argv) {
       o.folder = arg;
     }
   }
+  if (o.folder.empty())
+    o.folder = besideExecutable();
   adam::check(!o.folder.empty(), "informe a pasta do jogo (veja --help)");
   adam::check(o.wav.empty() || o.agent || o.headless,
               "--wav só funciona com --headless ou --agent");
@@ -88,5 +99,8 @@ int main(int argc, char **argv) try {
   return 0;
 } catch (const std::exception &e) {
   std::cerr << "erro: " << e.what() << '\n';
+  // Quem abriu com dois cliques não tem terminal para ler o erro.
+  if (argc == 1 && !besideExecutable().empty())
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Não foi possível abrir o jogo", e.what(), nullptr);
   return 1;
 }
