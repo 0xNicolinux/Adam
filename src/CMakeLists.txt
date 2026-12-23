@@ -13,7 +13,7 @@ endif()
 
 # --- Bibliotecas adam.*, embutidas num só trecho. A ordem importa: base vem primeiro.
 set(api "")
-foreach(part base tempo mapa interface jogo)
+foreach(part base tempo mapa corpo interface jogo)
   set(file ${CMAKE_CURRENT_SOURCE_DIR}/api/${part}.lua)
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${file})
   file(READ ${file} text)

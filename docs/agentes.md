@@ -21,7 +21,7 @@ Os modelos entregam **mecânica**. Todos têm fim, reinício, fita de teste e ex
 | --template | Base para |
 |---|---|
 | basico | começar do zero (é o padrão) |
-| platformer | salto, coleta, fases em mapa de texto, câmera |
+| platformer | salto, dash, parede, rampas, balsa, coleta, fases em mapa de texto, câmera |
 | shooter | ação vista de cima, ondas, mira no mouse, partículas |
 | tactics | turnos, quebra-cabeça em grade, roguelike |
 | narrativa | histórias com escolhas, visual novel, quiz |

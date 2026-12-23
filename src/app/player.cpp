@@ -307,6 +307,8 @@ void Player::hotkey(SDL_Keycode key, bool &quit) {
 void Player::windowLoop() {
   Input input(game.state());
   Clock clock(SDL_GetTicksNS());
+  J before = game.state(); // o passo anterior, para telas acima de 60 Hz
+  int last = game.frame();
   // Uma falha não fecha a janela: aparece nela até o F5 recarregar o jogo corrigido.
   auto attempt = [&](const char *what, auto action) {
     try {
@@ -336,11 +338,19 @@ void Player::windowLoop() {
           SDL_GetMouseState(&mouse.x, &mouse.y);
           SDL_RenderCoordinatesFromWindow(renderer, mouse.x, mouse.y, &pointer.x,
                                           &pointer.y);
+          before = game.state();
           step(input.take(pointer));
+          last = game.frame();
         }
       });
     if (error.empty())
-      attempt("desenho", [&] { picture().draw(game.state()); });
+      attempt("desenho", [&] {
+        // Um save carregado ou uma recarga não têm passo anterior.
+        const double t = game.frame() == last ? clock.fraction() : 1;
+        picture().draw(t >= 1 || screen.smooth.empty()
+                           ? game.state()
+                           : between(before, game.state(), t, screen.smooth, screen.w / 8.));
+      });
     if (!error.empty()) {
       if (canvas)
         canvas->message("O jogo parou", error + "\n\nCorrija o arquivo e aperte F5.");

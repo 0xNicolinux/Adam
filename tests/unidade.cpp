@@ -28,6 +28,38 @@ int main() {
   expect(std::abs(run(clock, now, 33'333'333, 30) - 60) <= 1, "a 30 Hz, 60 passos por segundo");
   expect(clock.advance(now += 5'000'000'000) <= 7, "depois de uma pausa o jogo não corre atrás");
 
+  // Uma bola a 3 px por passo, vista a 144 Hz: anda sempre o mesmo tanto e nunca volta.
+  {
+    std::uint64_t at = 1000;
+    adam::Clock fast(at);
+    adam::J old, state{{"n", 0}, {"entities", {{{"id", "a"}, {"x", 0}}, {{"id", "b"}, {"x", 0}}}}};
+    old = state;
+    double shown = 0, low = 9, high = -9;
+    for (int frame = 0; frame < 288; ++frame) {
+      for (int n = fast.advance(at += 6'944'444); n > 0; --n) {
+        old = state;
+        state["n"] = state["n"].get<int>() + 1;
+        state["entities"][0]["x"] = state["entities"][0]["x"].get<int>() + 3;
+        state["entities"][1]["x"] = state["n"].get<int>() % 2 * 500;
+      }
+      const auto seen = adam::between(old, state, fast.fraction(), {"entities.*.x"}, 120);
+      const double x = seen["entities"][0]["x"];
+      if (frame > 10)
+        low = std::min(low, x - shown), high = std::max(high, x - shown);
+      shown = x;
+      expect(seen["n"] == state["n"], "só os campos pedidos mudam");
+      expect(seen["entities"][1]["x"] == state["entities"][1]["x"], "teletransporte não passa pelo meio");
+    }
+    expect(low > 1.2 && high < 1.3, "a 144 Hz o movimento é uniforme");
+    adam::J swapped{{"entities", {{{"id", "b"}, {"x", 10}}, {{"id", "a"}, {"x", 20}}}}};
+    adam::J first{{"entities", {{{"id", "a"}, {"x", 10}}, {{"id", "b"}, {"x", 20}}}}};
+    const auto half = adam::between(first, swapped, .5, {"entities.*.x"}, 120);
+    expect(half["entities"][0]["x"] == 15. && half["entities"][1]["x"] == 15., "casa pelo id");
+  }
+  expect(clock.fraction() < 1, "sem vsync de 60 Hz há fração");
+  clock.advance(now += 16'600'000);
+  expect(clock.fraction() == 1, "a 60 Hz mostra o passo atual, sem atraso");
+
   adam::Input input(adam::J{{"bindings", {{"mapa", "Tab"}}}});
   SDL_Event e{};
   e.type = SDL_EVENT_KEY_DOWN;

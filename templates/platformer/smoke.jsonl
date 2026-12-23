@@ -1,23 +1,20 @@
 {"steps": 1, "input": {"start": true}}
-{"steps": 26, "input": {"right": true, "action": true}}
+{"steps": 149, "input": {"right": true}}
+{"steps": 14, "input": {}}
+{"steps": 18, "input": {"right": true}}
+{"steps": 69, "input": {}}
+{"steps": 48, "input": {"right": true, "action": true}}
+{"steps": 10, "input": {"right": true}}
+{"steps": 32, "input": {"action": true}}
+{"steps": 1, "input": {}}
+{"steps": 5, "input": {"right": true}}
+{"steps": 12, "input": {"right": true, "action": true}}
+{"steps": 1, "input": {"right": true, "boost": true}}
+{"steps": 100, "input": {"right": true}}
 {"steps": 1, "input": {}}
 {"steps": 26, "input": {"right": true, "action": true}}
-{"steps": 1, "input": {}}
-{"steps": 26, "input": {"right": true, "action": true}}
-{"steps": 1, "input": {}}
-{"steps": 26, "input": {"right": true, "action": true}}
-{"steps": 1, "input": {}}
-{"steps": 26, "input": {"action": true}}
-{"steps": 1, "input": {}}
-{"steps": 8, "input": {"right": true}}
-{"steps": 1, "input": {}}
-{"steps": 10, "input": {}}
-{"steps": 1, "input": {}}
-{"steps": 26, "input": {"right": true, "action": true}}
-{"steps": 1, "input": {}}
-{"steps": 26, "input": {"right": true, "action": true}}
-{"steps": 1, "input": {}}
-{"steps": 26, "input": {"right": true, "action": true}}
-{"steps": 1, "input": {}}
-{"steps": 26, "input": {"right": true, "action": true}}
-{"steps": 1, "input": {}}
+{"steps": 1, "input": {"right": true}}
+{"steps": 14, "input": {"right": true, "action": true}}
+{"steps": 10, "input": {"left": true}}
+{"steps": 14, "input": {"left": true, "action": true}}
+{"steps": 36, "input": {"right": true}}

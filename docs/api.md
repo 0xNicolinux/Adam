@@ -45,6 +45,7 @@ Chaves de scene.json que a engine lê:
 | screen | `{"w":960,"h":540}` é o padrão. Com `"pixel":true`, nada é suavizado e a janela amplia por números inteiros |
 | bindings | teclas extras: `{"mapa":"Tab"}` cria `input.mapa` ([nomes](https://wiki.libsdl.org/SDL3/SDL_Scancode)) |
 | seed | semente de `adam.random(s)` |
+| smooth | campos suavizados em telas acima de 60 Hz. O padrão é `["entities.*.x","entities.*.y","cam.x","cam.y"]`; `false` desliga. Um salto maior que 1/8 da tela conta como teletransporte. Capturas não mudam |
 
 ## O Lua daqui
 
@@ -123,9 +124,31 @@ Use uma tabela de semente para cada assunto (`s`, `s.efeitos`, `s.loja`), para u
 
 Se a tela não for 960 × 540, ponha `w` e `h` também na câmera.
 
+## adam.*: personagem de plataforma
+
+```lua
+function step(s, input)
+  local tap = adam.edges(s, input)
+  if s.frame == 0 then s.walls = adam.solids(s.map, 16) end
+  local m = adam.runner(adam.find(s, "hero"), input, tap, s.walls, {unit=16, run=9})
+  if m.did.jump then adam.play(s, "pulo") end
+  return s
+end
+```
+
+| Função | Efeito |
+|---|---|
+| solids(mapa, tamanho [, legenda]) | peças do mapa: `#` sólido, `=` atravessável, `/` rampa que sobe, `>` ou `\\` rampa que desce |
+| runner(e, input, tap, peças, ajustes) | corre, pula, desliza e pula na parede, dá dash. Usa left, right, up, down, action e boost; baixo + pulo desce da atravessável |
+| carry(peça, x, y) | move uma plataforma. Com `id`, ela leva quem está em cima; as sólidas empurram |
+
+A velocidade fica em `e.body`, em px/s. O resto fica em `e.move`: `state` (idle, run, jump, fall, wall, dash), `face`, `ground`, `wall`, `crushed` e `did`, com o que aconteceu neste passo (jump, wall, dash, land).
+
+Os ajustes usam blocos de `unit` pixels: `run`, `jump` (altura), `rise` (quadros até o topo), `dash`, `dashes` (0 desliga), `wall=false`. As dez tolerâncias também são ajustes, e 0 desliga cada uma: `coyote`, `buffer`, `apex`, `corner`, `dash_corner`, `pop`, `lift`, `wall_reach`, `super_reach` e `regret`. A lista completa, com os valores, está em [corpo.lua](../src/api/corpo.lua). O modelo `platformer` usa tudo.
+
 ## adam.*: física
 
-Para corpos que caem, empilham, quicam e giram. Um personagem de plataforma fica melhor com `slide`.
+Para corpos que caem, empilham, quicam e giram. Um personagem de plataforma fica melhor com `runner`.
 
 ```lua
 -- scene.json: {"id":"caixa","x":100,"y":0,"w":32,"h":32,"physics":"dynamic"}

@@ -12,6 +12,16 @@ static SDL_FColor premultiplied(SDL_FColor c) {
 
 Screen Screen::of(const J &scene) {
   Screen out;
+  if (const auto list = scene.find("smooth"); list != scene.end()) {
+    check(*list == false || list->is_array(),
+          "scene.json: smooth é uma lista de campos, como [\"cam.x\"], ou false");
+    out.smooth.clear();
+    if (list->is_array())
+      for (const auto &path : *list) {
+        check(path.is_string(), "scene.json: smooth só aceita textos, como \"entities.*.x\"");
+        out.smooth.push_back(path);
+      }
+  }
   const auto it = scene.find("screen");
   if (it == scene.end())
     return out;

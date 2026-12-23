@@ -1,32 +1,37 @@
--- Plataforma com salto variável, coyote time e buffer de salto.
-local RUN, GRAVITY, JUMP = 250, 1500, -610
-local COYOTE, BUFFER = 6, 7
+-- Plataforma: o corpo do herói é adam.runner; aqui ficam a fase, os itens e os perigos.
+local FEEL = {unit=40, run=6.5, jump=3.2, fall=14}
+local LOOK = 0.12 -- quanto a câmera se aproxima por quadro
 
 local function restart(s)
-  local hero = adam.find(s, "hero")
-  local start = adam.marks(s.map, s.tile, "P")[1]
-  hero.x, hero.y = start.x + 8, start.y + 4
-  hero.body.vx, hero.body.vy = 0, 0
-  s.air, s.wish = 99, 99
+  local hero, start = adam.find(s, "hero"), adam.marks(s.map, s.tile, "P")[1]
+  hero.x, hero.y, hero.body, hero.move = start.x + 7, start.y + 4, nil, nil
 end
 
 local function setup(s)
-  if s.ready then return end
   s.ready = true
-  s.walls = adam.walls(s.map, s.tile)
-  s.loot = adam.marks(s.map, s.tile, "o")
+  s.walls = adam.solids(s.map, s.tile)
+  s.loot, s.total = adam.marks(s.map, s.tile, "o"), #adam.marks(s.map, s.tile, "o")
   s.spikes = adam.marks(s.map, s.tile, "^")
   s.flag = adam.marks(s.map, s.tile, "F")[1]
-  s.total = #s.loot
+  -- A balsa vai e volta entre a primeira e a última marca "m".
+  local m = adam.marks(s.map, s.tile, "m")
+  s.raft = {from=m[1].x, to=m[#m].x - 80}
+  s.walls[#s.walls + 1] = {id="balsa", x=m[1].x, y=m[1].y, w=120, h=14, oneway=true}
   s.cam = {x=480, y=270, w=960, h=540}
   restart(s)
 end
 
+local function lose(s)
+  s.deaths = s.deaths + 1
+  adam.tone(s, 1, {wave="noise", duration=0.25, release=0.2, volume=0.4})
+  restart(s)
+end
+
 function step(s, input)
-  setup(s)
+  if not s.ready then setup(s) end
   local tap = adam.edges(s, input)
   if tap.restart then
-    s.phase, s.coins, s.loot = "play", 0, adam.marks(s.map, s.tile, "o")
+    s.phase, s.coins, s.deaths, s.loot = "play", 0, 0, adam.marks(s.map, s.tile, "o")
     restart(s)
     return s
   end
@@ -39,43 +44,34 @@ function step(s, input)
   end
   if s.phase ~= "play" then return s end
 
+  s.clock = (s.clock or 0) + 1
+  local swing = 0.5 - 0.5 * math.cos(s.clock / 90 * math.pi)
+  local raft = s.walls[#s.walls]
+  adam.carry(raft, s.raft.from + (s.raft.to - s.raft.from) * swing, raft.y)
+
   local hero = adam.find(s, "hero")
-  local body = hero.body
-  body.vx = RUN * ((input.right and 1 or 0) - (input.left and 1 or 0))
-  s.air = s.air + 1
-  s.wish = tap.action and 0 or s.wish + 1
-  if s.wish < BUFFER and s.air < COYOTE then
-    body.vy, s.wish, s.air = JUMP, 99, 99
-    adam.tone(s, 520)
-  end
-  if not input.action and body.vy < -220 then body.vy = -220 end
-  body.vy = math.min(900, body.vy + GRAVITY / 60)
-  for _, hit in ipairs(adam.slide(hero, body.vx / 60, body.vy / 60, s.walls)) do
-    if hit.ny < 0 then s.air = 0 end
-  end
-  -- encostado no chão sem colidir neste passo
-  if body.vy >= 0 and adam.sweep(hero, 0, 1, s.walls) then s.air = 0 end
+  local did = adam.runner(hero, input, tap, s.walls, FEEL).did
+  if did.jump then adam.tone(s, did.wall and 620 or 520) end
+  if did.dash then adam.tone(s, 1, {wave="noise", duration=0.12, release=0.1, volume=0.25}) end
 
   for j = #s.loot, 1, -1 do
     local c = s.loot[j]
-    if adam.overlap(hero, {x=c.x+10, y=c.y+10, w=20, h=20}) then
+    if adam.overlap(hero, {x=c.x + 8, y=c.y + 8, w=24, h=24}) then
       table.remove(s.loot, j)
       s.coins = s.coins + 1
       adam.tone(s, 880)
     end
   end
+  local width, height = #s.map[1] * s.tile, #s.map * s.tile
+  local hurt = hero.y > height
   for _, k in ipairs(s.spikes) do
-    if adam.overlap(hero, {x=k.x+6, y=k.y+22, w=28, h=18}) then
-      s.deaths = s.deaths + 1
-      adam.tone(s, 1, {wave="noise", duration=0.25, release=0.2, volume=0.4})
-      restart(s)
-      break
-    end
+    hurt = hurt or adam.overlap(hero, {x=k.x + 6, y=k.y + 22, w=28, h=18})
   end
+  if hurt then lose(s) end
   if adam.overlap(hero, {x=s.flag.x, y=s.flag.y, w=40, h=40}) then
     s.phase = "won"
     adam.tone(s, 1040, {duration=0.5})
   end
-  adam.follow(s.cam, hero.x, hero.y, 0.14, {x=0, y=0, w=#s.map[1]*s.tile, h=#s.map*s.tile})
+  adam.follow(s.cam, hero.x + 60 * ((hero.move or {}).face or 1), hero.y, LOOK, {x=0, y=0, w=width, h=height})
   return s
 end

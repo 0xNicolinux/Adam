@@ -1,4 +1,5 @@
 #include "json.hpp"
+#include <cmath>
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
@@ -73,5 +74,45 @@ const J *lookup(const J &state, const std::string &path) {
     at = next;
   }
   return at;
+}
+
+static void approach(const J &before, J &now, double t, const std::string &path, size_t start,
+                     double jump) {
+  if (start > path.size()) {
+    if (!before.is_number() || !now.is_number())
+      return;
+    const double a = before, b = now;
+    if (a != b && std::abs(b - a) <= jump)
+      now = a + (b - a) * t;
+    return;
+  }
+  const auto dot = std::min(path.find('.', start), path.size());
+  const auto key = path.substr(start, dot - start);
+  if (key == "*" && before.is_array() && now.is_array()) {
+    for (size_t n = 0; n < now.size(); ++n) {
+      if (!now[n].is_object())
+        continue;
+      const auto id = now[n].value("id", J());
+      // Quase sempre a entidade está na mesma posição; só procura se a lista mudou.
+      const J *old = n < before.size() ? &before[n] : nullptr;
+      if (!id.is_null() && (!old || !old->is_object() || old->value("id", J()) != id)) {
+        old = nullptr;
+        for (const auto &item : before)
+          if (item.is_object() && item.value("id", J()) == id)
+            old = &item;
+      }
+      if (old)
+        approach(*old, now[n], t, path, dot + 1, jump);
+    }
+  } else if (before.is_object() && now.is_object() && before.contains(key) &&
+             now.contains(key))
+    approach(before[key], now[key], t, path, dot + 1, jump);
+}
+J between(const J &before, const J &now, double t, const std::vector<std::string> &paths,
+          double jump) {
+  J out = now;
+  for (const auto &path : paths)
+    approach(before, out, t, path, 0, jump);
+  return out;
 }
 } // namespace adam

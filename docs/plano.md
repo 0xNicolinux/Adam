@@ -36,9 +36,11 @@ Objetivo: dar à Adam o que falta para jogos 2D com acabamento de indie grande, 
 
 ### 2. Movimento
 
-- [ ] Imagem interpolada entre passos, para telas de 120 e 144 Hz. Capturas não mudam.
-- [ ] Personagem pronto: correr, pular, parede, dash, rampas, plataformas atravessáveis e móveis.
-- [ ] As dez tolerâncias descritas pelo [Celeste](https://maddymakesgames.com/articles/celeste_and_forgiveness/), cada uma ajustável.
+- [x] Imagem interpolada entre passos, para telas de 120 e 144 Hz. Capturas não mudam.
+- [x] Personagem pronto: correr, pular, parede, dash, rampas, plataformas atravessáveis e móveis.
+- [x] As dez tolerâncias descritas pelo [Celeste](https://maddymakesgames.com/articles/celeste_and_forgiveness/), cada uma ajustável.
+
+**Feito.** `tests/movimento.py` joga cada tolerância ligada e desligada; o modelo `platformer` é o exemplo jogável. A suavização foi testada por conta, não numa tela de 144 Hz.
 
 **Pronto quando:** uma sala de teste usar tudo, com uma fita para cada tolerância.
 

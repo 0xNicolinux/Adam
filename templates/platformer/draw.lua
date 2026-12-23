@@ -29,10 +29,22 @@ function draw(s)
   end
   for _, w in ipairs(s.walls or {}) do
     local x, y = at(w.x, w.y)
-    box(x, y, w.w, w.h, c("solid"))
-    local row, col = w.y // s.tile + 1, w.x // s.tile + 1
-    if row > 1 and s.map[row-1]:sub(col, col) ~= "#" then
-      box(x, y, w.w, 4, c("edge"))
+    if w.slope then
+      local left, right = w.slope > 0 and y + w.h or y, w.slope > 0 and y or y + w.h
+      -- Um pixel a mais para dentro do chão esconde a emenda com o bloco vizinho.
+      local a, b = w.slope > 0 and x or x - 1, w.slope > 0 and x + w.w + 1 or x + w.w
+      polygon({a, left, b, right, b, y + w.h + 1, a, y + w.h + 1}, c("solid"))
+      line(x, left + 2, x + w.w, right + 2, c("edge"), 4)
+    elseif w.oneway then
+      round_box(x, y, w.w, 14, 5, c("edge"))
+      if w.id then box(x + 8, y + 5, w.w - 16, 3, c("pickup")) end
+    else
+      box(x, y, w.w, w.h, c("solid"))
+      local row, col = w.y // s.tile + 1, w.x // s.tile + 1
+      for n = 0, w.w // s.tile - 1 do
+        local above = row > 1 and s.map[row-1]:sub(col + n, col + n)
+        if above and not above:find("[#/>]") then box(x + n*s.tile, y, s.tile, 4, c("edge")) end
+      end
     end
   end
   for _, i in ipairs(s.loot or {}) do
@@ -52,7 +64,11 @@ function draw(s)
   end
   local hero = s.entities[1]
   local x, y = at(hero.x, hero.y)
-  round_box(x, y, hero.w, hero.h, 8, c("player"))
+  local m = hero.move or {face=1, state="idle"}
+  local wide = m.state == "dash" and 10 or 0
+  if wide > 0 then round_box(x - m.dx*26, y - m.dy*26, hero.w, hero.h, 8, c("player"), 0.3) end
+  round_box(x - wide/2, y + wide/4, hero.w + wide, hero.h - wide/2, 8, c("player"))
+  circle(x + hero.w/2 + m.face*6, y + 12, 3, c("panel"))
   say(20, 24, string.format("%s %d/%d", t.text.pickups, s.coins, s.total or 3), 20, c("ink"))
   say(20, 50, t.text.falls .. " " .. s.deaths, 20, c("ink"))
   if t.placeholder then say(20, 524, t.text.tag, 14, c("panel")) end

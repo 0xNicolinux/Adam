@@ -9,6 +9,8 @@ namespace adam {
 struct Screen {
   int w = 960, h = 540;
   bool pixel = false; // pixel art: sem borda suavizada nem filtro nas imagens
+  // Campos que a janela interpola em telas acima de 60 Hz ("smooth").
+  std::vector<std::string> smooth{"entities.*.x", "entities.*.y", "cam.x", "cam.y"};
   static Screen of(const J &scene);
 };
 
