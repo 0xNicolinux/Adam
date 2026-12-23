@@ -85,9 +85,26 @@ void Canvas::begin() {
   SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
   SDL_RenderClear(r);
   ++count;
+  unloadIdle();
   // Textos que mudam (placar, relógio) não acumulam texturas.
   if (now->texts.size() > 256)
     std::erase_if(now->texts, [&](const auto &e) { return e.second.used + 1 < count; });
+}
+// Acima de 256 MB de imagens, solta as que não aparecem há 10 s, das mais antigas para as mais
+// novas. Se voltarem, são lidas de novo.
+void Canvas::unloadIdle() {
+  constexpr size_t budget = 256u << 20;
+  constexpr unsigned long idle = 600;
+  while (loaded > budget) {
+    auto oldest = now->images.begin();
+    for (auto it = now->images.begin(); it != now->images.end(); ++it)
+      if (it->second.used < oldest->second.used)
+        oldest = it;
+    if (oldest == now->images.end() || oldest->second.used + idle > count)
+      return;
+    loaded -= size_t(oldest->second.w * oldest->second.h) * 4;
+    now->images.erase(oldest);
+  }
 }
 void Canvas::draw(const J &state) {
   check(fs::exists(folder / "draw.lua"), "falta draw.lua em " + textOf(folder));
@@ -102,11 +119,14 @@ void Canvas::draw(const J &state) {
 }
 void Canvas::reload(const J &state) {
   auto old = std::move(now);
+  const auto before = loaded;
+  loaded = 0;
   try {
     now = open();
     draw(state);
   } catch (...) {
     now = std::move(old);
+    loaded = before;
     throw;
   }
 }
@@ -135,8 +155,10 @@ Canvas::Image Canvas::upload(SDL_Surface *surface) const {
 }
 const Canvas::Image &Canvas::image(const std::string &name, bool shape) {
   const auto key = shape ? name + "\x1fsilhueta" : name;
-  if (const auto found = now->images.find(key); found != now->images.end())
+  if (const auto found = now->images.find(key); found != now->images.end()) {
+    found->second.used = count;
     return found->second;
+  }
   const auto file = findAsset(folder / "assets", name, {".png", ".jpg", ".jpeg"});
   check(!file.empty(), "imagem não encontrada em assets/: " + name);
   const auto surface = loadImage(file);
@@ -146,7 +168,10 @@ const Canvas::Image &Canvas::image(const std::string &name, bool shape) {
       for (int x = 0; x < surface->w; ++x, p += 4)
         p[0] = p[1] = p[2] = p[3];
     }
-  return now->images.emplace(key, upload(surface.get())).first->second;
+  auto &added = now->images.emplace(key, upload(surface.get())).first->second;
+  added.used = count;
+  loaded += size_t(added.w * added.h) * 4;
+  return added;
 }
 void Canvas::mesh(const Mesh &m) {
   if (m.index.empty())

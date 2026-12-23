@@ -69,12 +69,14 @@ private:
   unsigned long count = 0;
   Pose pose;
   int depth = 0;
+  size_t loaded = 0; // bytes de imagens
   bool caching = false;
   std::optional<SDL_Rect> clip;
   Blend mode = Blend::normal;
 
   std::unique_ptr<Loaded> open();
   void begin();
+  void unloadIdle();
   float detail() const { return scale * pose.zoom; }
   float fringe() const { return screen.pixel ? 0 : 1 / detail(); }
   Image upload(SDL_Surface *surface) const;

@@ -161,6 +161,28 @@ Os ajustes usam blocos de `unit` pixels: `run`, `jump` (altura), `rise` (quadros
 
 O modelo `chefe` mostra uma luta inteira em duas fases. Mil tiros custam uns 2 ms de regras por passo.
 
+## adam.*: folhas de sprites
+
+Uma folha é `assets/nome.png` com `assets/nome.json`, no formato do Aseprite: etiquetas viram animações, fatias viram áreas e o texto livre de um cel vira evento. [Como fazer uma](assets.md#folhas-de-sprites).
+
+```lua
+-- game.lua
+local now = adam.animate(hero, "heroi", hero.move.state, {links={["run>idle"]="freia"}})
+if now.event == "passo" then adam.play(s, "passo") end
+local golpe = adam.slice(hero, "golpe")   -- só existe nos quadros em que a fatia existe
+if golpe then adam.strike(hero.attack, adam.area(hero, golpe), s.inimigos) end
+-- draw.lua
+adam.sprite(hero, {filter="nearest", flash=hero.flash and 1 or 0})
+```
+
+| Função | Efeito |
+|---|---|
+| animate(e, folha, animação, opções) | avança ou troca a animação; devolve `{frame, event, done}`. Opções: `once`, `again`, `speed` e `links`, passagens tocadas uma vez entre duas animações (`"*>idle"` vale de qualquer uma) |
+| slice(e, fatia, escala) | área da fatia no quadro atual, ou nil |
+| squash(e, sx, sy) | estica ou achata; volta sozinho |
+| sprite(e, opções) | só em draw.lua. O pivô da folha fica no meio dos pés; espelha pela `face`. Opções: `x`, `y`, `scale`, `flip`, `angle`, `alpha`, `tint`, `filter`, `flash` |
+| sheet(folha) · data(nome) | a folha lida · qualquer `assets/nome.json` como tabela, para dados que não mudam |
+
 ## adam.*: física
 
 Para corpos que caem, empilham, quicam e giram. Um personagem de plataforma fica melhor com `runner`.
@@ -230,7 +252,7 @@ Cores são `0xRRGGBB` e alfa vai de 0 a 1. Onde aparece *tinta*, vale uma cor ou
 
 **Texto.** Opções: `size` (pixels, 24), `font` ("sans", "bold" ou um .ttf/.otf de assets/), `align` ("left", "center", "right"), `valign` ("top", "middle", "bottom", "baseline"), `width` (quebra de linha) e `alpha`. As fontes embutidas são Noto Sans e incluem ← ↑ → ↓.
 
-**Imagem.** Sem `w` e `h` usa o tamanho original; com um só, mantém a proporção. Opções: `alpha`, `tint`, `angle`, `flip`, `src={x,y,w,h}` (recorte), `filter` ("linear" ou "nearest") e `flash` (0 a 1, cobre a imagem de branco ou de `flash_color`).
+**Imagem.** Acima de 256 MB, as que não aparecem há 10 segundos saem da memória e são relidas se voltarem. Sem `w` e `h` usa o tamanho original; com um só, mantém a proporção. Opções: `alpha`, `tint`, `angle`, `flip`, `src={x,y,w,h}` (recorte), `filter` ("linear" ou "nearest") e `flash` (0 a 1, cobre a imagem de branco ou de `flash_color`).
 
 `box`, `gradient` e `triangles` não têm borda suavizada, para peças vizinhas não mostrarem emenda. As outras formas têm, menos em telas `pixel`.
 

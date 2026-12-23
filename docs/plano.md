@@ -57,10 +57,12 @@ Objetivo: dar à Adam o que falta para jogos 2D com acabamento de indie grande, 
 
 ### 4. Animação e arte
 
-- [ ] Importar Aseprite: animações, duração por quadro, eventos e áreas de golpe.
-- [ ] Ferramenta de 3D para imagem no Blender, a partir da usada nos carros da demo: ângulos, poses e o mesmo formato do Aseprite. Saída em alta resolução ou em pixel art com paleta única e contorno.
-- [ ] Transições entre animações, esticar e achatar.
-- [ ] Imagens soltas da memória quando não são mais usadas.
+- [x] Importar Aseprite: animações, duração por quadro, eventos e áreas de golpe.
+- [x] Ferramenta de 3D para imagem no Blender, a partir da usada nos carros da demo: ângulos, poses e o mesmo formato do Aseprite. Saída em alta resolução ou em pixel art com paleta única e contorno.
+- [x] Transições entre animações, esticar e achatar.
+- [x] Imagens soltas da memória quando não são mais usadas.
+
+**Feito.** `tools/sprites3d.py` e `tools/aseprite.py` geram o mesmo formato; o herói do modelo `chefe` veio de um modelo 3D CC0. O conversor recusa mapas de blocos e misturas especiais do Aseprite.
 
 **Pronto quando:** um personagem 3D livre virar folha de sprites animada e lutar na sala da etapa 3.
 

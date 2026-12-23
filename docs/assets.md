@@ -20,3 +20,22 @@ python3 tools/asset.py add "caminho/do/recurso.webp" --game ../adam-jogos/nome -
 - Origem e licença vão para `assets/CREDITOS.md`. Licença diferente de CC0 gera um aviso: confira antes de publicar.
 
 No jogo, o recurso é chamado pelo nome: `image("moeda", x, y)`, `adam.play(s, "moeda")`, `{font="Titulo"}`.
+
+## Folhas de sprites
+
+De um modelo 3D, pelo Blender, em alta resolução ou em pixel art com paleta única e contorno:
+
+```sh
+blender -b --factory-startup -P tools/sprites3d.py -- modelo.glb ../adam-jogos/nome/assets/heroi --height 200
+blender -b --factory-startup -P tools/sprites3d.py -- modelo.glb ../adam-jogos/nome/assets/heroi --height 46 --clips idle,run --pixel 24 --outline 1a1423
+```
+
+Cada animação do modelo vira uma animação da folha. Um nome errado em `--clips` lista as que existem; `--help` mostra giro, luz, ângulos e troca de cor. Fatias e eventos não vêm do 3D: acrescente-os no JSON ou no Aseprite.
+
+Do Aseprite, sem precisar dele instalado:
+
+```sh
+python3 tools/aseprite.py heroi.aseprite ../adam-jogos/nome/assets/heroi
+```
+
+Os dois gravam PNG e JSON. Quem exporta pelo próprio Aseprite deve usar o formato Array. As funções estão em [api.md](api.md#adam-folhas-de-sprites).

@@ -57,6 +57,15 @@ local function heroSlash(s, hero, boss, tap)
   elseif k.t > SLASH.warn + SLASH.strike + SLASH.rest then s.slash = nil end
 end
 
+local CLIPS = {idle="idle", run="sprint", jump="jump", fall="fall", dash="fall"}
+local function dress(s, hero, did)
+  if s.slash and s.slash.t == 0 then adam.animate(hero, "heroi", "attack-melee-right", {once=true, again=true, speed=2})
+  elseif s.slash then adam.animate(hero, "heroi", "attack-melee-right", {once=true, speed=2})
+  else adam.animate(hero, "heroi", CLIPS[hero.move.state]) end
+  if did.jump then adam.squash(hero, 0.8, 1.2) elseif did.land then adam.squash(hero, 1.2, 0.8)
+  elseif did.dash then adam.squash(hero, 1.25, 0.85) end
+end
+
 local function bossMove(s, boss, hero)
   local a = adam.fight(boss, BOOK, s)
   local center = hero.x + hero.w/2 - boss.x - boss.w/2
@@ -106,6 +115,7 @@ function step(s, input)
     s.ended = s.phase ~= "title" and (s.ended or 0) + 1 or nil
     if (tap.start or tap.action) and (s.ended or 60) >= 60 then s.ended = nil start(s) end
     if s.fx then adam.particles(s.fx) end
+    if s.phase == "lost" then adam.animate(adam.find(s, "hero"), "heroi", "die", {once=true}) end
     return s
   end
   if adam.frozen(s) then return s end
@@ -115,6 +125,7 @@ function step(s, input)
   local did = adam.runner(hero, free and input or {}, free and tap or {}, s.walls, FEEL).did
   if did.jump then adam.tone(s, 520, {volume=0.5}) end
   heroSlash(s, hero, boss, free and tap or {})
+  dress(s, hero, did)
   local a = bossMove(s, boss, hero)
   adam.shots(s.shots, {x=LEFT, y=-60, w=RIGHT - LEFT, h=FLOOR + 60}, function(p)
     if adam.touches(p, adam.area(hero)) and (hero.safe or 0) == 0 and hero.move.dash == 0 then
@@ -123,7 +134,9 @@ function step(s, input)
     end
   end)
   adam.particles(s.fx)
-  if hero.hp == 0 then s.phase = "lost"
+  if hero.hp == 0 then
+    s.phase = "lost"
+    adam.animate(hero, "heroi", "die", {once=true})
   elseif a.stage == "dead" then
     s.phase = "won"
     adam.tone(s, 880, {duration=0.6})

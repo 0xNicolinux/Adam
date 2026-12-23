@@ -30,9 +30,12 @@ function draw(s)
     local m = hero.move or {face=1}
     local seen = (hero.safe or 0) % 8 < 5
     if seen then
-      if m.state == "dash" then round_box(hero.x - m.dx*26, hero.y - m.dy*26, hero.w, hero.h, 8, c("player"), 0.35) end
-      round_box(hero.x, hero.y, hero.w, hero.h, 8, (hero.flash or 0) > 0 and 0xffffff or c("player"))
-      circle(hero.x + hero.w/2 + m.face*6, hero.y + 12, 3, c("panel"))
+      if m.state == "dash" then
+        for n = 1, 2 do
+          adam.sprite(hero, {x=hero.x - m.dx*22*n, y=hero.y - m.dy*22*n, filter="nearest", alpha=0.45/n, flash=0.7, flash_color=c("player")})
+        end
+      end
+      adam.sprite(hero, {filter="nearest", flash=(hero.flash or 0) > 0 and 1 or 0})
     end
     local k = s.slash
     if k and k.t > 2 and k.t < 13 then

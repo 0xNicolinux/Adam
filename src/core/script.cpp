@@ -114,6 +114,26 @@ int require(lua_State *l) {
   lua_setfield(l, cache, name.c_str());
   return 1;
 }
+
+// adam.data("nome"): assets/nome.json como tabela, lida uma vez. Para folhas, mapas e textos
+// que não mudam; o estado do jogo continua só em s.
+int data(lua_State *l) {
+  const std::string name = luaL_checkstring(l, 1);
+  check(!name.empty() && name.size() <= 200 && name.find_first_of("/\\:") == std::string::npos,
+        "adam.data: use só o nome do arquivo, sem pasta: " + name);
+  lua_pushvalue(l, lua_upvalueindex(2)); // cache
+  const int cache = lua_gettop(l);
+  if (lua_getfield(l, cache, name.c_str()) != LUA_TNIL)
+    return 1;
+  const auto file = pathOf(lua_tostring(l, lua_upvalueindex(1))) / "assets" /
+                    pathOf(name.ends_with(".json") ? name : name + ".json");
+  check(fs::is_regular_file(fs::symlink_status(file)),
+        "dados não encontrados em assets/: " + textOf(file.filename()));
+  push(l, readJson(file));
+  lua_pushvalue(l, -1);
+  lua_setfield(l, cache, name.c_str());
+  return 1;
+}
 } // namespace
 
 Script::Script(fs::path where, int budget)
@@ -154,6 +174,10 @@ Script::Script(fs::path where, int budget)
   lua_getglobal(l, "adam");
   lua_pushcfunction(l, guard<physics>);
   lua_setfield(l, -2, "physics");
+  lua_pushstring(l, textOf(folder).c_str());
+  lua_newtable(l);
+  lua_pushcclosure(l, guard<data>, 2);
+  lua_setfield(l, -2, "data");
   lua_pop(l, 1);
   lua_pushstring(l, textOf(folder).c_str());
   lua_newtable(l);
