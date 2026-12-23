@@ -90,9 +90,11 @@ Objetivo: dar à Adam o que falta para jogos 2D com acabamento de indie grande, 
 
 ### 7. Som
 
-- [ ] Música em camadas sincronizadas, que entram e saem conforme a luta, com ponto de repetição.
-- [ ] Abafamento, eco e redução da música nos impactos.
-- [ ] Variação automática de volume e tom, e limite de sons iguais ao mesmo tempo.
+- [x] Música em camadas sincronizadas, que entram e saem conforme a luta, com ponto de repetição.
+- [x] Abafamento, eco e redução da música nos impactos.
+- [x] Variação automática de volume e tom, e limite de sons iguais ao mesmo tempo.
+
+**Feito.** `s.loops` e `s.mix` descrevem o que deve soar, então a música volta com o save. `tests/som.py` mede no WAV o alinhamento das camadas, a cauda do eco, o abafamento e o limite. Ninguém ouviu em alto-falante ainda.
 
 **Pronto quando:** o WAV gravado mostrar as camadas alinhadas e nenhum estouro de volume.
 

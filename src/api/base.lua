@@ -115,9 +115,30 @@ local function sound(s, base, options)
   s.sounds = s.sounds or {}
   s.sounds[#s.sounds + 1] = base
 end
+-- key pode ser uma lista: sorteia um som diferente do anterior.
 function adam.play(s, key, options) sound(s, {key=key}, options) end
 function adam.tone(s, hz, options) sound(s, {wave="triangle", frequency=hz}, options) end
 -- Para o grupo, ou tudo; fade em segundos.
-function adam.hush(s, group, fade) sound(s, {stop=true, group=group, fade=fade}) end
--- Volume de um grupo inteiro, de 0 a 1.
-function adam.mix(s, group, gain) sound(s, {group=group, gain=gain}) end
+function adam.hush(s, group, fade)
+  sound(s, {stop=true, group=group, fade=fade})
+  for id, loop in pairs(s.loops or {}) do
+    if not group or (loop.group or "music") == group then s.loops[id] = nil end
+  end
+end
+-- Um grupo inteiro: volume de 0 a 1 ou {gain=, muffle=, echo=}. Fica em s.mix até mudar.
+function adam.mix(s, group, wanted)
+  if type(wanted) ~= "table" then wanted = {gain=wanted} end
+  s.mix = s.mix or {}
+  local now = s.mix[group] or {}
+  for k, v in pairs(wanted) do now[k] = v end
+  s.mix[group] = now
+end
+-- Baixa um grupo de repente, como a música num impacto; volta sozinho em hold segundos.
+function adam.duck(s, group, to, hold) sound(s, {duck=to or 0.3, group=group, hold=hold}) end
+-- O que deve estar tocando em repetição: {key= ou layers={calma=1, luta=0}, volume, pitch, pan,
+-- group, fade, from}. Fica em s.loops até mudar; nil para.
+function adam.loop(s, id, wanted)
+  s.loops = s.loops or {}
+  if type(wanted) == "string" then wanted = {key=wanted} end
+  s.loops[id] = wanted
+end

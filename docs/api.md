@@ -243,12 +243,23 @@ end
 
 | Função | Efeito |
 |---|---|
-| play(s, "moeda", opções) | toca `assets/moeda.wav` (ou .ogg, .mp3, .flac) |
+| play(s, "moeda", opções) | toca `assets/moeda.wav` (ou .ogg, .mp3, .flac). Com uma lista, `{"passo1","passo2"}`, sorteia sem repetir o anterior |
 | tone(s, hz, opções) | som sintetizado; `wave` é sine, triangle, square, saw ou noise |
+| loop(s, id, opções) | o que toca em repetição: música, motor, vento. Fica em `s.loops[id]`; mude os campos a qualquer passo, `nil` para |
+| mix(s, grupo, volume ou opções) | um grupo inteiro: `gain`, `muffle` (0 a 1, som abafado) e `echo` (0 a 1, sala). Fica em `s.mix` |
+| duck(s, grupo, volume, segundos) | baixa o grupo de repente, como a música num impacto, e volta sozinho |
 | hush(s, grupo, fade) | para o grupo, ou tudo |
-| mix(s, grupo, volume) | volume do grupo |
 
-Opções: `volume` (0 a 1), `pan` (-1 a 1), `pitch`, `loop`, `group` e `fade` (segundos); em `tone`, também `duration`, `attack` e `release`. O save não guarda a música que estava tocando: peça de novo ao entrar em cada tela.
+Opções de `play` e `tone`: `volume` (0 a 1), `pan` (-1 a 1), `pitch`, `vary` (0.1 muda um pouco tom e volume a cada vez), `max` (quantos iguais ao mesmo tempo, 6), `group` ("sfx") e `fade` (segundos); em `tone`, também `duration`, `attack` e `release`.
+
+Opções de `loop`: `key`, `volume`, `pitch`, `pan`, `fade` (0.5), `group` ("music") e `from` (segundo em que a repetição recomeça, para pular a introdução). Para camadas que entram e saem juntas, use arquivos do mesmo tamanho em `layers`:
+
+```lua
+adam.loop(s, "musica", {layers={calma=1, percussao=0}, fade=1})
+s.loops.musica.layers.percussao = s.chefe and 1 or 0
+```
+
+O mesmo som pedido duas vezes no mesmo passo toca uma vez, e a soma de tudo nunca estoura. Laços e grupos moram no estado, então voltam sozinhos depois de um load.
 
 ## Desenho
 

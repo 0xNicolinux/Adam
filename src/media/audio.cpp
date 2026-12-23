@@ -1,6 +1,7 @@
 #include "audio.hpp"
 #include "assets.hpp"
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <iostream>
 #include <numbers>
@@ -28,7 +29,83 @@ std::string word(const J &sound, const char *key, const char *other) {
   return *it;
 }
 bool flag(const J &sound, const char *key) { return sound.value(key, J(false)) == true; }
+
+// Atraso com realimentação e filtro: quatro em paralelo viram uma sala.
+struct Comb {
+  std::vector<float> line;
+  size_t at = 0;
+  float low = 0;
+  explicit Comb(size_t n) : line(n) {}
+  float step(float in) {
+    const float out = line[at];
+    low += (out - low) * .55f;
+    line[at] = in + low * .8f;
+    at = (at + 1) % line.size();
+    return out;
+  }
+};
 } // namespace
+
+struct Master {
+  std::vector<float> wet; // o que cada grupo manda para a sala neste bloco
+  std::vector<Comb> rooms[2]{{Comb(1557), Comb(1949), Comb(2381), Comb(2819)},
+                             {Comb(1597), Comb(1913), Comb(2437), Comb(2767)}};
+  float gain = 1;
+  static void SDLCALL mix(void *self, MIX_Mixer *, const SDL_AudioSpec *, float *pcm, int count) {
+    auto &m = *static_cast<Master *>(self);
+    m.wet.resize(size_t(count));
+    for (int n = 0; n + 1 < count; n += 2) {
+      float peak = 0;
+      for (int side = 0; side < 2; ++side) {
+        float room = 0;
+        for (auto &comb : m.rooms[side])
+          room += comb.step(m.wet[size_t(n + side)]);
+        pcm[n + side] += room * .15f;
+        peak = std::max(peak, std::abs(pcm[n + side]));
+      }
+      // Limite: baixa na hora em que passaria do máximo e volta em um décimo de segundo.
+      m.gain = std::min(m.gain + (1 - m.gain) / (rate * .1f), .98f / std::max(peak, .98f));
+      pcm[n] *= m.gain, pcm[n + 1] *= m.gain;
+    }
+    std::fill(m.wet.begin(), m.wet.end(), 0.f);
+  }
+};
+
+struct Bus {
+  Master &master;
+  MIX_Group *group;
+  // Pedidos do jogo; o som chega neles aos poucos, sem estalo.
+  std::atomic<float> gain{1}, muffle{0}, echo{0}, duck{1}, recover{.5f};
+  float g = 1, m = 0, e = 0, dip = 1, low[4]{};
+  Bus(Master &master, MIX_Mixer *mixer) : master(master), group(MIX_CreateGroup(mixer)) {
+    check(group, SDL_GetError());
+    MIX_SetGroupPostMixCallback(group, mix, this);
+  }
+  static void SDLCALL mix(void *self, MIX_Group *, const SDL_AudioSpec *, float *pcm, int count) {
+    auto &b = *static_cast<Bus *>(self);
+    if (b.master.wet.size() < size_t(count))
+      b.master.wet.resize(size_t(count));
+    constexpr float slew = 1 / (rate * .02f);
+    b.dip = std::min(b.dip, b.duck.exchange(1));
+    const float up = 1 / (rate * std::max(.01f, b.recover.load()));
+    // De 18 kHz, que ninguém nota, a 300 Hz, como quem ouve debaixo d'água.
+    const float hz = 18000 * std::pow(300.f / 18000, b.muffle.load());
+    const float keep = 1 - std::exp(-2 * std::numbers::pi_v<float> * hz / rate);
+    for (int n = 0; n + 1 < count; n += 2) {
+      b.dip = std::min(1.f, b.dip + up);
+      b.g += (b.gain * b.dip - b.g) * slew;
+      b.m += ((b.muffle > 0 ? 1.f : 0.f) - b.m) * slew;
+      b.e += (b.echo - b.e) * slew;
+      for (int side = 0; side < 2; ++side) {
+        float &v = pcm[n + side], &a = b.low[side], &c = b.low[side + 2];
+        a += (v - a) * keep;
+        c += (a - c) * keep;
+        v = (v + (c - v) * b.m) * b.g;
+        b.master.wet[size_t(n + side)] += v * b.e;
+      }
+    }
+  }
+};
 
 Audio::Audio(fs::path where, bool speakers, const fs::path &record)
     : assets(std::move(where)) {
@@ -43,6 +120,8 @@ Audio::Audio(fs::path where, bool speakers, const fs::path &record)
   if (!mixer)
     mixer = MIX_CreateMixer(&spec);
   check(mixer, SDL_GetError());
+  master = std::make_unique<Master>();
+  MIX_SetPostMixCallback(mixer, Master::mix, master.get());
   for (int n = 0; n < trackCount; ++n)
     tracks.push_back(MIX_CreateTrack(mixer));
   if (!record.empty()) {
@@ -150,18 +229,46 @@ void Audio::play(const J &sound) {
       MIX_StopAllTracks(mixer, fade);
     return;
   }
-  const float volume = float(number(sound, "volume", 1, 0, 1)),
+  const double vary = number(sound, "vary", 0, 0, 1);
+  const float volume = float(number(sound, "volume", 1, 0, 1) * (1 - vary / 2 * (1 + roll()) / 2)),
               pan = float(number(sound, "pan", 0, -1, 1)),
-              pitch = float(number(sound, "pitch", 1, .1, 10));
-  if (!sound.contains("key") && !sound.contains("wave")) {
-    check(sound.contains("gain"), "som: informe key, wave, gain ou stop");
-    gains[group] = float(number(sound, "gain", 1, 0, 1));
-    MIX_SetTagGain(mixer, group.c_str(), gains[group]);
+              pitch = float(number(sound, "pitch", 1, .1, 10) * std::exp2(vary * roll()));
+  if (sound.contains("duck")) {
+    auto &b = bus(group);
+    b.recover = float(number(sound, "hold", .5, .01, 10));
+    b.duck = float(number(sound, "duck", 1, 0, 1));
     return;
   }
-  auto *audio = sound.contains("key") ? clip(word(sound, "key", "")) : tone(sound);
+  check(sound.contains("key") || sound.contains("wave"), "som: informe key, wave, duck ou stop");
+  // Uma lista de sons sorteia um, sem repetir o anterior.
+  auto name = sound.contains("key") ? sound["key"] : J();
+  if (name.is_array()) {
+    check(!name.empty(), "som: a lista de sons está vazia");
+    for (const auto &each : name)
+      clip(word({{"key", each}}, "key", ""));
+    const auto list = dump(name);
+    size_t pick = size_t((roll() + 1) / 2 * double(name.size())) % name.size();
+    if (const auto before = last.find(list); before != last.end() && before->second == pick)
+      pick = (pick + 1) % name.size();
+    last[list] = pick;
+    name = J(name[pick]);
+  }
+  auto *audio = name.is_null() ? tone(sound) : clip(word({{"key", name}}, "key", ""));
+  const auto limit = size_t(number(sound, "max", 6, 1, trackCount));
   if (!device && !wav.is_open())
     return; // ninguém ouve; o pedido já foi conferido
+  // O mesmo som duas vezes no mesmo passo só ficaria mais alto; muitos de uma vez, também.
+  const auto id = name.is_null() ? word(sound, "wave", "") + dump(sound.value("frequency", J(440)))
+                                 : name.get<std::string>();
+  if (std::find(started.begin(), started.end(), id) != started.end())
+    return;
+  started.push_back(id);
+  auto &same = voices[id];
+  std::erase_if(same, [](const auto &v) { return !MIX_TrackPlaying(v.first); });
+  if (same.size() >= limit) {
+    MIX_StopTrack(same.front().first, rate / 100); // cala o mais antigo sem estalo
+    same.erase(same.begin());
+  }
   const auto free = std::find_if(tracks.begin(), tracks.end(), [](MIX_Track *t) {
     return !MIX_TrackPlaying(t) && !MIX_TrackPaused(t);
   });
@@ -171,9 +278,10 @@ void Audio::play(const J &sound) {
   MIX_UntagTrack(track, nullptr);
   MIX_TagTrack(track, group.c_str());
   MIX_SetTrackAudio(track, audio);
-  const auto gain = gains.find(group);
-  MIX_SetTrackGain(track, gain == gains.end() ? 1 : gain->second);
-  // O volume da voz vai no balanço; o ganho da trilha fica para o grupo.
+  MIX_SetTrackGroup(track, bus(group).group);
+  for (auto &[_, list] : voices) // a trilha pode ter sido de outro som
+    std::erase_if(list, [&](const auto &v) { return v.first == track; });
+  voices[id].emplace_back(track, steps);
   const MIX_StereoGains sides{volume * std::min(1.f, 1 - pan),
                               volume * std::min(1.f, 1 + pan)};
   MIX_SetTrackStereo(track, &sides);
@@ -185,7 +293,133 @@ void Audio::play(const J &sound) {
   SDL_DestroyProperties(options);
   check(ok, SDL_GetError());
 }
+Bus &Audio::bus(const std::string &group) {
+  auto &b = buses[group];
+  if (!b) {
+    check(buses.size() <= 32, "som: mais de 32 grupos");
+    b = std::make_unique<Bus>(*master, mixer);
+  }
+  return *b;
+}
+double Audio::roll() {
+  dice = dice * 1664525u + 1013904223u;
+  return double(dice >> 8) / double(1 << 23) - 1;
+}
+// s.loops = {id = {key= ou layers={nome=volume}, volume, pitch, pan, group, fade, from}} e
+// s.mix = {grupo = {gain, muffle, echo}}: o som segue o estado, inclusive depois de um load.
+void Audio::follow(const J &state) {
+  if (const auto mix = state.find("mix"); mix != state.end() && mix->is_object())
+    for (const auto &[group, wanted] : mix->items()) {
+      if (!wanted.is_object())
+        continue; // o jogo pode usar o nome para outra coisa
+      auto &b = bus(group);
+      b.gain = float(number(wanted, "gain", 1, 0, 1));
+      b.muffle = float(number(wanted, "muffle", 0, 0, 1));
+      b.echo = float(number(wanted, "echo", 0, 0, 1));
+    }
+  const bool heard = device || wav.is_open();
+  for (auto &[_, loop] : loops)
+    loop.gone = true;
+  const auto all = state.find("loops");
+  if (all != state.end() && all->is_object())
+    for (const auto &[id, wanted] : all->items()) {
+      check(wanted.is_object(), "som: s.loops." + id + " precisa ser {key=...} ou {layers=...}");
+      J layers = wanted.value("layers", J::object());
+      if (layers.empty())
+        layers = J{{word(wanted, "key", ""), 1}};
+      check(layers.is_object(), "som: layers é {nome=volume}");
+      const float volume = float(number(wanted, "volume", 1, 0, 1)),
+                  pan = float(number(wanted, "pan", 0, -1, 1)),
+                  pitch = float(number(wanted, "pitch", 1, .1, 10)),
+                  fade = float(number(wanted, "fade", .5, 0, 60));
+      const double from = number(wanted, "from", 0, 0, 3600);
+      const auto group = word(wanted, "group", "music");
+      for (const auto &[key, _] : layers.items())
+        clip(key), number(layers, key.c_str(), 1, 0, 1);
+      if (!heard)
+        continue;
+      auto &loop = loops[id];
+      // Outra música com o mesmo nome: a antiga some aos poucos com nome próprio.
+      if (!loop.layers.empty() && std::none_of(loop.layers.begin(), loop.layers.end(), [&](const auto &l) {
+            return layers.contains(l.first);
+          })) {
+        auto old = std::move(loop);
+        old.gone = true;
+        loops[id + "\x1f" + std::to_string(steps)] = std::move(old);
+        loop = {};
+      }
+      loop.gone = false, loop.fade = fade, loop.group = group;
+      auto &b = bus(group);
+      MIX_LockMixer(mixer); // as camadas entram no mesmo instante
+      Sint64 position = 0;
+      for (const auto &[_, layer] : loop.layers)
+        if (layer.track)
+          position = std::max(position, MIX_GetTrackPlaybackPosition(layer.track));
+      const bool fresh = loop.layers.empty();
+      std::string trouble;
+      for (const auto &[key, _] : layers.items()) {
+        auto &layer = loop.layers[key];
+        if (layer.track)
+          continue;
+        if (idle.empty())
+          idle.push_back(MIX_CreateTrack(mixer));
+        layer.track = idle.back();
+        idle.pop_back();
+        auto *audio = clip(key);
+        SDL_AudioSpec spec{SDL_AUDIO_F32, 2, rate};
+        MIX_GetAudioFormat(audio, &spec);
+        MIX_SetTrackAudio(layer.track, audio);
+        MIX_SetTrackGroup(layer.track, b.group);
+        MIX_UntagTrack(layer.track, nullptr);
+        const MIX_StereoGains quiet{0, 0};
+        MIX_SetTrackStereo(layer.track, &quiet);
+        const auto options = SDL_CreateProperties();
+        SDL_SetNumberProperty(options, MIX_PROP_PLAY_LOOPS_NUMBER, -1);
+        SDL_SetNumberProperty(options, MIX_PROP_PLAY_START_FRAME_NUMBER, fresh ? 0 : position);
+        SDL_SetNumberProperty(options, MIX_PROP_PLAY_LOOP_START_FRAME_NUMBER, Sint64(from * spec.freq));
+        if (!MIX_PlayTrack(layer.track, options))
+          trouble = SDL_GetError();
+        SDL_DestroyProperties(options);
+        layer.now = fresh && fade == 0 ? 1 : 0;
+      }
+      for (auto &[key, layer] : loop.layers) {
+        const float to = layers.contains(key) ? float(number(layers, key.c_str(), 1, 0, 1)) * volume : 0;
+        const float by = fade > 0 ? 1 / (fade * 60) : 1;
+        layer.now += std::clamp(to - layer.now, -by, by);
+        layer.pan = pan;
+        const MIX_StereoGains sides{layer.now * std::min(1.f, 1 - pan), layer.now * std::min(1.f, 1 + pan)};
+        MIX_SetTrackStereo(layer.track, &sides);
+        MIX_SetTrackFrequencyRatio(layer.track, pitch);
+      }
+      MIX_UnlockMixer(mixer);
+      check(trouble.empty(), "som: " + trouble);
+    }
+  for (auto it = loops.begin(); it != loops.end();) {
+    auto &loop = it->second;
+    bool quiet = loop.gone;
+    if (loop.gone)
+      for (auto &[_, layer] : loop.layers) {
+        layer.now = std::max(0.f, layer.now - (loop.fade > 0 ? 1 / (loop.fade * 60) : 1));
+        quiet = quiet && layer.now == 0;
+        const MIX_StereoGains sides{layer.now * std::min(1.f, 1 - layer.pan),
+                                    layer.now * std::min(1.f, 1 + layer.pan)};
+        MIX_SetTrackStereo(layer.track, &sides);
+      }
+    if (!quiet) {
+      ++it;
+      continue;
+    }
+    for (auto &[_, layer] : loop.layers) {
+      MIX_StopTrack(layer.track, 0);
+      idle.push_back(layer.track);
+    }
+    it = loops.erase(it);
+  }
+}
 void Audio::step(const J &state) {
+  ++steps;
+  started.clear();
+  follow(state);
   if (const auto sounds = state.find("sounds"); sounds != state.end())
     for (const auto &sound : *sounds)
       play(sound);
@@ -200,5 +434,12 @@ void Audio::step(const J &state) {
   }
   recorded += framesPerStep;
 }
-void Audio::silence() { MIX_StopAllTracks(mixer, 0); }
+void Audio::silence() {
+  MIX_StopAllTracks(mixer, 0);
+  for (auto &[_, loop] : loops)
+    for (auto &[key, layer] : loop.layers)
+      if (layer.track)
+        idle.push_back(layer.track);
+  loops.clear(); // o próximo passo recomeça o que o estado pedir
+}
 } // namespace adam
