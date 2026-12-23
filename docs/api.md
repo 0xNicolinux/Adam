@@ -75,6 +75,7 @@ Chaves ausentes são falsas. Ficam verdadeiras enquanto a tecla está apertada; 
 | prev next · zl zr | | botões de ombro · gatilhos (`triggerL` e `triggerR` dão de 0 a 1) |
 | stickL stickR | | apertar os analógicos |
 | device | ausente | xbox, playstation, switch ou deck: o que foi usado por último |
+| away | a janela perdeu o foco; use para pausar | o controle foi desligado: vale um quadro |
 | pressed | nome da tecla | `pad:a`, `pad:leftshoulder`…; só no quadro em que foi apertado |
 
 Para dois jogadores, use `p1` e `p2` antes do nome (`p2action`); sem prefixo vale qualquer controle. No teclado, P1 usa WASD com F, G, V e B; P2 usa setas com J, K, N e M.

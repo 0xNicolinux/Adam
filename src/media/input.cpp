@@ -156,6 +156,12 @@ void Input::event(const SDL_Event &e) {
   case SDL_EVENT_MOUSE_WHEEL:
     wheel += e.wheel.y;
     break;
+  case SDL_EVENT_WINDOW_FOCUS_LOST:
+    away = true;
+    break;
+  case SDL_EVENT_WINDOW_FOCUS_GAINED:
+    away = false;
+    break;
   case SDL_EVENT_GAMEPAD_ADDED:
     for (auto *pad : pads)
       if (pad && SDL_GetGamepadID(pad) == e.gdevice.which)
@@ -171,6 +177,7 @@ void Input::event(const SDL_Event &e) {
       if (pad && SDL_GetGamepadID(pad) == e.gdevice.which) {
         SDL_CloseGamepad(pad);
         pad = nullptr;
+        latched.insert("away"); // ficou sem pilha no meio do jogo
       }
     break;
   case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
@@ -205,6 +212,8 @@ J Input::take(SDL_FPoint pointer) {
     out["rightClick"] = true;
   out["pointerX"] = pointer.x;
   out["pointerY"] = pointer.y;
+  if (away)
+    out["away"] = true;
   if (wheel != 0)
     out["wheel"] = wheel;
   for (size_t n = 0; n < pads.size(); ++n) {

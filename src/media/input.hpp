@@ -16,6 +16,7 @@ class Input {
   std::string pressed, device; // última tecla ou botão · controle em uso, vazio no teclado
   std::array<SDL_Gamepad *, 2> pads{};
   float wheel = 0;
+  bool away = false; // a janela está sem foco
   size_t lastPad = 0;
 
 public:

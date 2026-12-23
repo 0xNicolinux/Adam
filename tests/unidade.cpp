@@ -132,6 +132,13 @@ int main() {
   e.key.scancode = SDL_SCANCODE_K;
   input.event(e);
   expect(input.take({}).contains("action"), "K passou a agir");
+  e = {};
+  e.type = SDL_EVENT_WINDOW_FOCUS_LOST;
+  input.event(e);
+  const bool gone = input.take({}).contains("away") && input.take({}).contains("away");
+  e.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
+  input.event(e);
+  expect(gone && !input.take({}).contains("away"), "away vale enquanto a janela está sem foco");
 
   // Controle virtual da SDL: botões trocados, gatilho, segundo analógico e tipo.
   SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
