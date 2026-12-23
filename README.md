@@ -4,7 +4,7 @@
 
 Engine de jogos 2D feita para agentes. Um agente cria o jogo, joga sem abrir janela, confere o resultado e entrega capturas para uma pessoa avaliar.
 
-[Jogar a demo](#jogue-a-demo) · [Criar um jogo](docs/agentes.md) · [API Lua](docs/api.md) · [Arquitetura](docs/arquitetura.md) · [Escolhas técnicas](docs/stack.md) · [Vir da 0.6](docs/api.md#vir-da-06)
+[Jogar a demo](#jogue-a-demo) · [Criar um jogo](docs/agentes.md) · [API Lua](docs/api.md) · [Arquitetura](docs/arquitetura.md) · [Escolhas técnicas](docs/stack.md) · [Plano da 2.0](docs/plano.md) · [Vir da 0.6](docs/api.md#vir-da-06)
 
 ## Jogue a demo
 
