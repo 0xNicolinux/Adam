@@ -143,11 +143,15 @@ def briefing_status(folder):
 
 def play(exe, folder, *options):
     """Roda uma partida sem janela e devolve o estado final; a falha traz o erro com arquivo e linha."""
+    limit = 60
+    if "--replay" in options:  # fita longa ganha mais tempo: ao menos 500 passos por segundo
+        with open(options[options.index("--replay") + 1], encoding="utf8") as tape:
+            limit = max(limit, sum(json.loads(line).get("steps", 1) for line in tape if line.strip()) // 500)
     try:
         done = subprocess.run([str(exe), str(folder), "--headless", *map(str, options)],
-                              capture_output=True, encoding="utf8", errors="replace", timeout=60)
+                              capture_output=True, encoding="utf8", errors="replace", timeout=limit)
     except subprocess.TimeoutExpired:
-        raise ValueError("a partida não terminou em 60 s: passo ou desenho pesado demais") from None
+        raise ValueError(f"a partida não terminou em {limit} s: passo ou desenho pesado demais") from None
     if done.returncode:
         raise ValueError(done.stderr.strip()[-1500:] or f"o executável saiu com {done.returncode}")
     return json.loads(done.stdout)
