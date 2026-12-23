@@ -4,7 +4,7 @@
 
 Engine de jogos 2D feita para agentes. Um agente cria o jogo, joga sem abrir janela, confere o resultado e entrega capturas para uma pessoa avaliar.
 
-[Jogar](#feito-na-adam-beyond-the-horizon) · [Criar um jogo](docs/agentes.md) · [API Lua](docs/api.md) · [Arquitetura](docs/arquitetura.md) · [Escolhas técnicas](docs/stack.md) · [Plano da 2.0](docs/plano.md) · [Vir da 1.0](docs/api.md#vir-da-10)
+[O que dá para fazer](#feito-na-adam-beyond-the-horizon) · [Criar um jogo](docs/agentes.md) · [API Lua](docs/api.md) · [Arquitetura](docs/arquitetura.md) · [Escolhas técnicas](docs/stack.md) · [Plano da 2.0](docs/plano.md) · [Vir da 1.0](docs/api.md#vir-da-10)
 
 ## Feito na Adam: Beyond the Horizon
 
@@ -16,24 +16,9 @@ O avô era piloto e amava voar. Você reforma o avião dele e tenta ir mais long
 | ![Voo noturno sobre o oceano, com o luar na água](docs/media/beyond-oceano.jpg) | ![Voo sobre o Mar de Nuvens ao pôr do sol, com pássaros](docs/media/beyond-nuvens.jpg) |
 | ![Oficina, com as peças do avião numa prateleira](docs/media/beyond-oficina.jpg) | ![Caderno aberto com a foto do hangar e versos ao lado](docs/media/beyond-historia.jpg) |
 
-Os jogos prontos ficam em [Releases](https://github.com/0xNicolinux/Adam/releases); este repositório tem só a engine.
+*Capturas do jogo rodando na Adam 2.0. A luz, as sombras, a água, as nuvens e a névoa são calculadas na hora pelo [palco](docs/api.md), a cena iluminada da engine.*
 
-### Windows 10 e 11
-
-1. Baixe [Beyond-the-Horizon-Windows.zip](https://github.com/0xNicolinux/Adam/releases/latest/download/Beyond-the-Horizon-Windows.zip) (uns 740 MB).
-2. Clique nele com o botão direito e escolha **Extrair Tudo**. Abrir de dentro do .zip não funciona.
-3. Na pasta extraída, dê dois cliques em **Beyond the Horizon**.
-
-Se aparecer "O Windows protegeu o computador", clique em **Mais informações** e em **Executar assim mesmo**: o aviso surge porque o programa não tem assinatura digital paga.
-
-### Linux
-
-1. Baixe [Beyond-the-Horizon-Linux.zip](https://github.com/0xNicolinux/Adam/releases/latest/download/Beyond-the-Horizon-Linux.zip) e extraia. Serve para Ubuntu 24.04 e sistemas mais novos.
-2. Abra **Beyond the Horizon** na pasta extraída. Se não abrir, dê permissão a ele antes: `chmod +x "Beyond the Horizon"`.
-
-O jogo precisa de uma placa de vídeo com Vulkan. Ele começa na qualidade Alta e baixa sozinho se o computador não acompanhar; em **Ajustes › Som, tela e botões › Tela e desempenho** dá para mudar a predefinição, cada ajuste gráfico, a sincronia vertical e o limite de quadros.
-
-Em Releases também está o **Quinta Marcha**, uma corrida no estilo dos jogos de 16 bits, que roda até sem placa de vídeo.
+O jogo é um projeto à parte e não está neste repositório. Ele e as imagens acima têm todos os direitos reservados ao autor; a licença MIT vale para a engine.
 
 ## Os modelos
 
@@ -106,7 +91,7 @@ Ele usa o executável do sistema em que você está; `--exe` aponta para outro. 
 
 ## Licença e créditos
 
-Código próprio sob [MIT](LICENSE). As bibliotecas estão em [escolhas técnicas](docs/stack.md#o-que-usamos), com versão e licença.
+Código próprio sob [MIT](LICENSE). A exceção são as capturas do Beyond the Horizon, `docs/media/beyond-*.jpg`: © 2026 0xNicolinux, todos os direitos reservados. As bibliotecas estão em [escolhas técnicas](docs/stack.md#o-que-usamos), com versão e licença.
 
 - [Awesome GameDev Agent Skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills), de **Abhishek Barali e colaboradores**, sob [Apache 2.0](.agents/LICENSE) ([aviso](.agents/NOTICE)).
 - [OpenGame Game UI Database](https://opengame.io/gui), da equipe **OpenGame**, como referência visual de interfaces, pelo catálogo público, com `tools/telas.py` ([termos](https://github.com/opengamehq/game-ui-database/blob/main/LICENSE.md)). As imagens da coleção não fazem parte da Adam.

@@ -141,7 +141,7 @@ Jogo de lançar um avião com catapulta, feito em 3D para navegador, recriado em
 - [x] Predefinições gráficas, da Mínima à Ultra, e uma automática. Cada ajuste também muda sozinho.
 - [x] Sincronia vertical, limite de quadros e taxa na tela.
 - [x] Pacotes de Windows e Linux que abrem com dois cliques, com aviso na tela quando algo falta.
-- [x] Jogos fora do repositório, publicados em Releases.
+- [x] Jogos fora do repositório; o README só mostra capturas.
 
 **Feito, falta a prova em outros computadores.** O pacote do Windows abriu no Wine com clique duplo; ainda não foi aberto num Windows de verdade, nem em placas NVIDIA e Intel.
 
