@@ -4,13 +4,13 @@ layout(set = 2, binding = 0) uniform sampler2D nowMap;
 layout(set = 2, binding = 1) uniform sampler2D oldMap;
 layout(set = 2, binding = 2) uniform sampler2D motionMap;
 layout(set = 2, binding = 3) uniform sampler2D depthMap;
-layout(std140, set = 3, binding = 1) uniform Pass { vec4 p; } P; // peso do quadro novo (1 = sem história), 1 = só acumula
+layout(std140, set = 3, binding = 1) uniform Pass { vec4 p; } P; // peso do quadro novo (1 = sem história), 1 = só acumula, 1 = a cor já vem apertada
 layout(location = 0) in vec2 uv;
 layout(location = 0) out vec4 color;
 vec3 ycc(vec3 c) { return vec3(dot(c, vec3(0.25, 0.5, 0.25)), dot(c, vec3(0.5, 0, -0.5)), dot(c, vec3(-0.25, 0.5, -0.25))); }
 vec3 rgb(vec3 c) { float t = c.x - c.z; return vec3(t + c.y, c.x + c.z, t - c.y); }
 vec3 squash(vec3 c) { return c / (1.0 + max(c.r, max(c.g, c.b))); }
-vec3 unsquash(vec3 c) { return c / max(1.0 - max(c.r, max(c.g, c.b)), 1e-3); }
+vec3 now(ivec2 q) { vec3 c = texelFetch(nowMap, q, 0).rgb; return P.p.z > 0.5 ? c : squash(c); }
 vec3 history(vec2 q) { // Catmull-Rom em 5 leituras: não borra ao reprojetar
   vec2 s = q * F.size.xy, c = floor(s - 0.5) + 0.5, f = s - c;
   vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
@@ -24,7 +24,7 @@ vec3 history(vec2 q) { // Catmull-Rom em 5 leituras: não borra ao reprojetar
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy), top = ivec2(F.size.xy) - 1;
   if (P.p.y > 0.5) {
-    color = vec4(mix(texture(oldMap, uv).rgb, squash(texelFetch(nowMap, p, 0).rgb), P.p.x), 1);
+    color = vec4(mix(texture(oldMap, uv).rgb, now(p), P.p.x), 1);
     return;
   }
   vec3 m1 = vec3(0), m2 = vec3(0), here = vec3(0);
@@ -32,7 +32,7 @@ void main() {
   ivec2 best = p;
   for (int y = -1; y <= 1; ++y) for (int x = -1; x <= 1; ++x) {
     ivec2 q = clamp(p + ivec2(x, y), ivec2(0), top);
-    vec3 c = ycc(squash(texelFetch(nowMap, q, 0).rgb));
+    vec3 c = ycc(now(q));
     m1 += c; m2 += c * c;
     if (x == 0 && y == 0) here = c;
     float d = texelFetch(depthMap, q, 0).r;

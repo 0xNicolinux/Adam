@@ -25,7 +25,7 @@ def main() -> int:
         source, name, flags = job
         with tempfile.TemporaryDirectory() as folder:
             out = pathlib.Path(folder) / "o.spv"
-            r = subprocess.run(["glslc", "-O", "-I", str(HERE), *flags, str(HERE / source), "-o", str(out)],
+            r = subprocess.run(["glslc", "-O", "-I", str(HERE), "-I", str(HERE.parent.parent / "third_party/smaa"), *flags, str(HERE / source), "-o", str(out)],
                                capture_output=True, text=True)
             if r.returncode:
                 return name, r.stderr

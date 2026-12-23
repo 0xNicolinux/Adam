@@ -266,7 +266,7 @@ if escolhido == "opcoes" then s.options = {} end                -- abre
 | save(s, vaga, info) · load(s, vaga) | guarda · devolve o estado inteiro. `s.persist.slots[vaga]` tem a `info`, para listar; load devolve false se a vaga não existe |
 | rumble(s, grave, agudo, segundos) | vibra o controle |
 
-Com o palco, o menu ganha a **predefinição gráfica**: `s.persist.settings.video = {preset="media"}`. Os nomes são `minima`, `baixa`, `media`, `alta`, `ultra` e `auto`, o padrão. `auto` começa em Alta e desce um nível quando a janela não chega a 50 quadros por segundo; o nível fica guardado ao lado do progresso. Qualquer campo ao lado de `preset` vale mais que ela: `scale` (0.3 a 2, resolução interna), `shadows` (0 a 3), `clouds` (1 a 4), `water` (0 a 2), `foliage` (0 a 2), `textures` (0 a 2, só para folhas `.bc7`) e `ao`, `aa`, `blur`, `bloom`, `rays` e `grain` (true ou false). Sem escolha, a captura usa Alta.
+Com o palco, o menu ganha a **predefinição gráfica**: `s.persist.settings.video = {preset="media"}`. Os nomes são `minima`, `baixa`, `media`, `alta`, `ultra` e `auto`, o padrão. `auto` começa em Alta e desce um nível quando a janela não chega a 50 quadros por segundo; o nível fica guardado ao lado do progresso. Qualquer campo ao lado de `preset` vale mais que ela: `scale` (0.3 a 2, resolução interna), `shadows` (0 a 3), `clouds` (1 a 4), `water` (0 a 2), `foliage` (0 a 2), `textures` (0 a 2, só para folhas `.bc7`) `aa` (antisserrilhado: 0 desligado, 1 rápido, 2 SMAA, 3 temporal, 4 temporal + SMAA), `sharp` (nitidez, 0 a 2) e `ao`, `blur`, `bloom`, `rays` e `grain` (true ou false). `aa` guardado como true ou false em saves antigos vale 3 ou 0. Sem escolha, a captura usa Alta.
 
 O progresso e cada vaga mantêm a versão anterior em `.bak`, usada se o arquivo estragar. Para o Steam Cloud, aponte `%APPDATA%/adam/saves` e `~/.local/share/adam/saves`. No Steam Deck, o texto precisa ficar com pelo menos 9 pixels em 1280 × 800: na tela de 960 × 540, use 12 ou mais.
 
@@ -362,12 +362,13 @@ Cena de 2D com profundidade, iluminada na placa de vídeo: figuras viradas para 
 | sky | a, b (panoramas .hdr de assets/), mix, power, yaw_a, yaw_b, bounce |
 | fog · wind | density, drop, start, max, tint · x, z, power |
 | water | level, waves, foam, rough, color, absorb |
+| far | at, patch, land, land2, ridge, height, snow, water: chão e serras além do relevo, com paralaxe de verdade, para quem voa alto; é pintado junto do céu, então pede `sky`. `at` é a distância em que começam (o relevo próprio precisa chegar até lá), `patch` o tamanho das manchas de `land` e `land2`, `ridge` a cor das serras de `height` metros, `snow` a altura da neve e `water` a parte coberta por lagos |
 | clouds | base, top, cover, density, size, tint |
 | look | exposure, bloom, rays, grain, vignette, saturation, contrast, sharpen, shadows, lights, wet, quality (0.4 a 1: fração da resolução) |
 
 | Dentro de `fn` | Desenha |
 |---|---|
-| card(mapa, id, x,y,z [,opções]) | figura de `mapa_mapa.json`: `scale`, `angle`, `flip`, `tint`, `alpha`, `vx vy vz spin` (borrão de movimento), `wind`, `glow`, `base` e `stripe` (cores de pintura), `through` (luz que atravessa folhas), `shadow=false`, `light=k` (imagem que já vem iluminada) e `soft` (borda que se desfaz) |
+| card(mapa, id, x,y,z [,opções]) | figura de `mapa_mapa.json`: `scale`, `angle`, `flip`, `tint`, `alpha`, `vx vy vz spin` (borrão de movimento), `wind`, `glow`, `base` e `stripe` (cores de pintura), `coat={finish=, design=, roll=}` (junto de `base`: acabamento `satin`, `matte`, `gloss`, `metal`, `chrome`, `rust` ou `pearl`; desenho `plain`, `camo`, `check`, `flame`, `stars`, `stripes` ou `fade`; `roll` é a rolagem do objeto, para o desenho girar com ele), `through` (luz que atravessa folhas), `shadow=false`, `light=k` (imagem que já vem iluminada) e `soft` (borda que se desfaz) |
 | puff(x,y,z,raio,cor [,alfa [,brilho [,raio vertical [,semente [,vx,vy]]]]]) | fumaça iluminada ou, com brilho, luz |
 | streak(x1,y1,z1,x2,y2,z2,largura,cor [,alfa [,brilho [,largura no fim [,vx,vy]]]]) | risco: cabo, rastro, faísca, raio. `vx` e `vy` valem para o que viaja junto com uma figura, como a chama de um motor: sem eles o efeito conta como parado no mundo e o borrão o arrasta |
 | static(chave, fn) | figuras que não mudam, montadas uma vez |

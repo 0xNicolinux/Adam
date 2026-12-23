@@ -13,11 +13,11 @@ end
 
 -- Predefinições do palco, da mais leve para a mais pesada. Alta é a imagem de referência, a das capturas.
 local levels = {
-  {"minima", "Mínima", {scale=0.5, shadows=0, clouds=1, water=0, foliage=0, textures=0, ao=false, aa=true, blur=false, bloom=false, rays=false, grain=false}},
-  {"baixa", "Baixa", {scale=0.67, shadows=1, clouds=1, water=0, foliage=0, textures=1, ao=false, aa=true, blur=false, bloom=true, rays=false, grain=false}},
-  {"media", "Média", {scale=0.83, shadows=1, clouds=2, water=1, foliage=1, textures=2, ao=true, aa=true, blur=true, bloom=true, rays=true, grain=true}},
-  {"alta", "Alta", {scale=1, shadows=2, clouds=3, water=2, foliage=2, textures=2, ao=true, aa=true, blur=true, bloom=true, rays=true, grain=true}},
-  {"ultra", "Ultra", {scale=1, shadows=3, clouds=4, water=2, foliage=2, textures=2, ao=true, aa=true, blur=true, bloom=true, rays=true, grain=true}},
+  {"minima", "Mínima", {scale=0.5, shadows=0, clouds=1, water=0, foliage=0, textures=0, ao=false, aa=3, sharp=1, blur=false, bloom=false, rays=false, grain=false}},
+  {"baixa", "Baixa", {scale=0.67, shadows=1, clouds=1, water=0, foliage=0, textures=1, ao=false, aa=3, sharp=1, blur=false, bloom=true, rays=false, grain=false}},
+  {"media", "Média", {scale=0.83, shadows=1, clouds=2, water=1, foliage=1, textures=2, ao=true, aa=3, sharp=1, blur=true, bloom=true, rays=true, grain=true}},
+  {"alta", "Alta", {scale=1, shadows=2, clouds=3, water=2, foliage=2, textures=2, ao=true, aa=3, sharp=1, blur=true, bloom=true, rays=true, grain=true}},
+  {"ultra", "Ultra", {scale=1, shadows=3, clouds=4, water=2, foliage=2, textures=2, ao=true, aa=4, sharp=1, blur=true, bloom=true, rays=true, grain=true}},
 }
 -- v é s.persist.settings.video: {preset="auto" ou um dos nomes acima, e o que o jogador mudou à mão}.
 -- Devolve todos os valores. auto é o nível a que a engine chegou neste computador (4 = Alta).
@@ -29,6 +29,7 @@ function adam.video(v, auto)
   for k, normal in pairs(base[3]) do
     if type(v[k]) == type(normal) then out[k] = v[k] else out[k] = normal end
   end
+  if type(v.aa) == "boolean" then out.aa = v.aa and 3 or 0 end -- saves de quando só havia ligado e desligado
   return out
 end
 
@@ -134,7 +135,9 @@ local details = {
   {"foliage", "Vegetação", {{0, "Pouca"}, {1, "Média"}, {2, "Densa"}}, "Quantidade de capim e plantas pequenas. As árvores ficam."},
   {"textures", "Texturas", {{0, "Baixas"}, {1, "Médias"}, {2, "Altas"}}, "Baixas ocupam bem menos memória de vídeo. Não mudam a velocidade se ela já for suficiente."},
   {"ao", "Sombra de contato", nil, "Escurece os cantos e o encontro das coisas com o chão."},
-  {"aa", "Bordas suaves", nil, "Junta os quadros vizinhos para tirar o serrilhado e o chiado das sombras."},
+  {"aa", "Antisserrilhado", {{0, "Desligado"}, {1, "Rápido"}, {2, "SMAA"}, {3, "Temporal"}, {4, "Temporal + SMAA"}},
+    "Rápido e SMAA limpam a borda de cada quadro, sem rastro. Temporal junta os quadros vizinhos e tira também o chiado. Com SMAA, limpa ainda o que acaba de aparecer."},
+  {"sharp", "Nitidez", {{0, "Suave"}, {1, "Normal"}, {2, "Forte"}}, "Realça o contorno depois de suavizar. Forte ajuda se a imagem parecer embaçada."},
   {"blur", "Desfoque de movimento", nil, "Borra o que passa depressa, como numa câmera."},
   {"bloom", "Brilho", nil, "Um halo em volta das luzes fortes."},
   {"rays", "Raios de sol", nil, "Feixes de luz quando o sol aparece."},

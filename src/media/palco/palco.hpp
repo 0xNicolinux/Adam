@@ -33,6 +33,10 @@ public:
     float fog = 0, fogDrop = .01f, fogStart = 0, fogMax = 1, halo = 1;
     Vec3 fogTint{1, 1, 1};
     Vec3 wind{1, 0, 0}; // x, z, força
+    // Além da cena: chão até o horizonte e serras. farAt é a distância da primeira (0 = nada).
+    float farAt = 0, farPatch = 1500, farHeight = 600, farSnow = 0, farWater = 0;
+    bool farRidges = true;
+    Vec3 farA, farB, farRidge;
     bool water = false;
     float level = 0, waves = .3f, foam = 1, ripple = .06f;
     Vec3 deep{.02f, .08f, .1f}, clear{.35f, .12f, .09f};
@@ -51,7 +55,9 @@ public:
   struct Detail {
     float scale = 1; // resolução interna: fração da tela, até 2
     int shadows = 2, clouds = 3, water = 2, foliage = 2, textures = 2;
-    bool ao = true, aa = true, blur = true, bloom = true, rays = true, grain = true;
+    int aa = 3;    // 0 nada, 1 rápida, 2 SMAA, 3 temporal, 4 temporal com SMAA
+    int sharp = 1; // 0 sem nitidez, 1 a que o jogo pede, 2 mais
+    bool ao = true, blur = true, bloom = true, rays = true, grain = true;
   };
   struct Card { // igual ao de cartao.vert
     Vec4 at, rect, uv, tint, vel, kind, base, stripe;

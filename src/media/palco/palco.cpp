@@ -299,7 +299,7 @@ struct Stage::Impl {
   std::map<std::string, SDL_GPUShader *> shaders;
   std::map<std::string, SDL_GPUGraphicsPipeline *> pipes;
   SDL_GPUSampler *wrap = nullptr, *edge = nullptr, *point = nullptr, *compare = nullptr, *around = nullptr;
-  SDL_GPUTexture *flatNormal = nullptr, *flatMat = nullptr, *black = nullptr, *noise = nullptr, *shape = nullptr;
+  SDL_GPUTexture *flatNormal = nullptr, *flatMat = nullptr, *black = nullptr, *noise = nullptr, *shape = nullptr, *areaMap = nullptr, *searchMap = nullptr;
   SDL_GPUTexture *groundColor = nullptr, *groundRelief = nullptr, *sunMap = nullptr;
   bool groundPacked = false;
   // Refeito a cada quadro: as figuras avulsas e a lista de quais desenhar, em ordem.
@@ -312,7 +312,8 @@ struct Stage::Impl {
   // Alvos do tamanho da tela
   int w = 0, h = 0, outW = 0, outH = 0;
   SDL_GPUTexture *depth = nullptr, *linear = nullptr, *ao = nullptr, *aoSoft = nullptr, *mirror = nullptr, *mirrorDepth = nullptr,
-                 *color = nullptr, *motion = nullptr, *clouds = nullptr, *history[2]{}, *tiles = nullptr, *sharp = nullptr;
+                 *color = nullptr, *motion = nullptr, *clouds = nullptr, *history[2]{}, *tiles = nullptr, *sharp = nullptr,
+                 *flat = nullptr, *smooth = nullptr, *edges = nullptr, *weights = nullptr; // só quando a suavização escolhida usa
   std::vector<SDL_GPUTexture *> bloom;
   SDL_Texture *out = nullptr;
   int turn = 0;
@@ -340,7 +341,7 @@ struct Stage::Impl {
       SDL_ReleaseGPUTexture(gpu, s.map), SDL_ReleaseGPUTexture(gpu, s.photo);
     for (auto &[_, l] : lands)
       SDL_ReleaseGPUBuffer(gpu, l.vertices), SDL_ReleaseGPUBuffer(gpu, l.indices);
-    for (auto *t : {flatNormal, flatMat, black, noise, shape, groundColor, groundRelief, sunMap})
+    for (auto *t : {flatNormal, flatMat, black, noise, shape, areaMap, searchMap, groundColor, groundRelief, sunMap})
       SDL_ReleaseGPUTexture(gpu, t);
     for (auto *s : {wrap, edge, point, compare, around})
       SDL_ReleaseGPUSampler(gpu, s);
@@ -362,7 +363,7 @@ struct Stage::Impl {
     sunMap = texture(depthFormat, side * 2, side, SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET);
   }
   void choose(const Detail &d) {
-    const bool sheets_ = d.textures != much.textures, sizes = d.clouds != much.clouds || d.water != much.water;
+    const bool sheets_ = d.textures != much.textures, sizes = d.clouds != much.clouds || d.water != much.water || d.aa != much.aa;
     much = d;
     shadowSize();
     if (sheets_)
@@ -508,6 +509,10 @@ struct Stage::Impl {
     });
     shape = texture(SDL_GPU_TEXTUREFORMAT_R8G8_UNORM, d, d, SDL_GPU_TEXTUREUSAGE_SAMPLER, 1, d, SDL_GPU_TEXTURETYPE_3D);
     upload(shape, vol.data(), 2, d, d, 0, false, d);
+    areaMap = texture(SDL_GPU_TEXTUREFORMAT_R8G8_UNORM, 160, 560, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+    upload(areaMap, smaaTables, 2, 160, 560);
+    searchMap = texture(SDL_GPU_TEXTUREFORMAT_R8_UNORM, 64, 16, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+    upload(searchMap, smaaTables + 160 * 560 * 2, 1, 64, 16);
   }
   void release(Sheet &s) {
     if (s.coming.valid())
@@ -747,7 +752,7 @@ struct Stage::Impl {
   static const std::map<std::string, Recipe> &recipes() {
     static const auto all = [] {
       const Part sheet{"cartao.vert", 0, 3, 2}, grid{"terreno.vert", 0, 0, 2}, screen{"tela.vert"};
-      const Part figure{"cartao.frag", 9, 2, 1}, soil{"terreno.frag", 7, 0, 2}, sky{"ceu.frag", 4, 0, 2}, none{"nada.frag"};
+      const Part figure{"cartao.frag", 9, 2, 1}, soil{"terreno.frag", 7, 0, 2}, sky{"ceu.frag", 5, 0, 2}, none{"nada.frag"};
       Shape_ scene{{hdr, hdr}, true}, mirror{{hdr}, true}, deep{{}, true, true};
       auto with = [](Shape_ s, auto change) { return change(s), s; };
       auto mesh = [](Shape_ &s) { s.mesh = s.write = true; };
@@ -770,6 +775,8 @@ struct Stage::Impl {
       full("filtra", hdr, 1, 1), full("linear", SDL_GPU_TEXTUREFORMAT_R32_FLOAT, 1, 1);
       full("oclusao", SDL_GPU_TEXTUREFORMAT_R8G8_UNORM, 1, 1), full("suaviza", SDL_GPU_TEXTUREFORMAT_R8G8_UNORM, 2, 1);
       full("nuvens", hdr, 5, 1), full("funde", hdr, 2, 1, true), full("temporal", hdr, 4, 2);
+      full("aperta", hdr, 1, 0), full("rapida", hdr, 1, 1), full("borda", SDL_GPU_TEXTUREFORMAT_R8G8_UNORM, 1, 1);
+      full("peso", SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, 3, 1), full("mescla", hdr, 2, 1);
       full("ladrilho", SDL_GPU_TEXTUREFORMAT_R16G16_FLOAT, 1, 1), full("movimento", hdr, 4, 2);
       full("desce", hdr, 1, 1), full("sobe", hdr, 1, 1, true), full("final", SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, 3, 2);
       return m;
@@ -874,7 +881,7 @@ struct Stage::Impl {
 
   // --- Alvos
   void dropTargets() {
-    for (auto **t : {&depth, &linear, &ao, &aoSoft, &mirror, &mirrorDepth, &color, &motion, &clouds, &history[0], &history[1], &tiles, &sharp})
+    for (auto **t : {&depth, &linear, &ao, &aoSoft, &mirror, &mirrorDepth, &color, &motion, &clouds, &history[0], &history[1], &tiles, &sharp, &flat, &smooth, &edges, &weights})
       SDL_ReleaseGPUTexture(gpu, *t), *t = nullptr;
     for (auto *t : bloom)
       SDL_ReleaseGPUTexture(gpu, t);
@@ -900,6 +907,10 @@ struct Stage::Impl {
     history[0] = texture(hdr, w, h, use), history[1] = texture(hdr, w, h, use);
     tiles = texture(SDL_GPU_TEXTUREFORMAT_R16G16_FLOAT, std::max(1, w / 20), std::max(1, h / 20), use);
     sharp = texture(hdr, w, h, use);
+    if (much.aa == 1 || much.aa == 2 || much.aa == 4)
+      flat = texture(hdr, w, h, use);
+    if (much.aa == 2 || much.aa == 4)
+      smooth = texture(hdr, w, h, use), edges = texture(SDL_GPU_TEXTUREFORMAT_R8G8_UNORM, w, h, use), weights = texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, w, h, use);
     for (int n = 1; n <= 7 && (h >> n) > 3; ++n)
       bloom.push_back(texture(hdr, std::max(1, w >> n), std::max(1, h >> n), use));
     out = SDL_CreateTexture(r, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET, nw, nh);
@@ -957,7 +968,7 @@ struct Stage::Impl {
     f.env = {s.yawA, s.yawB, s.skyB.empty() ? 0 : s.skyMix, s.skyPower};
     f.fog = {s.fog, s.fogDrop, s.fogStart, s.fogMax};
     f.fogColor = {s.fogTint.x, s.fogTint.y, s.fogTint.z, s.halo};
-    f.wind = {s.wind.x, s.wind.y, s.wind.z, 0};
+    f.wind = {s.wind.x, s.wind.y, s.wind.z, s.farAt};
     f.water = {s.level, s.waves, s.foam, s.water ? 1.f : 0.f};
     f.waterDeep = {s.deep.x, s.deep.y, s.deep.z, s.ripple};
     f.waterClear = {s.clear.x, s.clear.y, s.clear.z, 0};
@@ -1216,10 +1227,13 @@ struct Stage::Impl {
     const std::string tag = mirrored ? "r" : "";
     if (!set.skyA.empty()) {
       const auto &ka = sky(set.skyA), &kb = sky(set.skyB.empty() ? set.skyA : set.skyB);
-      const Vec4 p[3]{ka.crop, kb.crop, {ka.photo ? ka.peak : 0, kb.photo ? kb.peak : 0, 0, 0}};
-      const SDL_GPUTextureSamplerBinding in[]{{ka.photo ? ka.photo : black, edge}, {kb.photo ? kb.photo : black, edge}, a, b};
+      const auto &s = set;
+      const Vec4 p[7]{ka.crop, kb.crop, {ka.photo ? ka.peak : 0, kb.photo ? kb.peak : 0, 0, 0},
+                      {s.farA.x, s.farA.y, s.farA.z, s.farAt}, {s.farB.x, s.farB.y, s.farB.z, s.farPatch},
+                      {s.farRidge.x, s.farRidge.y, s.farRidge.z, s.farHeight}, {float(s.farRidges), s.farSnow, s.farWater, 0}};
+      const SDL_GPUTextureSamplerBinding in[]{{ka.photo ? ka.photo : black, edge}, {kb.photo ? kb.photo : black, edge}, a, b, {noise, wrap}};
       SDL_BindGPUGraphicsPipeline(pass, pipe("ceu" + tag));
-      SDL_BindGPUFragmentSamplers(pass, 0, in, 4);
+      SDL_BindGPUFragmentSamplers(pass, 0, in, 5);
       SDL_PushGPUFragmentUniformData(cmd, 1, p, sizeof p);
       SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
     }
@@ -1337,7 +1351,7 @@ struct Stage::Impl {
       quad(bloom[n - 1], "sobe", {{bloom[n], edge}}, &p, 1, false, true);
     }
     const Vec4 p[5]{{set.bloom, set.rays, set.grain, set.vignette},
-                    {set.saturation, set.contrast, set.sharpen, 0},
+                    {set.saturation, set.contrast, much.sharp == 1 ? set.sharpen : much.sharp ? std::min(1.f, set.sharpen * 1.3f + .15f) : 0, 0},
                     {set.shadowTint.x, set.shadowTint.y, set.shadowTint.z, 0},
                     {set.lightTint.x, set.lightTint.y, set.lightTint.z, 0},
                     {set.focusNear, set.blur, 0, 0}};
@@ -1675,7 +1689,7 @@ SDL_Texture *Stage::finish(int w, int h) {
     return r;
   };
   // Sem a suavização não há história: o ruído fica parado, em vez de ferver.
-  const bool aa = m.much.aa;
+  const bool aa = m.much.aa >= 3, shapes = m.much.aa == 2 || m.much.aa == 4;
   const int samples = m.live || !aa ? 1 : 16;
   for (int n = 0; n < samples; ++n) {
     const int index = !aa ? 0 : m.live ? int(m.count % 1024) : n;
@@ -1685,11 +1699,28 @@ SDL_Texture *Stage::finish(int w, int h) {
     check(cmd, SDL_GetError());
     m.render(cmd, f);
     const int now = m.turn ^ 1;
-    const Vec4 p{m.live || !aa ? (m.fresh || !aa ? 1.f : .09f) : 1 / float(n + 1), m.live || !aa ? 0.f : 1.f, 0, 0};
+    const Vec4 p{m.live || !aa ? (m.fresh || !aa ? 1.f : .09f) : 1 / float(n + 1), m.live || !aa ? 0.f : 1.f, shapes ? 1.f : 0.f, 0};
+    auto quad = [&](SDL_GPUTexture *to, const char *name, const std::vector<SDL_GPUTextureSamplerBinding> &in, bool clear = false) {
+      const auto c = Impl::target(to, clear);
+      auto *pass = SDL_BeginGPURenderPass(cmd, &c, 1, nullptr);
+      m.uniforms(cmd, f);
+      m.full(cmd, pass, name, in, 1, nullptr, 0);
+      SDL_EndGPURenderPass(pass);
+    };
+    if (m.flat)
+      quad(m.flat, "aperta", {{m.color, m.point}});
+    if (shapes) {
+      quad(m.edges, "borda", {{m.flat, m.edge}}, true);
+      quad(m.weights, "peso", {{m.edges, m.edge}, {m.areaMap, m.edge}, {m.searchMap, m.point}});
+      quad(m.smooth, "mescla", {{m.flat, m.edge}, {m.weights, m.edge}});
+    }
     const auto c = Impl::target(m.history[now]);
     auto *pass = SDL_BeginGPURenderPass(cmd, &c, 1, nullptr);
     m.uniforms(cmd, f);
-    m.full(cmd, pass, "temporal", {{m.color, m.point}, {m.history[m.turn], m.edge}, {m.motion, m.point}, {m.linear, m.point}}, 1, &p, sizeof p);
+    if (m.much.aa == 1)
+      m.full(cmd, pass, "rapida", {{m.flat, m.edge}}, 1, nullptr, 0);
+    else
+      m.full(cmd, pass, "temporal", {{shapes ? m.smooth : m.color, m.point}, {m.history[m.turn], m.edge}, {m.motion, m.point}, {m.linear, m.point}}, 1, &p, sizeof p);
     SDL_EndGPURenderPass(pass);
     m.turn = now;
     if (n + 1 == samples) {

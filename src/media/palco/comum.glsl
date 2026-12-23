@@ -20,7 +20,7 @@ layout(std140, UNI, binding = 0) uniform Frame {
   vec4 env;    // giro do céu a, giro do céu b, mistura, força
   vec4 fog;    // densidade, queda com a altura, começo, limite
   vec4 fogColor; // tinta rgb, força do halo do sol
-  vec4 wind;   // x, z, força, —
+  vec4 wind;   // x, z, força, onde começam as serras do fundo (0 = sem)
   vec4 water;  // altura, ondas, claridade da espuma, existe
   vec4 waterDeep;  // rgb, rugosidade
   vec4 waterClear; // absorção rgb por unidade, —

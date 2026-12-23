@@ -96,6 +96,81 @@ vec4 column(Card k, vec3 dir, float stop, out float mid) {
   mid /= max(sumd, 1e-4);
   return vec4(light * k.tint.rgb, 1.0 - left);
 }
+// Desenho e acabamento da pintura, no espaço do objeto: não escorregam quando ele rola.
+// base.w = 1 + acabamento + 8 × desenho + rolagem em voltas (veja "coat" em comandos.cpp).
+float grain3(vec3 p, vec3 w, float size) { // ruído projetado pelos três lados
+  return texture(noiseMap, p.xy / size).r * w.z + texture(noiseMap, p.xz / size + 0.31).r * w.y + texture(noiseMap, p.zy / size + 0.67).r * w.x;
+}
+float star(vec2 p, float r) { // estrela de cinco pontas
+  float a = mod(atan(p.x, p.y) + PI / 5.0, PI * 0.4) - PI / 5.0, l = length(p);
+  vec2 q = vec2(sin(abs(a)), cos(a)) * l - vec2(0, r);
+  return dot(q, normalize(vec2(1.0, 0.72))) ;
+}
+void coat(Card k, vec3 p, vec3 n, vec3 gray, float paint, float line, float nv, inout vec3 c, inout float rough, inout float metal, inout vec3 bump) {
+  float code = floor(k.base.w - 1.0 + 1e-4);
+  int finish = int(mod(code, 8.0)), design = int(code / 8.0);
+  vec3 w = pow(abs(n), vec3(3.0)); w /= w.x + w.y + w.z;
+  float side = p.y - p.z; // em volta do casco: contínuo do flanco para o dorso
+  float on = 0.0, dark = 0.0;
+  if (design == 1) {
+    on = smoothstep(0.50, 0.53, grain3(p, w, 7.0) * 0.7 + grain3(p + 5.0, w, 2.6) * 0.3);
+    dark = smoothstep(0.55, 0.58, grain3(p + 11.0, w, 6.0) * 0.7 + grain3(p + 3.0, w, 2.2) * 0.3);
+  } else if (design == 2) {
+    vec2 q = vec2(p.x, side) / 0.42, e = fwidth(q) + 0.02, s = smoothstep(-e, e, sin(q * PI));
+    on = abs(s.x - s.y) * smoothstep(-1.2, -1.5, p.x);
+  } else if (design == 3) {
+    float t = texture(noiseMap, vec2(p.x / 14.0, side / 3.2)).r + 0.35 * texture(noiseMap, vec2(p.x / 7.0, side / 1.5 + 0.4)).g;
+    float f = (p.x - 0.35) * 0.34 + (t - 0.68) * 3.6;
+    on = smoothstep(0.0, 0.05, f);
+    dark = -smoothstep(0.35, 0.0, f) * on; // a ponta da chama é mais clara
+  } else if (design == 4) {
+    vec2 q = vec2(p.x, side) / 0.62, cell = floor(q);
+    float h = hash12(cell + 3.7), g = hash12(cell * 1.7 + 9.1);
+    vec2 r = fract(q) - 0.5 - (vec2(h, g) - 0.5) * 0.35;
+    float a = h * 6.28;
+    r = mat2(cos(a), sin(a), -sin(a), cos(a)) * r;
+    float s = star(r, 0.10 + 0.16 * g);
+    on = smoothstep(fwidth(s) + 0.005, 0.0, s) * step(0.25, h);
+  } else if (design == 5) {
+    float q = (p.x + side * 0.55) / 0.95, e = fwidth(q) * 3.2 + 0.03;
+    on = smoothstep(-e, e, sin(q * 2.0 * PI));
+  } else if (design == 6) {
+    on = smoothstep(1.9, -2.9, p.x + (grain3(p, w, 2.0) - 0.5) * 0.5);
+  }
+  vec3 tone = mix(k.base.rgb, k.stripe.rgb, on);
+  tone = dark > 0.0 ? mix(tone, k.base.rgb * 0.30, dark) : mix(tone, min(tone * 1.5 + 0.12, vec3(1)), -dark);
+  if (design > 0) c = mix(c, gray * tone, paint * (1.0 - line));
+  if (finish == 0) return;
+  float all = max(paint, line);
+  if (finish == 1) rough = mix(rough, 0.92, all);
+  else if (finish == 2) { rough = mix(rough, 0.12, all); c = mix(c, c * c * 0.35 + c * 0.7, all); }
+  else if (finish == 3) { // flocos de alumínio sob o verniz
+    vec2 f = texture(noiseMap, vec2(p.x, side) * 1.9).ba - 0.5;
+    bump.xy += f * 0.30 * all;
+    metal = mix(metal, 0.85, all), rough = mix(rough, 0.30, all), c = mix(c, c * 1.25 + 0.02, all);
+  } else if (finish == 4) metal = mix(metal, 0.72, all), rough = mix(rough, 0.13, all), c = mix(c, mix(c, vec3(1.0), 0.6), all);
+  else if (finish == 5) {
+    // Ferrugem: come a tinta em placas, escorre para baixo e deixa a borda descascada.
+    float big = grain3(p, w, 8.0), fine = grain3(p + 4.0, w, 2.3), tiny = grain3(p + 9.0, w, 0.7);
+    float run = texture(noiseMap, vec2(p.x / 1.3, p.y / 9.0) + 0.2).g * w.z;
+    float r = big * 0.46 + fine * 0.30 + tiny * 0.10 + run * 0.20 + 0.03 * (1.0 - w.z);
+    float bare = smoothstep(0.445, 0.47, r) * all, lip = smoothstep(0.425, 0.445, r) * all - bare;
+    vec3 ox = mix(vec3(0.050, 0.020, 0.012), vec3(0.30, 0.085, 0.022), smoothstep(0.30, 0.55, tiny * 0.6 + fine * 0.4));
+    ox = mix(ox, vec3(0.52, 0.22, 0.065), smoothstep(0.52, 0.70, tiny * 0.7 + big * 0.3));
+    float stain = smoothstep(0.35, 0.445, r) * all * (1.0 - bare);
+    float dust = lum(gray);
+    c = mix(c, mix(vec3(lum(c)), c, 0.72) * 0.85, all); // tinta queimada de sol
+    c = mix(c, c * vec3(0.80, 0.50, 0.30), stain * 0.75);
+    c = mix(c, vec3(0.42, 0.36, 0.28) * dust, max(lip, 0.0) * 0.6);
+    c = mix(c, ox * (0.55 + 0.6 * dust), bare);
+    bump.xy += (texture(noiseMap, vec2(p.x, side) / 0.9).ba - 0.5) * 0.9 * bare;
+    rough = mix(rough, 0.95, max(bare, all * 0.6)), metal *= 1.0 - bare;
+  } else if (finish == 6) { // perolada: a cor muda com o ângulo
+    vec3 shift = 0.5 + 0.5 * cos(6.2832 * (nv * 0.9 + p.x * 0.05 + vec3(0.0, 0.33, 0.62)));
+    c = mix(c, mix(c, c * 0.45 + shift * 0.55 * (0.35 + lum(c)), 0.55), all);
+    metal = mix(metal, 0.35, all), rough = mix(rough, 0.20, all);
+  }
+}
 #endif
 
 void main() {
@@ -167,7 +242,8 @@ void main() {
   if (a < 0.004) discard;
   vec3 albedo = tex.rgb / max(tex.a, 1e-3);
   vec4 mat = texture(matMap, uv, -0.8); // oclusão, rugosidade, metal, pintura base
-  float paint = k.base.w * mat.a, line = k.base.w * nm.a;
+  float paint = mat.a, line = nm.a;
+  vec3 bare = albedo; // a superfície sem a tinta
   // A pintura multiplica o cinza da superfície, então arranhões e sujeira continuam por cima.
   if (k.base.w > 0.0) {
     albedo = mix(albedo, albedo * k.base.rgb, mat.a);
@@ -180,15 +256,24 @@ void main() {
     return;
   }
   float d = flatDepth - (nm.b - 0.5) * k.kind.y;
-  gl_FragDepth = F.lens.w / max(d, 0.5);
+  // Um fio mais perto que na passada de profundidade: a mesma conta difere no último dígito e deixaria pixels sem cor.
+  gl_FragDepth = F.lens.w / max(d, 0.5) * 1.00002;
   // Coberto por algo já resolvido na passada de profundidade: o teste o recusaria no fim, depois de pagar toda a luz.
   if (F.misc.y < 0.5 && d * 0.998 - 0.01 > texelFetch(depthMap, ivec2(gl_FragCoord.xy), 0).r) discard;
   vec3 p = rel * (d / flatDepth);
   vec2 xy = nm.rg * 2.0 - 1.0;
+  float rough = clamp(mat.g, 0.045, 1.0), metal = mat.b;
+  if (k.base.w > 1.001) { // desfaz a projeção das fotos (0,09 e −0,08 por unidade de profundidade) e a rolagem
+    vec2 q = k.rect.xy + k.rect.zw * (local * 0.5 + 0.5);
+    float z = (nm.b - 0.5) * k.kind.y, a = fract(k.base.w) * 2.0 * PI, co = cos(a), si = sin(a), nz = sqrt(max(1.0 - dot(xy, xy), 0.03));
+    float yy = q.y + 0.08 * z;
+    vec3 bump = vec3(0);
+    coat(k, vec3(q.x - 0.09 * z, yy * co + z * si, z * co - yy * si), vec3(xy.x, xy.y * co + nz * si, nz * co - xy.y * si), bare, paint, line, nz, albedo, rough, metal, bump);
+    xy = clamp(xy + bump.xy, vec2(-0.95), vec2(0.95));
+  }
   if (k.uv.x > k.uv.z) xy.x = -xy.x;
   xy = vec2(xy.x * turn.x - xy.y * turn.y, xy.x * turn.y + xy.y * turn.x);
   vec3 n = normalize(F.right.xyz * xy.x + vec3(0, xy.y, 0) - F.ahead.xyz * sqrt(max(1.0 - dot(xy, xy), 0.03)));
-  float rough = clamp(mat.g, 0.045, 1.0), metal = mat.b;
   // Molhado na chuva: mais escuro e mais liso.
   float wet = F.bounce.w * sat(n.y * 0.6 + 0.5);
   albedo *= 1.0 - 0.35 * wet;

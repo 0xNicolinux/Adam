@@ -13,4 +13,8 @@ foreach(file ${files})
   string(APPEND out "alignas(4) constexpr unsigned char spv_${id}[] = {${bytes}};\n")
   string(APPEND table "  {\"${name}\", spv_${id}, ${size}},\n")
 endforeach()
+# As duas tabelas do SMAA, já em bytes.
+file(READ ${TABLES} hex HEX)
+string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," bytes "${hex}")
+string(APPEND out "constexpr unsigned char smaaTables[] = {${bytes}};\n")
 file(WRITE ${OUTPUT} "${out}constexpr ShaderCode shaderCodes[] = {\n${table}};\n")

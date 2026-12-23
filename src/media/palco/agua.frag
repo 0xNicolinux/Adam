@@ -21,6 +21,7 @@ vec2 ripple(vec2 p, float t, float size, vec2 dir) {
   return texture(noiseMap, q).ba * 2.0 - 1.0;
 }
 void main() {
+  if (F.wind.w > 0.0 && rel.z + F.eye.z < -F.wind.w * 0.8) discard; // daí em diante é o fundo distante, em ceu.frag
   float d = distOf(gl_FragCoord.z), t = F.eye.w, dist = length(rel);
   vec3 v = -rel / dist;
   float crest;

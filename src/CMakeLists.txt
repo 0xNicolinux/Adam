@@ -43,11 +43,12 @@ add_custom_command(OUTPUT ${fonts_header}
 
 # --- Shaders do palco, já compilados em media/palco/spv (veja tools/shaders.py).
 set(palco ${CMAKE_CURRENT_SOURCE_DIR}/media/palco)
+set(smaa ${CMAKE_CURRENT_SOURCE_DIR}/third_party/smaa/tabelas.bin)
 file(GLOB spv CONFIGURE_DEPENDS ${palco}/spv/*.spv)
 add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/shaders.hpp
-  COMMAND ${CMAKE_COMMAND} -DSOURCE=${palco} -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/shaders.hpp
+  COMMAND ${CMAKE_COMMAND} -DSOURCE=${palco} -DTABLES=${smaa} -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/shaders.hpp
     -P ${palco}/embed.cmake
-  DEPENDS ${palco}/embed.cmake ${spv})
+  DEPENDS ${palco}/embed.cmake ${smaa} ${spv})
 
 add_library(adam_media STATIC media/assets.cpp media/shapes.cpp media/canvas.cpp
   media/commands.cpp media/effects.cpp media/audio.cpp media/input.cpp media/palco/palco.cpp

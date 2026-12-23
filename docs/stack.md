@@ -24,6 +24,7 @@ A decisão saiu destes requisitos, que não são os de um estúdio com editor:
 | [stb_image](https://github.com/nothings/stb) | 2.34 | domínio público ou MIT | PNG e JPG (embutido) |
 | [earcut.hpp](https://github.com/mapbox/earcut.hpp) | 3.2.5 | [ISC](../src/third_party/earcut/LICENSE) | triangulação de polígonos (embutido) |
 | [bc7enc](https://github.com/richgel999/bc7enc_rdo) | b943862 | [MIT ou domínio público](../src/third_party/bc7enc/LICENSE) | comprime as folhas do palco em BC7 (embutido, só na ferramenta `folhas`) |
+| [SMAA](https://github.com/iryoku/smaa) | 2.8 | [MIT](../src/third_party/smaa/LICENSE) | antisserrilhado do palco: detecção de bordas e tabelas de área (embutido) |
 | [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic) | | [OFL 1.1](../src/fonts/OFL.txt) | fonte padrão (embutida) |
 
 Versões e SHA-256 ficam em [cmake/dependencias.cmake](../cmake/dependencias.cmake). Lua, JSON e Box2D são sempre os baixados, porque uma versão diferente mudaria a simulação. Ao distribuir um executável, inclua os avisos de licença dessas bibliotecas; `tools/empacotar.py` já faz isso.

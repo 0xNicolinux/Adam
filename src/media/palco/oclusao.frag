@@ -34,6 +34,7 @@ void main() {
   o.r = sat(1.0 - occ / 6.0 * 1.5);
   // Contato: anda até o sol na profundidade; o mapa de sombra não alcança frestas.
   float len = clamp(d * 0.05, 1.2, 9.0), lit = 1.0;
+  bool near = false;
   if (F.sun.y > 0.0) {
     for (int i = 0; i < 14; ++i) {
       float t = (float(i) + 0.4 + r2 * 0.8) / 14.0;
@@ -42,7 +43,11 @@ void main() {
       vec2 s = vec2(c.x / c.w * 0.5 + 0.5, 0.5 - c.y / c.w * 0.5);
       if (any(lessThan(s, vec2(0))) || any(greaterThan(s, vec2(1)))) break;
       float gap = c.w - texture(depthMap, s).r;
-      if (gap > 0.02 + d * 0.0012 && gap < 0.6 + len * 0.18) { lit = smoothstep(0.55, 1.0, t); break; }
+      // Um acerto sozinho é a própria superfície riscada pelo ruído: só vale sombra com dois seguidos.
+      if (gap > 0.02 + d * 0.0012 && gap < 0.6 + len * 0.18) {
+        if (near) { lit = smoothstep(0.55, 1.0, t); break; }
+        near = true;
+      } else near = false;
     }
   }
   o.g = lit;

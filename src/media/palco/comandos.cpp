@@ -23,7 +23,8 @@ struct StageCommands {
     d.scale = std::clamp(field(l, t, "scale", 1.f), .3f, 2.f);
     d.shadows = level("shadows", 0, 3), d.clouds = level("clouds", 1, 4), d.water = level("water", 0, 2);
     d.foliage = level("foliage", 0, 2), d.textures = level("textures", 0, 2);
-    d.ao = on("ao"), d.aa = on("aa"), d.blur = on("blur"), d.bloom = on("bloom"), d.rays = on("rays"), d.grain = on("grain");
+    d.aa = level("aa", 0, 4), d.sharp = level("sharp", 0, 2);
+    d.ao = on("ao"), d.blur = on("blur"), d.bloom = on("bloom"), d.rays = on("rays"), d.grain = on("grain");
     lua_pop(l, 2);
     c.stage->detail(d);
   }
@@ -102,6 +103,12 @@ struct StageCommands {
       s.fogTint = ink(l, t, "tint", {1, 1, 1});
     });
     part(l, 1, "wind", [&](int t) { s.wind = {field(l, t, "x", 1.f), field(l, t, "z", 0.f), field(l, t, "power", .1f)}; });
+    part(l, 1, "far", [&](int t) {
+      s.farAt = std::max(0.f, field(l, t, "at", 5000.f)), s.farPatch = std::max(1.f, field(l, t, "patch", 1500.f));
+      s.farA = ink(l, t, "land", {.10f, .12f, .05f}), s.farB = ink(l, t, "land2", s.farA), s.farRidge = ink(l, t, "ridge", s.farA);
+      s.farHeight = std::max(1.f, field(l, t, "height", 600.f)), s.farSnow = field(l, t, "snow", 0.f), s.farWater = std::clamp(field(l, t, "water", 0.f), 0.f, 1.f);
+      s.farRidges = s.farHeight > 1;
+    });
     part(l, 1, "water", [&](int t) {
       s.water = true;
       s.level = field(l, t, "level", 0.f), s.waves = field(l, t, "waves", .3f);
@@ -163,6 +170,25 @@ struct StageCommands {
     if (lua_istable(l, 6) && lua_getfield(l, 6, "base") != LUA_TNIL) {
       const auto b = ink(l, 6, "base", {1, 1, 1}), q = ink(l, 6, "stripe", {1, 1, 1});
       c.base = {b.x, b.y, b.z, 1}, c.stripe = {q.x, q.y, q.z, 0};
+      // coat = {finish=, design=, roll=}: tudo num número só; veja coat() em cartao.frag.
+      if (lua_getfield(l, 6, "coat"); lua_istable(l, -1)) {
+        const int t_ = lua_gettop(l);
+        auto pick = [&](const char *name, std::initializer_list<const char *> all) {
+          const std::string want = field(l, t_, name, "");
+          int n = 0;
+          for (const auto *one : all) {
+            if (want == one)
+              return n;
+            ++n;
+          }
+          check(want.empty(), std::string("card: coat.") + name + " desconhecido: " + want);
+          return 0;
+        };
+        const int finish = pick("finish", {"satin", "matte", "gloss", "metal", "chrome", "rust", "pearl"});
+        const int design = pick("design", {"plain", "camo", "check", "flame", "stars", "stripes", "fade"});
+        const float turn = field(l, t_, "roll", 0.f) / 6.2831853f;
+        c.base.w = 1.002f + float(finish + 8 * design) + (turn - std::floor(turn)) * .99f;
+      }
     }
     c.stripe.w = field(l, 6, "through", 0.f);
     if (c.tint.w > 0 && c.rect.x > 0)

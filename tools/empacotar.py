@@ -23,6 +23,7 @@ DEPS = {
     "Lua": "lua-src/src/lua.h",
 }
 OWN = {"Adam": "LICENSE", "earcut": "src/third_party/earcut/LICENSE", "Noto-Sans": "src/fonts/OFL.txt",
+       "SMAA": "src/third_party/smaa/LICENSE",
        "stb_image": "src/third_party/stb/stb_image.h"}
 
 PACKED = {".bc7", ".png", ".jpg", ".ogg", ".mp3", ".flac"}  # já comprimidos: tentar de novo só gasta tempo

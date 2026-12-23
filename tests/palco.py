@@ -121,7 +121,36 @@ with game(SCENE) as folder:
     for other in (low, ultra):
         assert all(abs(p - q) < 45 for x, y in ((160, 90), (290, 120), (20, 86)) for p, q in zip(high(x, y), other(x, y)))
     assert max(abs(sum(chosen(shadows=0)(x, y)) - sum(high(x, y))) for x, y in darker) > 40, "a sombra não desligou"
+    # Antisserrilhado: cada modo suaviza a beirada da figura inclinada e não mexe no resto. Os valores antigos seguem valendo.
+    def tilted(**video):
+        write(folder, scene={**SCENE, "persist": {"settings": {"video": video}}})
+        return picture(folder, draws(3, 'card("teste", "bloco", 0, 0, 0, {scale=3, angle=0.3})'))
+    def steps(shot):
+        row = lambda y: [sum(shot(x, y)) for x in range(120, 200)]
+        return sum(max(abs(a - b) for a, b in zip(row(y), row(y)[1:])) for y in range(70, 100, 3))
+    modes = [tilted(aa=n) for n in range(5)]
+    assert len({bytes(m.data) for m in modes}) == 5, "dois modos deram a mesma imagem"
+    assert all(steps(m) < steps(modes[0]) - 40 for m in modes[1:]), [steps(m) for m in modes]
+    assert all(abs(p - q) <= 6 for m in modes[1:] for x, y in ((160, 88), (290, 120)) for p, q in zip(m(x, y), modes[0](x, y)))
+    assert tilted(aa=False).data == modes[0].data and tilted(aa=True).data == modes[3].data
+    assert tilted(aa=3, sharp=2).data != modes[3].data
     write(folder, scene=SCENE)
+
+    # Fundo distante: preenche o horizonte e não toca no que está perto.
+    (a / "ceu.hdr").write_bytes(b"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 8 +X 16\n" + bytes((90, 120, 200, 128)) * 128)
+    high = 'sky={a="ceu"}, camera={x=0, y=300, z=30, focal=240, pitch=-0.12, shutter=0},'
+    behind = [picture(folder, draws(3, "", high + more)) for more in ("", "far={at=900, height=300, land=0x4a7a30, ridge=0x707070},")]
+    assert sum(abs(p - q) for p, q in zip(behind[0](160, 110), behind[1](160, 110))) > 20, "o fundo distante não apareceu"
+
+    # Pintura: acabamento e desenho mudam a figura, e um nome errado é recusado.
+    png(a / "lata.png", 32, 32, (150, 150, 150)), png(a / "lata_m.png", 32, 32, (255, 150, 0))
+    (a / "lata_mapa.json").write_text(json.dumps({"lata": ["lata", *CARD["bloco"][1:]]}))
+    paints = [picture(folder, draws(3, f'card("lata", "lata", 0, 0, 0, {{scale=3, base=0xc03020, stripe=0xffffff, coat={c}}})'))
+              for c in ("{}", '{design="check"}', '{finish="rust"}')]
+    assert len({bytes(p.data) for p in paints}) == 3
+    write(folder, draw=draws(3, 'card("teste", "bloco", 0, 0, 0, {base=0xffffff, coat={finish="ouro"}})'))
+    adam(folder, "--headless", "--frames", "1", "--shot", folder / "a.bmp", fail="coat.finish desconhecido: ouro")
+    write(folder, draw=draws(3, body))
 
     # Ao abrir como na janela, todos os pipelines são montados antes do primeiro quadro.
     adam(folder, "--headless", "--live", "--frames", "2", "--shot", folder / "a.bmp")
