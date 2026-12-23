@@ -192,6 +192,18 @@ def review(folder, tape, exe, out, shot):
     return state, len(frames)
 
 
+def first_frame(folder, exe, out):
+    """A janela desenha a cena antes do primeiro passo, quando o jogo ainda não preparou o estado."""
+    start = read_json(folder / "scene.json").get("frame", 0)
+    try:
+        play(exe, folder, "--frames", start, "--shot", out / "primeiro.png")
+    except ValueError as error:
+        if "Vulkan" in str(error):
+            return "sem placa com Vulkan"
+        raise ValueError(f"ao abrir, o desenho antes do primeiro passo falhou: {error}") from None
+    return "ok"
+
+
 def tapes(folder):
     """As fitas do jogo e o que cada uma espera: smoke.jsonl e as de fitas/."""
     return [(folder / "smoke.jsonl", folder / "expected.json"),
@@ -202,6 +214,8 @@ def verify(folder, tape, wanted_path, exe, out, shot):
     report = {"ready": False, "human_review": "pending", "game": folder.name, "tape": tape.stem,
               "output": str(out), "briefing": briefing_status(folder)}
     try:
+        if tape.name == "smoke.jsonl":
+            report["first_frame"] = first_frame(folder, exe, out)
         state, report["frames"] = review(folder, tape, exe, out, shot)
         write_json(out / "state.json", state)
         expected = read_json(wanted_path)
@@ -269,7 +283,7 @@ def main():
     gate.add_argument("--brief", type=Path, help="briefing preenchido (veja tools/brief.py)")
     gate.add_argument("--sem-briefing", action="store_true",
                       help="somente testes automatizados e CI, nunca para o jogo de um usuário")
-    test = commands.add_parser("check", help="joga smoke.jsonl e fitas/*.jsonl, refaz a partir de um save e confere o fim")
+    test = commands.add_parser("check", help="desenha a abertura, joga smoke.jsonl e fitas/*.jsonl, refaz a partir de um save e confere o fim")
     test.add_argument("folders", type=Path, nargs="+", metavar="pasta")
     test.add_argument("--jobs", type=int, choices=range(1, 65), metavar="N", default=max(1, CORES // 2),
                       help="fitas ao mesmo tempo (padrão: metade dos núcleos)")

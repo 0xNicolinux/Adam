@@ -20,6 +20,7 @@ fs::path findAsset(const fs::path &assets, const std::string &name,
                    std::initializer_list<const char *> extensions);
 SurfacePtr loadImage(const fs::path &file);
 SurfacePtr readPixels(const fs::path &file); // RGBA de 8 bits, como está no arquivo
+std::vector<Uint8> inflate(const char *data, size_t size, size_t expected); // zlib
 std::vector<float> readHdr(const fs::path &file, int &w, int &h); // RGB em ponto flutuante
 
 struct TextStyle {

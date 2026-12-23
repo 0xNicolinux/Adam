@@ -1,12 +1,13 @@
 """Palco: luz, sombra, figura, material e repetição. Só roda onde há uma placa com Vulkan."""
 
 import json
+import random
 import struct
 import subprocess
 import sys
 import zlib
 
-from support import EXE, adam, agent, game, picture, write
+from support import EXE, ROOT, adam, agent, game, picture, write
 
 SCENE = {"screen": {"w": 320, "h": 180, "stage": True}}
 CARD = {"bloco": ["quadro", 0, 0, 32, 32, 16, 32, 8, 0]}
@@ -71,6 +72,23 @@ with game(SCENE) as folder:
     lit = 'card("teste", "bloco", 0, 0, 0, {scale=3, light=1, shadow=false})'
     x, y = picture(folder, draws(3, lit))(160, 90), picture(folder, draws(0.2, lit))(160, 90)
     assert max(abs(p - q) for p, q in zip(x, y)) <= 3, (x, y)
+
+    # Folha comprimida para a placa (tools/folhas.py): ocupa o lugar do PNG e dá quase a mesma imagem.
+    packer = ROOT / "tools/folhas.py"
+    rows = random.Random(3)
+    spots = b"".join(b"\0" + b"".join(bytes((40 + rows.randrange(12), 190 + rows.randrange(20), 40)) for _ in range(32)) for _ in range(32))
+    head = (a / "quadro.png").read_bytes()
+    at = head.index(b"IDAT") - 4
+    data = zlib.compress(spots)
+    (a / "quadro.png").write_bytes(head[:at] + struct.pack(">I", len(data)) + b"IDAT" + data + struct.pack(">I", zlib.crc32(b"IDAT" + data))
+                                   + head[-12:])
+    before = picture(folder, draws(3, body))
+    kept = folder / "originais"
+    subprocess.run([sys.executable, str(packer), str(a), "--guardar", str(kept)], check=True, capture_output=True, timeout=120)
+    assert (a / "quadro.bc7").is_file() and not (a / "quadro.png").exists() and (kept / "quadro.png").is_file()
+    after = picture(folder, draws(3, body))
+    for x, y in ((160, 90), (150, 84), (168, 98), (290, 120)):
+        assert max(abs(p - q) for p, q in zip(before(x, y), after(x, y))) <= 12, (x, y, before(x, y), after(x, y))
 
     # O mesmo estado dá a mesma imagem.
     write(folder, draw=draws(3, body + ' puff(4, 5, 1, 2, 0xffffff, .5) streak(-9, 2, 0, -2, 8, 0, .3, 0xffc040, 1, 4)'))

@@ -54,6 +54,13 @@ SurfacePtr loadImage(const fs::path &file) {
   check(SDL_PremultiplySurfaceAlpha(out.get(), false), SDL_GetError());
   return out;
 }
+std::vector<Uint8> inflate(const char *data, size_t size, size_t expected) {
+  check(expected <= size_t(1) << 28, "arquivo comprimido grande demais");
+  std::vector<Uint8> out(expected);
+  const int got = stbi_zlib_decode_buffer(reinterpret_cast<char *>(out.data()), int(expected), data, int(size));
+  check(got == int(expected), "arquivo comprimido cortado");
+  return out;
+}
 std::vector<float> readHdr(const fs::path &file, int &w, int &h) {
   const auto bytes = readFile(file);
   int n = 0;

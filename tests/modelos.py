@@ -37,7 +37,7 @@ with tempfile.TemporaryDirectory() as tmp:
     tool("new", game, "--template", TEMPLATE, "--sem-briefing")
     tool("new", game, "--template", TEMPLATE, "--sem-briefing", ok=False)
     report, out = check()
-    assert report["ready"] and report["human_review"] == "pending" and report["briefing"] == "teste"
+    assert report["ready"] and report["first_frame"] == "ok" and report["human_review"] == "pending" and report["briefing"] == "teste"
     assert len((out / "trace.jsonl").read_text(encoding="utf8").splitlines()) == report["frames"]
     assert (out / "review.png").stat().st_size > 1000
 
@@ -62,6 +62,12 @@ with tempfile.TemporaryDirectory() as tmp:
         two = [json.loads(line) for line in tool("check", game, "--exe", EXE, "--out", Path(tmp) / "falha", ok=False).splitlines()]
         assert [r["ready"] for r in two] == [True, False]
         (game / "fitas" / "parado.jsonl").unlink()
+        # a janela desenha antes do primeiro passo: quem conta com o passo para montar o estado é reprovado
+        drawing = (game / "draw.lua").read_text(encoding="utf8")
+        (game / "draw.lua").write_text(drawing.replace("function draw(s)", "function draw(s)\n  if s.frame == 0 then error('faltou o estado') end", 1), encoding="utf8")
+        report = check(ok=False)[0]
+        assert "antes do primeiro passo" in report["error"] and "faltou o estado" in report["error"]
+        (game / "draw.lua").write_text(drawing, encoding="utf8")
         # estado escondido numa variável local não sobrevive ao save
         rules.write_text("local n = 0\n" + original.replace("  return s\n", "  n = n + 1 s.n = n\n  return s\n"), encoding="utf8")
         assert "em vez de s?" in check(ok=False)[0]["error"]

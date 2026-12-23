@@ -96,6 +96,7 @@ float worley(float x, float y, float z, int wrap, int seed) { // 1 no centro da 
 struct Pixels { // imagem já decodificada, à espera de subir para a placa
   int w = 0, h = 0;
   std::vector<Uint8> data;
+  int packed = 0; // níveis já reduzidos e comprimidos em BC7; 0 é RGBA comum
 };
 // Cor: alfa pré-multiplicado em luz linear e guardado em sRGB, para a filtragem ser correta.
 Pixels colorPixels(const fs::path &file) {
@@ -141,6 +142,24 @@ Pixels plainPixels(const fs::path &file) {
   for (int y = 0; y < s->h; ++y)
     std::memcpy(out.data.data() + size_t(y * s->w * 4), static_cast<const Uint8 *>(s->pixels) + y * s->pitch, size_t(s->w * 4));
   return out;
+}
+// NOME.bc7, de tools/folhas.py: todos os níveis, em blocos de 4 × 4 que a placa lê direto.
+Pixels packedPixels(const fs::path &file) {
+  const auto bytes = readFile(file);
+  Uint32 head[4]{};
+  check(bytes.size() > 24 && !std::memcmp(bytes.data(), "ADAMBC7\1", 8), "BC7 ilegível: " + textOf(file.filename()));
+  std::memcpy(head, bytes.data() + 8, sizeof head);
+  check(head[0] && head[1] && head[0] <= 8192 && head[1] <= 8192 && head[0] % 4 == 0 && head[1] % 4 == 0 && head[2] <= 14, "BC7 com medidas inválidas: " + textOf(file.filename()));
+  size_t need = 0;
+  for (Uint32 l = 0; l < head[2]; ++l)
+    need += size_t((std::max(1u, head[0] >> l) + 3) / 4) * ((std::max(1u, head[1] >> l) + 3) / 4) * 16;
+  check(need == head[3], "BC7 com medidas inválidas: " + textOf(file.filename()));
+  return {int(head[0]), int(head[1]), inflate(bytes.data() + 24, bytes.size() - 24, need), int(head[2])};
+}
+// Acha e lê a imagem. O PNG, quando existe, vale mais que a versão comprimida.
+fs::path findPixels(const fs::path &assets, const std::string &name) { return findAsset(assets, name, {".png", ".jpg", ".bc7"}); }
+Pixels anyPixels(const fs::path &file, bool color) {
+  return file.empty() ? Pixels{} : file.extension() == ".bc7" ? packedPixels(file) : color ? colorPixels(file) : plainPixels(file);
 }
 } // namespace
 
@@ -203,6 +222,7 @@ struct Stage::Impl {
   SDL_GPUSampler *wrap = nullptr, *edge = nullptr, *point = nullptr, *compare = nullptr, *around = nullptr;
   SDL_GPUTexture *flatNormal = nullptr, *flatMat = nullptr, *black = nullptr, *noise = nullptr, *shape = nullptr;
   SDL_GPUTexture *groundColor = nullptr, *groundRelief = nullptr, *sunMap = nullptr;
+  bool groundPacked = false;
   SDL_GPUBuffer *cardBuffer = nullptr;
   SDL_GPUTransferBuffer *cardTransfer = nullptr;
   Uint32 cardRoom = 0;
@@ -227,9 +247,6 @@ struct Stage::Impl {
     flatMat = texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, 1, 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
     black = texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, 1, 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
     upload(flatNormal, n, 4, 1, 1), upload(flatMat, m, 4, 1, 1), upload(black, k, 4, 1, 1);
-    constexpr Uint32 use = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
-    groundColor = texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM_SRGB, layerSide, layerSide, use, 11, maxLayers, SDL_GPU_TEXTURETYPE_2D_ARRAY);
-    groundRelief = texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, layerSide, layerSide, use, 11, maxLayers, SDL_GPU_TEXTURETYPE_2D_ARRAY);
     sunMap = texture(depthFormat, mapSide * 2, mapSide, SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET);
   }
   ~Impl() {
@@ -386,6 +403,44 @@ struct Stage::Impl {
     return it->second;
   }
   static int levels(int a, int b) { return int(std::floor(std::log2(float(std::max(a, b))))) + 1; }
+  SDL_GPUTextureFormat formatOf(const Pixels &p, bool color) {
+    if (!p.packed)
+      return color ? SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM_SRGB : SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+    const auto f = color ? SDL_GPU_TEXTUREFORMAT_BC7_RGBA_UNORM_SRGB : SDL_GPU_TEXTUREFORMAT_BC7_RGBA_UNORM;
+    check(SDL_GPUTextureSupportsFormat(gpu, f, SDL_GPU_TEXTURETYPE_2D, SDL_GPU_TEXTUREUSAGE_SAMPLER), "a placa de vídeo não lê texturas BC7");
+    return f;
+  }
+  // Sobe todos os níveis: prontos, se vierem comprimidos; senão, a placa faz as reduções.
+  void fill(SDL_GPUTexture *t, const Pixels &p, int layer = 0) {
+    if (!p.packed)
+      return upload(t, p.data.data(), 4, p.w, p.h, layer, true);
+    const SDL_GPUTransferBufferCreateInfo info{SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, Uint32(p.data.size()), 0};
+    auto *b = SDL_CreateGPUTransferBuffer(gpu, &info);
+    check(b, SDL_GetError());
+    std::memcpy(SDL_MapGPUTransferBuffer(gpu, b, false), p.data.data(), p.data.size());
+    SDL_UnmapGPUTransferBuffer(gpu, b);
+    auto *cmd = SDL_AcquireGPUCommandBuffer(gpu);
+    auto *pass = SDL_BeginGPUCopyPass(cmd);
+    Uint32 at = 0;
+    for (int l = 0; l < p.packed; ++l) {
+      const Uint32 lw = Uint32(std::max(1, p.w >> l)), lh = Uint32(std::max(1, p.h >> l)), bw = (lw + 3) / 4, bh = (lh + 3) / 4;
+      const SDL_GPUTextureTransferInfo from{b, at, bw * 4, bh * 4};
+      const SDL_GPUTextureRegion to{t, Uint32(l), Uint32(layer), 0, 0, 0, lw, lh, 1};
+      SDL_UploadToGPUTexture(pass, &from, &to, false);
+      at += bw * bh * 16;
+    }
+    SDL_EndGPUCopyPass(pass);
+    SDL_SubmitGPUCommandBuffer(cmd);
+    SDL_ReleaseGPUTransferBuffer(gpu, b);
+  }
+  SDL_GPUTexture *image(const Pixels &p, bool color) {
+    if (!p.w)
+      return nullptr;
+    const Uint32 use = SDL_GPU_TEXTUREUSAGE_SAMPLER | (p.packed ? 0 : SDL_GPU_TEXTUREUSAGE_COLOR_TARGET);
+    auto *t = texture(formatOf(p, color), p.w, p.h, use, p.packed ? p.packed : levels(p.w, p.h));
+    fill(t, p);
+    return t;
+  }
   // Lê em outra linha de execução. Na janela a figura aparece quando chega; na captura, espera.
   bool ready(int index) {
     auto &s = sheets[size_t(index)];
@@ -394,14 +449,14 @@ struct Stage::Impl {
       return true;
     if (!s.asked) {
       const auto stem = s.name.substr(0, s.name.rfind('.'));
-      const auto file = findAsset(assets, s.name, {".png", ".jpg"});
+      const auto file = findPixels(assets, s.name);
       check(!file.empty(), "imagem não encontrada em assets/: " + s.name);
-      const auto n = findAsset(assets, stem + "_n", {".png"}), m = findAsset(assets, stem + "_m", {".png"});
+      const auto n = findPixels(assets, stem + "_n"), m = findPixels(assets, stem + "_m");
       s.coming = std::async(std::launch::async, [=] {
         std::array<Pixels, 3> p;
-        auto b = std::async(std::launch::async, [&] { return n.empty() ? Pixels{} : plainPixels(n); });
-        auto c = std::async(std::launch::async, [&] { return m.empty() ? Pixels{} : plainPixels(m); });
-        p[0] = colorPixels(file);
+        auto b = std::async(std::launch::async, [&] { return anyPixels(n, false); });
+        auto c = std::async(std::launch::async, [&] { return anyPixels(m, false); });
+        p[0] = anyPixels(file, true);
         p[1] = b.get(), p[2] = c.get();
         return p;
       });
@@ -410,28 +465,18 @@ struct Stage::Impl {
     if (live && s.coming.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
       return false;
     const auto p = s.coming.get();
-    constexpr Uint32 use = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
-    auto up = [&](const Pixels &q, SDL_GPUTextureFormat f) -> SDL_GPUTexture * {
-      if (!q.w)
-        return nullptr;
-      auto *t = texture(f, q.w, q.h, use, levels(q.w, q.h));
-      upload(t, q.data.data(), 4, q.w, q.h, 0, true);
-      return t;
-    };
     s.w = float(p[0].w), s.h = float(p[0].h);
-    s.color = up(p[0], SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM_SRGB);
-    s.normal = up(p[1], SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
-    s.mat = up(p[2], SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
+    s.color = image(p[0], true), s.normal = image(p[1], false), s.mat = image(p[2], false);
     return true;
   }
   void askLayer(const std::string &name) {
     if (layerOf.contains(name) || layerComing.contains(name))
       return;
-    const auto c = findAsset(assets, name, {".png"}), m = findAsset(assets, name + "_n", {".png"});
+    const auto c = findPixels(assets, name), m = findPixels(assets, name + "_n");
     check(!c.empty() && !m.empty(), "terrain: faltam " + name + ".png e " + name + "_n.png em assets/");
     layerComing[name] = std::async(std::launch::async, [c, m] {
-      auto relief = std::async(std::launch::async, [&] { return plainPixels(m); });
-      auto color = plainPixels(c);
+      auto relief = std::async(std::launch::async, [&] { return anyPixels(m, false); });
+      auto color = anyPixels(c, false);
       return std::array<Pixels, 2>{std::move(color), relief.get()};
     });
   }
@@ -445,8 +490,14 @@ struct Stage::Impl {
     layerComing.erase(name);
     const auto &p = got[0], &q = got[1];
     check(p.w == layerSide && p.h == layerSide && q.w == layerSide && q.h == layerSide, "terrain: " + name + " precisa ter 1024 × 1024");
-    upload(groundColor, p.data.data(), 4, layerSide, layerSide, at, true);
-    upload(groundRelief, q.data.data(), 4, layerSide, layerSide, at, true);
+    if (!groundColor) { // a primeira camada decide o formato de todas
+      groundPacked = p.packed > 0;
+      const Uint32 use = SDL_GPU_TEXTUREUSAGE_SAMPLER | (groundPacked ? 0 : SDL_GPU_TEXTUREUSAGE_COLOR_TARGET);
+      groundColor = texture(formatOf(p, true), layerSide, layerSide, use, 11, maxLayers, SDL_GPU_TEXTURETYPE_2D_ARRAY);
+      groundRelief = texture(formatOf(q, false), layerSide, layerSide, use, 11, maxLayers, SDL_GPU_TEXTURETYPE_2D_ARRAY);
+    }
+    check(groundPacked == (p.packed > 0) && groundPacked == (q.packed > 0), "terrain: " + name + ": as camadas de chão precisam ser todas .png ou todas .bc7");
+    fill(groundColor, p, at), fill(groundRelief, q, at);
     return layerOf[name] = at;
   }
   bool askSky(const std::string &name) {
@@ -1093,9 +1144,10 @@ const Stage::Figure &Stage::figure(const std::string &map, const std::string &id
 }
 void Stage::card(const Figure &f, Card c) {
   auto &m = *my;
-  const float s = c.rect.x, flip = c.rect.y; // vêm provisoriamente em rect: escala e espelhado
+  // Vêm provisoriamente em rect: escala, espelhado e quanto alargar (0 = nada).
+  const float s = c.rect.x, flip = c.rect.y, wide = c.rect.z > 0 ? c.rect.z * s : s;
   const float left = flip ? -(f.w - f.ax) : -f.ax;
-  c.rect = {left / f.k * s, -(f.h - f.ay) / f.k * s, f.w / f.k * s, f.h / f.k * s};
+  c.rect = {left / f.k * wide, -(f.h - f.ay) / f.k * s, f.w / f.k * wide, f.h / f.k * s};
   c.uv = {f.x, f.y, f.x + f.w, f.y + f.h};
   if (flip)
     std::swap(c.uv.x, c.uv.z);
@@ -1228,14 +1280,14 @@ void Stage::chunk(const std::string &name) {
   for (Uint32 i = 0, count = number(); i < count; ++i) {
     struct {
       Uint16 id;
-      Uint8 flip, zero;
+      Uint8 flip, shape; // shape: largura nos 4 bits de cima, inclinação nos de baixo; 0 é a figura como ela é
       float x, y, z, scale, wind, r, g, b, through;
     } c;
     bytes(&c, sizeof c);
     check(c.id < figures.size(), "bloco " + name + ": figura fora da lista");
     Card k{};
-    k.at = {c.x, c.y, c.z, 0};
-    k.rect = {c.scale, float(c.flip), 0, 0};
+    k.at = {c.x, c.y, c.z, c.shape ? float(c.shape % 16 - 8) * .011f : 0};
+    k.rect = {c.scale, float(c.flip), c.shape ? 1 + float(c.shape / 16 - 8) * .045f : 0, 0};
     k.tint = {c.r, c.g, c.b, 1};
     k.kind = {c.wind, 0, 0, 0};
     k.stripe.w = c.through;

@@ -38,7 +38,7 @@ Os dois usam a mesma API da SDL. Um desvio importa: na SDL 3.4, o renderizador p
 
 ## Palco
 
-`src/media/palco` é a cena iluminada na placa (SDL_GPU, Vulkan), ligada por `screen.stage`. `Stage` recebe chão, figuras e fumaça, roda as passadas e devolve uma textura, que o `Canvas` desenha como qualquer outra. Os shaders ficam ao lado e, compilados, em `spv/`: depois de mudar um, rode `python3 tools/shaders.py`. Fumaça e riscos próximos entram depois das nuvens, que são calculadas em meia resolução e ampliadas pela profundidade. Sem janela, cada captura soma 16 amostras do mesmo instante; na janela, a história entre quadros faz esse papel.
+`src/media/palco` é a cena iluminada na placa (SDL_GPU, Vulkan), ligada por `screen.stage`. `Stage` recebe chão, figuras e fumaça, roda as passadas e devolve uma textura, que o `Canvas` desenha como qualquer outra. Os shaders ficam ao lado e, compilados, em `spv/`: depois de mudar um, rode `python3 tools/shaders.py`. As imagens entram em PNG ou em `.bc7`, feito por `src/folhas` e [tools/folhas.py](../tools/folhas.py). Fumaça e riscos próximos entram depois das nuvens, que são calculadas em meia resolução e ampliadas pela profundidade. Sem janela, cada captura soma 16 amostras do mesmo instante; na janela, a história entre quadros faz esse papel.
 
 ## Acrescentar algo
 

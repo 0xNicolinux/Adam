@@ -36,7 +36,7 @@ python3 tools/adam.py check ../adam-jogos/meu-jogo --shot
 
 ## Conferir
 
-O `check` joga `smoke.jsonl` do começo ao fim. Ao mesmo tempo, joga metade, salva, continua a partir do save em outro processo e compara todos os quadros. No final confere `expected.json`. Assim ele pega sorteio fora do estado, variável esquecida fora de `s` e regra que não chega ao fim.
+O `check` desenha a abertura antes do primeiro passo, como a janela faz, e joga `smoke.jsonl` do começo ao fim. Ao mesmo tempo, joga metade, salva, continua a partir do save em outro processo e compara todos os quadros. No final confere `expected.json`. Assim ele pega sorteio fora do estado, variável esquecida fora de `s` e regra que não chega ao fim.
 
 | Arquivo do jogo | Conteúdo |
 |---|---|

@@ -373,6 +373,10 @@ Cena de 2D com profundidade, iluminada na placa de vídeo: figuras viradas para 
 
 Cada entrada do mapa é `[folha, x, y, w, h, âncora x, âncora y, pixels por unidade, fundo]`. A folha é `folha.png` (cor), `folha_n.png` (normal em RG, profundidade em B, faixa em A) e `folha_m.png` (oclusão, rugosidade, metal, pintura); só a cor é obrigatória. Camadas de chão são `nome.png` e `nome_n.png` de 1024 × 1024.
 
+Com a arte pronta, `python3 tools/folhas.py PASTA/assets --guardar OUTRA_PASTA` troca os PNG por `.bc7`, comprimidos para a placa e já com os tamanhos menores: um quarto da memória de vídeo e abertura mais rápida. Se houver PNG e `.bc7`, vale o PNG. As camadas de chão precisam estar todas no mesmo formato, e uma imagem também usada com `image()` continua em PNG (`--menos NOME`).
+
+No `.bloco`, o último byte de cada figura varia a forma: os 4 bits altos mudam a largura e os 4 baixos, a inclinação; zero deixa como está. Assim a mesma árvore não se repete lado a lado.
+
 A captura soma várias amostras do mesmo instante, então o mesmo estado dá a mesma imagem na mesma placa. `--live` captura como a janela, com a história entre quadros, para procurar cintilação.
 
 Cada `layer` custa uma tela inteira: use poucas por quadro e desenhe várias peças em cada uma. `layer` e `light` funcionam dentro de `camera`; `backdrop` não funciona dentro delas. A captura sem janela e a janela usam as mesmas contas, por isso não há shaders livres.

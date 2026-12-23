@@ -59,7 +59,14 @@ target_link_libraries(adam_media PUBLIC adam_core SDL3::SDL3
 add_executable(adam app/main.cpp app/player.cpp)
 target_link_libraries(adam PRIVATE adam_media)
 
-foreach(target adam_core adam_media adam)
+# Comprime a arte do palco (tools/folhas.py). O jogo pronto não precisa dele.
+add_executable(folhas folhas/main.cpp third_party/bc7enc/bc7enc.cpp)
+target_link_libraries(folhas PRIVATE adam_media)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  set_source_files_properties(third_party/bc7enc/bc7enc.cpp PROPERTIES COMPILE_OPTIONS "-w")
+endif()
+
+foreach(target adam_core adam_media adam folhas)
   if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(${target} PRIVATE -Wall -Wextra)
   elseif(MSVC)
@@ -68,4 +75,5 @@ foreach(target adam_core adam_media adam)
 endforeach()
 if(MINGW)
   target_link_options(adam PRIVATE -static)
+  target_link_options(folhas PRIVATE -static)
 endif()

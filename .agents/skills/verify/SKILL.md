@@ -29,7 +29,7 @@ A suíte não abre janela nem dispositivo de som. Mudou `src/app/player.cpp`, `c
 python3 tools/adam.py check ../adam-jogos/nome --shot
 ```
 
-Joga `smoke.jsonl` e as fitas de `fitas/`, refaz a segunda metade a partir de um save, compara os estados quadro a quadro, confere
+Desenha a abertura, antes do primeiro passo, como a janela faz (`first_frame` no relatório). Joga `smoke.jsonl` e as fitas de `fitas/`, refaz a segunda metade a partir de um save, compara os estados quadro a quadro, confere
 `expected.json` e salva a captura em uma pasta nova. Abra a imagem: o código de saída zero não avalia
 a aparência. Para ver a partida toda numa imagem: `python3 tools/movie.py PASTA build/folha.png --every 60`.
 Com Visual Studio, passe `--exe build/Release/adam.exe`.
