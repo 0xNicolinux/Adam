@@ -7,20 +7,6 @@
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github"
     },
-    "audio-design": {
-      "commit": "2edd54a2af7234030770e862b155057df79988be",
-      "computedHash": "25322f6d81b0eb243bcfe2c890252cb6fc986481ed1ff6995dfb9c0dc31ea2d6",
-      "skillPath": "skills/disciplines/audio-design/SKILL.md",
-      "source": "gamedev-skills/awesome-gamedev-agent-skills",
-      "sourceType": "github"
-    },
-    "camera-systems": {
-      "commit": "2edd54a2af7234030770e862b155057df79988be",
-      "computedHash": "8e251db4188a58d83ac25712bd1ef84193563835c7728096f8d91b8dd00f2817",
-      "skillPath": "skills/disciplines/camera-systems/SKILL.md",
-      "source": "gamedev-skills/awesome-gamedev-agent-skills",
-      "sourceType": "github"
-    },
     "card-game": {
       "commit": "2edd54a2af7234030770e862b155057df79988be",
       "computedHash": "736cee13df6815c77e8792029789967531e9f82e5ddea6c8c6cd59e53dcd1977",
@@ -63,13 +49,6 @@
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github"
     },
-    "game-feel": {
-      "commit": "2edd54a2af7234030770e862b155057df79988be",
-      "computedHash": "46e1d4adef01ae2b63aa69ca6faa41d1830da3088a04f6655eeb1bc29e6c7cb2",
-      "skillPath": "skills/disciplines/game-feel/SKILL.md",
-      "source": "gamedev-skills/awesome-gamedev-agent-skills",
-      "sourceType": "github"
-    },
     "game-jam": {
       "commit": "2edd54a2af7234030770e862b155057df79988be",
       "computedHash": "99e57f023f3edabe57ef29a101aabe761a698f263e256898880e728559d965d9",
@@ -91,31 +70,10 @@
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github"
     },
-    "game-visuals": {
-      "commit": "2edd54a2af7234030770e862b155057df79988be",
-      "computedHash": "b20e36f0b1843471873bd8f64bb85989d5ba5c55001750a9fd138454216d822b",
-      "skillPath": "skills/disciplines/game-visuals/SKILL.md",
-      "source": "gamedev-skills/awesome-gamedev-agent-skills",
-      "sourceType": "github"
-    },
-    "input-systems": {
-      "commit": "2edd54a2af7234030770e862b155057df79988be",
-      "computedHash": "cd3ba91871c053ef9847837024f83eb9153d3d44af8f830bb77b74a714da502e",
-      "skillPath": "skills/disciplines/input-systems/SKILL.md",
-      "source": "gamedev-skills/awesome-gamedev-agent-skills",
-      "sourceType": "github"
-    },
     "itch-publish": {
       "commit": "2edd54a2af7234030770e862b155057df79988be",
       "computedHash": "dbf1b6bda595410978437f4e9f7d971b4321cb95b325e45563c0e7c6fbfd64dc",
       "skillPath": "skills/workflows/itch-publish/SKILL.md",
-      "source": "gamedev-skills/awesome-gamedev-agent-skills",
-      "sourceType": "github"
-    },
-    "level-design": {
-      "commit": "2edd54a2af7234030770e862b155057df79988be",
-      "computedHash": "1b1b4eb134384bf6a4b11e5084e4376d17b4dc07d3315e285e3a4fdb219a0f66",
-      "skillPath": "skills/disciplines/level-design/SKILL.md",
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github"
     },
@@ -130,13 +88,6 @@
       "commit": "2edd54a2af7234030770e862b155057df79988be",
       "computedHash": "0fa871a891dffab28e1a04e55e9f9f3caadfebfe143cc431f0b36faeb70bbd10",
       "skillPath": "skills/disciplines/physics-tuning/SKILL.md",
-      "source": "gamedev-skills/awesome-gamedev-agent-skills",
-      "sourceType": "github"
-    },
-    "platformer": {
-      "commit": "2edd54a2af7234030770e862b155057df79988be",
-      "computedHash": "4d7e13c50dcb40767dbdc6962cb83be1073c0d7165de6bae99932f9ccdb968c5",
-      "skillPath": "skills/genres/platformer/SKILL.md",
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github"
     },
@@ -172,13 +123,6 @@
       "commit": "2edd54a2af7234030770e862b155057df79988be",
       "computedHash": "7ae3719463b4854c81bafd55e1f981ce5af87937849786e92b20ba90664c9399",
       "skillPath": "skills/genres/rpg/SKILL.md",
-      "source": "gamedev-skills/awesome-gamedev-agent-skills",
-      "sourceType": "github"
-    },
-    "save-systems": {
-      "commit": "2edd54a2af7234030770e862b155057df79988be",
-      "computedHash": "3ec5ef2052ef8b189a7c4ba8e16c807430a2cf8ece9b1de2a4ffce3a0239f43f",
-      "skillPath": "skills/disciplines/save-systems/SKILL.md",
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github"
     },

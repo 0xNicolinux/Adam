@@ -6,7 +6,7 @@ Toda a arte, os sons e as fontes desta pasta vêm de obras em **CC0 1.0** (domí
 |---|---|---|
 | Carros | 3D Car Low Poly Free | https://opengameart.org/content/3d-car-low-poly-free |
 | Árvores, pedras, moitas | Stylized Nature MegaKit, Quaternius | https://quaternius.com |
-| Prédios | City Kit Commercial, Kenney | https://kenney.nl/assets/city-kit-commercial |
+| Prédios | Desenhados por `arte/predios.py`, também em CC0 | este repositório |
 | Palmeira, poste, cidade | Warped Miami Synth, Ansimuz | https://opengameart.org/content/warped-miami-synth |
 | Abeto, céu e mata do vale | Magical Road, Ansimuz | https://opengameart.org/content/magical-road-pixel-art-environment |
 | Fundo de montanhas | Mountain at Dusk, Ansimuz | https://opengameart.org/content/mountain-at-dusk-background |

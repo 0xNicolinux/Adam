@@ -111,10 +111,12 @@ Objetivo: dar à Adam o que falta para jogos 2D com acabamento de indie grande, 
 
 ### 9. Guias para agentes e versão 2.0
 
-- [ ] Reescrever as skills de plataforma, câmera, fases, sensação de jogo e visual para a API da Adam. Hoje elas citam Godot e Unity.
-- [ ] Refazer o modelo de plataforma e criar um de chefe.
-- [ ] Atualizar os outros modelos e o Quinta Marcha, com prédios da pista noturna melhores.
-- [ ] Tabela do que mudou da 1.0 para a 2.0.
+- [x] Reescrever as skills de plataforma, câmera, fases, sensação de jogo e visual para a API da Adam. Hoje elas citam Godot e Unity.
+- [x] Refazer o modelo de plataforma e criar um de chefe.
+- [x] Atualizar os outros modelos e o Quinta Marcha, com prédios da pista noturna melhores.
+- [x] Tabela do que mudou da 1.0 para a 2.0.
+
+**Feito.** Oito skills escritas para a Adam; as antigas, com código de Godot e Unity, saíram do repositório. A Avenida Neon ganhou prédios próprios, e a música da demo volta com o save. A suíte passou no Linux; a do Windows só roda no GitHub, depois do push.
 
 **Pronto quando:** a suíte passar no Linux e no Windows do GitHub.
 

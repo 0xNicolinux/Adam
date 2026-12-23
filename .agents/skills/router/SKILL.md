@@ -33,11 +33,11 @@ ela resolver algo que a primeira não cobre. Uma correção pontual costuma pedi
 
 ## Como aplicar na Adam
 
-- Essas skills foram escritas para outras engines. Aproveite a técnica e os números, e implemente com
-  a [API da Adam](../../../docs/api.md). Os trechos de Godot, Unity e outras são exemplos: não traga
-  a engine nem o framework deles.
+- `platformer`, `camera-systems`, `level-design`, `game-feel`, `game-visuals`, `audio-design`,
+  `input-systems` e `save-systems` foram escritas para a Adam. As outras vêm de outras engines:
+  aproveite a técnica e os números, e implemente com a [API da Adam](../../../docs/api.md).
 - `game-loop`, `prototype-fast` e `game-jam` mandam escolher uma direção e começar. Aqui a direção
   vem do briefing.
-- A Adam é só 2D e não tem shaders: `shader-programming`, `fps-shooter` e trechos de 3D não se aplicam.
+- A Adam é só 2D e não aceita shaders próprios (os efeitos prontos estão em `game-visuals`): `shader-programming`, `fps-shooter` e trechos de 3D não se aplicam.
 - Confira em [direção de arte](../../../docs/direcao-de-arte.md) o que a engine não faz antes de
   prometer um efeito.

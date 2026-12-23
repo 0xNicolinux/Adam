@@ -9,7 +9,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LOCAIS = {"adam-briefing", "router", "verify"}
+LOCAIS = {"adam-briefing", "router", "verify",
+          "audio-design", "camera-systems", "game-feel", "game-visuals",
+          "input-systems", "level-design", "platformer", "save-systems"}
 
 
 def folder_hash(folder):

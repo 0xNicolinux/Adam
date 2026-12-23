@@ -1,10 +1,10 @@
 <p align="center"><img src="docs/media/adam.png" alt="Logo da Adam: maçã desenhada em caracteres" width="220"></p>
 
-# Adam 1.0
+# Adam 2.0
 
 Engine de jogos 2D feita para agentes. Um agente cria o jogo, joga sem abrir janela, confere o resultado e entrega capturas para uma pessoa avaliar.
 
-[Jogar a demo](#jogue-a-demo) · [Criar um jogo](docs/agentes.md) · [API Lua](docs/api.md) · [Arquitetura](docs/arquitetura.md) · [Escolhas técnicas](docs/stack.md) · [Plano da 2.0](docs/plano.md) · [Vir da 0.6](docs/api.md#vir-da-06)
+[Jogar a demo](#jogue-a-demo) · [Criar um jogo](docs/agentes.md) · [API Lua](docs/api.md) · [Arquitetura](docs/arquitetura.md) · [Escolhas técnicas](docs/stack.md) · [Plano da 2.0](docs/plano.md) · [Vir da 1.0](docs/api.md#vir-da-10)
 
 ## Jogue a demo
 
@@ -13,7 +13,7 @@ Engine de jogos 2D feita para agentes. Um agente cria o jogo, joga sem abrir jan
 | | |
 |---|---|
 | ![Curva do Vale dos Pinheiros, de dia, com rivais à frente](docs/media/demo-sol.png) | ![Disputa na Serra do Poente, ao pôr do sol](docs/media/demo-poente.png) |
-| ![Pelotão na chuva do Passo da Garoa](docs/media/demo-chuva.png) | ![Dois carros lado a lado na Avenida Neon, à noite](docs/media/demo-noite.png) |
+| ![Pelotão na chuva do Passo da Garoa](docs/media/demo-chuva.png) | ![Avenida Neon à noite, com prédios e letreiros acesos](docs/media/demo-noite.png) |
 | ![Garagem com um carro na plataforma e barras de atributos](docs/media/demo-garagem.png) | ![Pódio com os três primeiros do campeonato](docs/media/demo-podio.png) |
 
 ### Windows 10 e 11

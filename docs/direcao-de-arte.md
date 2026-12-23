@@ -25,6 +25,8 @@ Detalhes na [API](api.md#desenho).
 - Imagens PNG e JPG com recorte, giro, espelho e cor.
 - Polígonos, contornos, degradês e cantos arredondados com borda suavizada.
 - Mistura aditiva (luz) e multiplicativa (sombra, tinta, papel).
+- Luz e escuridão, desfoque, brilho, reflexo, ondulação, vinheta, troca de paleta e camadas com profundidade.
+- Malha com textura, para capas, plantas e água, e folhas de sprites do Aseprite ou do Blender.
 - Qualquer tamanho de tela, inclusive retrato e pixel art com ampliação inteira.
 
 ## O que a engine não faz
@@ -32,7 +34,7 @@ Detalhes na [API](api.md#desenho).
 Avise o usuário antes de prometer:
 
 - 3D;
-- shaders e pós-processamento (granulado, vinheta, desfoque), a não ser desenhados com imagens e misturas;
-- animação esquelética (Spine, DragonBones): anime por quadros ou movendo partes com `transform`;
+- shaders próprios: só os efeitos prontos da API;
+- animação esquelética (Spine, DragonBones): anime por quadros, com `mesh` ou movendo partes com `transform`;
 - SVG, contorno e sombra automáticos de texto;
 - celular e navegador.

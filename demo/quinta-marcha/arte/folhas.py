@@ -108,17 +108,6 @@ def scenery():
     strip("abeto", load("d/x/magical*/M*/Layers/tree.png"))
     strip("palmeira", load("d/x/miami*/M*/Layers/palm-tree.png"))
     strip("poste", load("d/x/miami*/M*/Layers/highway.png").crop((262, 40, 284, 160)))
-    for n in (1, 2, 3, 4):  # janelas acesas, parede quase preta
-        a = np.asarray(load(f"p/predio{n}.png")).astype(int).copy()
-        r, g, b = a[..., 0], a[..., 1], a[..., 2]
-        glass = (b > r * 1.6) & (b > 90)
-        ys, xs = np.indices(glass.shape)
-        lit = rng.random((60, 60))[ys // 14 % 60, xs // 17 % 60]
-        wall = np.asarray(recolor(Image.fromarray(a.astype("uint8")), (14, 8, 44), (112, 46, 150))).astype(int)
-        for cut, tone in ((0, (34, 26, 92)), (.45, (255, 158, 84)), (.75, (255, 92, 138)), (.9, (120, 226, 240))):
-            pick = glass & (lit >= cut)
-            wall[pick, :3] = tone
-        strip(f"predio{n}", pixels(Image.fromarray(wall.astype("uint8")), 14, (10, 6, 30)))
 
 
 # --- Fundos: céu opaco e serra com transparência. A linha do horizonte fica em y=150 de 200

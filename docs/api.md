@@ -346,6 +346,24 @@ vignette(0.4)
 
 Cada `layer` custa uma tela inteira: use poucas por quadro e desenhe várias peças em cada uma. `layer` e `light` funcionam dentro de `camera`; `backdrop` não funciona dentro delas. A captura sem janela e a janela usam as mesmas contas, por isso não há shaders livres.
 
+## Vir da 1.0
+
+A 2.0 acrescenta quase tudo sem mexer no que havia. O que mudou de comportamento:
+
+| Na 1.0 | Na 2.0 |
+|---|---|
+| `adam.mix(s, g, v)` vale até fechar o jogo | fica em `s.mix` e entra no save |
+| música com `adam.play(..., {loop=true})` | ainda toca, mas some depois de um load; use `adam.loop` |
+| o mesmo som duas vezes no passo soma | toca uma vez; no máximo 6 iguais juntos (`max`) |
+| som alto demais distorce | a soma é limitada |
+| só o primeiro controle responde sem prefixo | qualquer controle responde; `p1` e `p2` separam |
+| campos `s.loops`, `s.mix`, `s.slot`, `s.rumble`, `s.quit`, `s.device` livres | são da engine |
+| `screen.pixel` com 60 quadros fixos | movimento suavizado acima de 60 Hz (`"smooth": false` desliga) |
+| F5, F6 e F9 no jogo empacotado | só durante o desenvolvimento |
+| progresso corrompido recomeça do zero | volta da cópia `.bak` |
+
+Fitas antigas continuam valendo. Um save da 1.0 abre, mas a música só volta na próxima troca de tela.
+
 ## Vir da 0.6
 
 A 1.0 é uma reescrita só 2D. O 3D existiu até o commit `6ae984a`. Nos 2D, saves, fitas e o que não está nesta tabela continuam iguais:

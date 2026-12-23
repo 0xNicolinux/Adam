@@ -10,31 +10,26 @@ local function modelo(c) return P.carros[c.modelo] end
 local function fase(s, nome) s.fase, s.t, s.foco = nome, 0, 1 end
 
 local function musica(s, nome, volume)
-  adam.hush(s, "musica", .3)
-  adam.mix(s, "musica", 1)
-  adam.play(s, nome, {loop=true, group="musica", volume=volume or .45, fade=.3})
+  adam.mix(s, "musica", {gain=1, muffle=0})
+  adam.loop(s, "musica", {key=nome, group="musica", volume=volume or .45, fade=.3})
 end
 
 -- Motor: seis gravações da mesma máquina em rotações crescentes, misturadas conforme o giro.
 local function motor_liga(s)
-  s.motor = {}
-  for i = 1, 6 do
-    s.motor[i] = 0
-    adam.mix(s, "m" .. i, 0)
-    adam.play(s, "motor" .. i, {loop=true, group="m" .. i, volume=.3})
-  end
+  local giros = {}
+  for i = 1, 6 do giros["motor" .. i] = 0 end
+  adam.loop(s, "motor", {layers=giros, group="motor", volume=.3, fade=.05})
 end
 local function motor_som(s, giro, volume)
-  if not s.motor then return end
+  local motor = s.loops and s.loops.motor
+  if not motor then return end
   local p = 1 + clamp(giro, 0, 1)*5
   for i = 1, 6 do
-    local v = math.floor(math.max(0, 1 - math.abs(p - i))*volume*20 + .5)/20
-    if v ~= s.motor[i] then s.motor[i] = v; adam.mix(s, "m" .. i, v) end
+    motor.layers["motor" .. i] = math.max(0, 1 - math.abs(p - i))*volume
   end
 end
 local function motor_desliga(s)
-  for i = 1, 6 do adam.hush(s, "m" .. i, .2) end
-  s.motor = nil
+  adam.loop(s, "motor", nil)
 end
 -- Marcha e giro só servem para o som e o painel.
 local function cambio(v, vmax)
@@ -354,7 +349,7 @@ end
 local function pausar(s, tap)
   if not tap.pause then return end
   s.pausa, s.foco = true, 1
-  motor_som(s, 0, 0); adam.mix(s, "musica", .3); adam.mix(s, "tempo", .3)
+  motor_som(s, 0, 0); adam.mix(s, "musica", {gain=.5, muffle=.6}); adam.mix(s, "tempo", .3)
   return true
 end
 
@@ -411,7 +406,7 @@ function step(s, input)
     local op = tap.pause and 1 or escolher(s, 3, tap)
     if op then
       s.pausa = nil
-      adam.mix(s, "musica", 1); adam.mix(s, "tempo", 1)
+      adam.mix(s, "musica", {gain=1, muffle=0}); adam.mix(s, "tempo", 1)
       if op == 2 then fechar_corrida(s); abrir_corrida(s)
       elseif op == 3 then fechar_corrida(s); abrir_titulo(s) end
     end
