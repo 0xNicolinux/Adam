@@ -319,5 +319,6 @@ void bindCommands(lua_State *l, Canvas &canvas) {
   luaL_setfuncs(l, commands, 1);
   lua_pop(l, 1);
   bindEffects(l, canvas);
+  bindStage(l, canvas);
 }
 } // namespace adam

@@ -38,6 +38,6 @@ ela resolver algo que a primeira não cobre. Uma correção pontual costuma pedi
   aproveite a técnica e os números, e implemente com a [API da Adam](../../../docs/api.md).
 - `game-loop`, `prototype-fast` e `game-jam` mandam escolher uma direção e começar. Aqui a direção
   vem do briefing.
-- A Adam é só 2D e não aceita shaders próprios (os efeitos prontos estão em `game-visuals`): `shader-programming`, `fps-shooter` e trechos de 3D não se aplicam.
+- A Adam é só 2D e não aceita shaders próprios (os efeitos prontos estão em `game-visuals`; o palco iluminado, em docs/api.md): `shader-programming`, `fps-shooter` e trechos de 3D não se aplicam.
 - Confira em [direção de arte](../../../docs/direcao-de-arte.md) o que a engine não faz antes de
   prometer um efeito.

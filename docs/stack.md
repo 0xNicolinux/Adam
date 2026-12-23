@@ -40,6 +40,7 @@ Versões e SHA-256 ficam em [cmake/dependencias.cmake](../cmake/dependencias.cma
 
 ## Limites aceitos
 
-- **Sem shaders.** A SDL 3.4 permite shaders no desenho 2D ([SDL_CreateGPURenderState](https://wiki.libsdl.org/SDL3/SDL_CreateGPURenderState)), só na GPU. A captura sem janela ficaria diferente do jogo, e a captura é o que o agente enxerga.
+- **Sem shaders do jogo.** A SDL 3.4 permite shaders no desenho 2D ([SDL_CreateGPURenderState](https://wiki.libsdl.org/SDL3/SDL_CreateGPURenderState)), só na GPU. A captura sem janela ficaria diferente do jogo, e a captura é o que o agente enxerga. A exceção é o palco, opcional: seus shaders vêm prontos, em SPIR-V, e a captura usa a mesma placa e o mesmo caminho da janela. Em troca, esses jogos exigem Vulkan e não capturam numa máquina sem placa.
+- **AgX.** O mapeamento de tons do palco usa o ajuste polinomial de Benjamin Wrensch (MIT).
 - **Copiar o estado custa.** A cada passo o estado passa de Lua para JSON e volta. Serve a centenas de entidades, não a dezenas de milhares.
 - **Mesma plataforma.** O replay é idêntico na mesma compilação. Entre sistemas, funções como `math.sin` podem divergir no último dígito.

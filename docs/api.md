@@ -344,6 +344,37 @@ blend("multiply") box(0,0,960,540,0xfff0e0) blend("normal") -- esquenta as cores
 vignette(0.4)
 ```
 
+### Palco
+
+Cena de 2D com profundidade, iluminada na placa de vídeo: figuras viradas para a câmera, com mapas de relevo e material, sobre um chão em grade, com sombra, água, nuvens, névoa e acabamento de cinema. A jogabilidade continua no plano `z = 0`. Precisa de `"screen": {"stage": true}` e de uma placa com Vulkan, também na captura sem janela; os outros jogos seguem desenhando pela CPU. Há um exemplo curto em [tests/palco.py](../tests/palco.py).
+
+`stage(opções, fn)` desenha a cena no lugar da tela inteira; o que vier depois, como o HUD, fica por cima. x é para a frente, y para cima e z para a câmera. Cor aceita `0xRRGGBB` ou `{r,g,b}` linear, que pode passar de 1.
+
+| Opção | Campos |
+|---|---|
+| time | segundos, para vento, ondas e nuvens |
+| camera | x, y, z, vx, vy, vz (por segundo), yaw, pitch, roll, focal (na unidade da tela), focus, blur, shutter |
+| sun | dir={x,y,z}, color, power, size, disc, clouds (sombra das nuvens), halo, near, far, at (alcance das sombras) |
+| sky | a, b (panoramas .hdr de assets/), mix, power, yaw_a, yaw_b, bounce |
+| fog · wind | density, drop, start, max, tint · x, z, power |
+| water | level, waves, foam, rough, color, absorb |
+| clouds | base, top, cover, density, size, tint |
+| look | exposure, bloom, rays, grain, vignette, saturation, contrast, sharpen, shadows, lights, wet, quality (0.4 a 1: fração da resolução) |
+
+| Dentro de `fn` | Desenha |
+|---|---|
+| card(mapa, id, x,y,z [,opções]) | figura de `mapa_mapa.json`: `scale`, `angle`, `flip`, `tint`, `alpha`, `vx vy vz spin` (borrão de movimento), `wind`, `glow`, `base` e `stripe` (cores de pintura), `through` (luz que atravessa folhas), `shadow=false`, `light=k` (imagem que já vem iluminada) e `soft` (borda que se desfaz) |
+| puff(x,y,z,raio,cor [,alfa [,brilho [,raio vertical [,semente]]]]) | fumaça iluminada ou, com brilho, luz |
+| streak(x1,y1,z1,x2,y2,z2,largura,cor [,alfa [,brilho [,largura no fim]]]) | risco: cabo, rastro, faísca, raio |
+| static(chave, fn) | figuras que não mudam, montadas uma vez |
+| terrain(chave, fn) | chão: na primeira vez, `fn` devolve `x`, `z`, `h`, `layers`, `weights` e `size` |
+| chunk(nome) | `nome.bloco` de assets/: chão e figuras prontos, no formato lido por `Stage::chunk` |
+| preload(folha) | começa a ler uma folha antes de ela aparecer |
+
+Cada entrada do mapa é `[folha, x, y, w, h, âncora x, âncora y, pixels por unidade, fundo]`. A folha é `folha.png` (cor), `folha_n.png` (normal em RG, profundidade em B, faixa em A) e `folha_m.png` (oclusão, rugosidade, metal, pintura); só a cor é obrigatória. Camadas de chão são `nome.png` e `nome_n.png` de 1024 × 1024.
+
+A captura soma várias amostras do mesmo instante, então o mesmo estado dá a mesma imagem na mesma placa. `--live` captura como a janela, com a história entre quadros, para procurar cintilação.
+
 Cada `layer` custa uma tela inteira: use poucas por quadro e desenhe várias peças em cada uma. `layer` e `light` funcionam dentro de `camera`; `backdrop` não funciona dentro delas. A captura sem janela e a janela usam as mesmas contas, por isso não há shaders livres.
 
 ## Vir da 1.0

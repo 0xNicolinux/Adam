@@ -27,14 +27,15 @@ Detalhes na [API](api.md#desenho).
 - Mistura aditiva (luz) e multiplicativa (sombra, tinta, papel).
 - Luz e escuridão, desfoque, brilho, reflexo, ondulação, vinheta, troca de paleta e camadas com profundidade.
 - Malha com textura, para capas, plantas e água, e folhas de sprites do Aseprite ou do Blender.
+- Palco: figuras 2D com relevo e material, iluminadas na placa, com sombra, água, nuvens e acabamento de cinema (exige Vulkan).
 - Qualquer tamanho de tela, inclusive retrato e pixel art com ampliação inteira.
 
 ## O que a engine não faz
 
 Avise o usuário antes de prometer:
 
-- 3D;
-- shaders próprios: só os efeitos prontos da API;
+- modelos 3D em jogo: o palco usa imagens, e a câmera pouco gira;
+- shaders próprios: só os efeitos prontos da API e do palco;
 - animação esquelética (Spine, DragonBones): anime por quadros, com `mesh` ou movendo partes com `transform`;
 - SVG, contorno e sombra automáticos de texto;
 - celular e navegador.

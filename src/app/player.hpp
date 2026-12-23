@@ -9,7 +9,7 @@
 namespace adam {
 struct Options {
   std::string folder, replay, record, trace, digest, load, save, shot, wav, persist;
-  bool agent = false, headless = false, released = false; // released: jogo empacotado
+  bool agent = false, headless = false, released = false, live = false; // released: jogo empacotado
   int frames = -1, scale = 1;
 };
 
@@ -33,6 +33,8 @@ private:
   SDL_Window *window = nullptr;
   SDL_Surface *surface = nullptr;
   SDL_Renderer *renderer = nullptr;
+  SDL_GPUDevice *gpu = nullptr; // só com o palco
+  SDL_Texture *page = nullptr;  // onde o palco desenha sem janela
   std::unique_ptr<Canvas> canvas;
   std::unique_ptr<Audio> audio;
   std::ofstream record, trace, digest;
@@ -40,6 +42,7 @@ private:
 
   void openWindow();
   void openSurface();
+  SDL_Renderer *stageRenderer(SDL_Window *where);
   Canvas &picture(); // cria a tela na primeira captura
   void step(const J &input);
   void observe(const J &input); // trace e digest

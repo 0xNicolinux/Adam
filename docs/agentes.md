@@ -66,6 +66,7 @@ build/adam ../adam-jogos/nome --headless --replay ../adam-jogos/nome/smoke.jsonl
 | --digest arquivo | um número por campo do estado, a cada quadro: compara partidas sem guardar tudo |
 | --load · --save | começa de um save · salva no fim |
 | --shot · --scale N | captura .png ou .bmp · N vezes maior |
+| --live | no palco, captura como a janela, com a história entre quadros |
 | --wav | grava o som |
 | --persist | onde ler e gravar `s.persist` |
 

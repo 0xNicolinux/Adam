@@ -19,6 +19,7 @@ F11 tela cheia, F12 captura.
   --load / --save    save para começar / para guardar no fim
   --shot imagem      captura o último quadro (.png ou .bmp)
   --scale N          capturas N vezes maiores (1 a 8)
+  --live             desenha cada quadro como na janela, com a história do antisserrilhado
   --wav arquivo      grava o som da partida sem janela
   --persist arquivo  onde guardar s.persist
 )";
@@ -58,6 +59,8 @@ static adam::Options parse(int argc, char **argv) {
       o.headless = true;
     else if (arg == "--frames")
       o.frames = number(0, 10000000);
+    else if (arg == "--live")
+      o.live = true;
     else if (arg == "--scale")
       o.scale = number(1, 8);
     else if (arg == "--replay")

@@ -1,6 +1,7 @@
 #pragma once
 #include "assets.hpp"
 #include "core/script.hpp"
+#include "palco/palco.hpp"
 #include "shapes.hpp"
 #include <optional>
 
@@ -8,6 +9,7 @@ namespace adam {
 // Tela lógica do jogo, lida de scene.json: "screen": {"w":320,"h":180,"pixel":true}.
 struct Screen {
   int w = 960, h = 540;
+  bool stage = false; // cena iluminada na placa (palco): precisa de Vulkan
   bool pixel = false; // pixel art: sem borda suavizada nem filtro nas imagens
   // Campos que a janela interpola em telas acima de 60 Hz ("smooth").
   std::vector<std::string> smooth{"entities.*.x", "entities.*.y", "cam.x", "cam.y"};
@@ -27,11 +29,14 @@ public:
   // Texto da própria engine (erros), sem passar pelo Lua.
   // A placa perdeu o conteúdo dos alvos (troca de tela cheia no Windows).
   void forget();
+  // Na janela os quadros têm história; numa captura, não.
+  bool live = false;
   void message(const std::string &title, const std::string &body);
 
 private:
   friend struct Commands;
   friend struct Effects;
+  friend struct StageCommands;
   enum class Blend { normal, add, multiply };
   struct TextureFree {
     void operator()(SDL_Texture *t) const { SDL_DestroyTexture(t); }
@@ -68,6 +73,8 @@ private:
   Screen screen;
   bool software;
   std::unique_ptr<Loaded> now;
+  std::unique_ptr<Stage> stage;
+  bool staging = false; // dentro de stage(...)
   float scale = 1; // pixels da tela por unidade lógica
   float reading = 1; // tamanho do texto escolhido pelo jogador
   unsigned long count = 0;

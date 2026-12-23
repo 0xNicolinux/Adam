@@ -34,6 +34,7 @@ Screen Screen::of(const J &scene) {
       *field = v;
     }
   out.pixel = it->value("pixel", J(false)) == true;
+  out.stage = it->value("stage", J(false)) == true;
   return out;
 }
 
@@ -80,6 +81,7 @@ void Canvas::begin() {
   pose = {};
   depth = 0;
   caching = false;
+  staging = false;
   layers = 0;
   clip.reset();
   SDL_SetRenderClipRect(r, nullptr);
@@ -133,6 +135,7 @@ void Canvas::reload(const J &state) {
   auto old = std::move(now);
   const auto before = loaded;
   loaded = 0;
+  stage.reset(); // os assets podem ter mudado
   try {
     now = open();
     draw(state);
@@ -300,7 +303,23 @@ void Canvas::quad(const Image &img, Quad q) {
   SDL_SetTextureScaleMode(t, q.nearest ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR);
   SDL_SetTextureColorModFloat(t, c.r, c.g, c.b);
   SDL_SetTextureAlphaModFloat(t, c.a);
-  if (q.flip || q.angle != 0)
+  if (q.area.w > 2 * float(screen.w) || q.area.h > 2 * float(screen.h)) {
+    // O desenho por software monta a imagem inteira já ampliada: um capim rente à câmera pediria
+    // gigabytes. Em triângulos, só o pedaço que aparece é calculado.
+    const Pose at = Pose{}.then(q.area.x + q.area.w / 2, q.area.y + q.area.h / 2, q.angle, 1);
+    SDL_Vertex v[4];
+    for (int n = 0; n < 4; ++n) {
+      const bool right = n == 1 || n == 2, low = n > 1;
+      v[n].position = at.apply({(right ? .5f : -.5f) * q.area.w, (low ? .5f : -.5f) * q.area.h});
+      v[n].color = c;
+      v[n].tex_coord = {(q.source.x + (right != q.flip ? q.source.w : 0)) / img.w,
+                        (q.source.y + (low ? q.source.h : 0)) / img.h};
+    }
+    constexpr int index[] = {0, 1, 2, 0, 2, 3};
+    SDL_SetTextureColorModFloat(t, 1, 1, 1);
+    SDL_SetTextureAlphaModFloat(t, 1);
+    SDL_RenderGeometry(r, t, v, 4, index, 6);
+  } else if (q.flip || q.angle != 0)
     SDL_RenderTextureRotated(r, t, &q.source, &q.area, double(q.angle), nullptr,
                              q.flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
   else

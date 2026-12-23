@@ -4,6 +4,7 @@
 #include <SDL3_ttf/SDL_ttf.h>
 #include <map>
 #include <memory>
+#include <vector>
 
 // Arquivos de assets/ e fontes. As imagens saem com alfa pré-multiplicado, que é o que o
 // Canvas mistura: sem borda escura na redução e com "multiply" exato.
@@ -18,6 +19,8 @@ using SurfacePtr = std::unique_ptr<SDL_Surface, SurfaceFree>;
 fs::path findAsset(const fs::path &assets, const std::string &name,
                    std::initializer_list<const char *> extensions);
 SurfacePtr loadImage(const fs::path &file);
+SurfacePtr readPixels(const fs::path &file); // RGBA de 8 bits, como está no arquivo
+std::vector<float> readHdr(const fs::path &file, int &w, int &h); // RGB em ponto flutuante
 
 struct TextStyle {
   std::string font = "sans"; // "sans", "bold" ou um .ttf/.otf de assets/

@@ -6,6 +6,7 @@
 #define STB_IMAGE_STATIC
 #define STBI_ONLY_PNG
 #define STBI_ONLY_JPEG
+#define STBI_ONLY_HDR
 #define STBI_NO_STDIO
 #define STBI_MAX_DIMENSIONS 8192
 #if defined(__GNUC__)
@@ -33,7 +34,7 @@ fs::path findAsset(const fs::path &assets, const std::string &name,
   }
   return {};
 }
-SurfacePtr loadImage(const fs::path &file) {
+SurfacePtr readPixels(const fs::path &file) {
   const auto bytes = readFile(file);
   int w = 0, h = 0, n = 0;
   const std::unique_ptr<stbi_uc, decltype(&stbi_image_free)> pixels(
@@ -45,8 +46,23 @@ SurfacePtr loadImage(const fs::path &file) {
   const SurfacePtr view(
       SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_RGBA32, pixels.get(), w * 4));
   SurfacePtr out(view ? SDL_DuplicateSurface(view.get()) : nullptr);
-  check(out && SDL_PremultiplySurfaceAlpha(out.get(), false), SDL_GetError());
+  check(out != nullptr, SDL_GetError());
   return out;
+}
+SurfacePtr loadImage(const fs::path &file) {
+  auto out = readPixels(file);
+  check(SDL_PremultiplySurfaceAlpha(out.get(), false), SDL_GetError());
+  return out;
+}
+std::vector<float> readHdr(const fs::path &file, int &w, int &h) {
+  const auto bytes = readFile(file);
+  int n = 0;
+  const std::unique_ptr<float, decltype(&stbi_image_free)> pixels(
+      stbi_loadf_from_memory(reinterpret_cast<const stbi_uc *>(bytes.data()), int(bytes.size()), &w,
+                             &h, &n, 3),
+      stbi_image_free);
+  check(pixels != nullptr, "HDRI ilegível: " + textOf(file.filename()));
+  return {pixels.get(), pixels.get() + size_t(w) * size_t(h) * 3};
 }
 
 Fonts::Fonts(fs::path where) : assets(std::move(where)) {

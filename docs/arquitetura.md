@@ -36,6 +36,10 @@ O Lua é compilado como C++: um erro vira exceção, os destrutores rodam e nenh
 
 Os dois usam a mesma API da SDL. Um desvio importa: na SDL 3.4, o renderizador por software troca a mistura de cores quando dois triângulos formam um retângulo de uma cor só. O contorno está em `Canvas::mesh`, e tests/desenho.py mede cada forma em cada mistura.
 
+## Palco
+
+`src/media/palco` é a cena iluminada na placa (SDL_GPU, Vulkan), ligada por `screen.stage`. `Stage` recebe chão, figuras e fumaça, roda as passadas e devolve uma textura, que o `Canvas` desenha como qualquer outra. Os shaders ficam ao lado e, compilados, em `spv/`: depois de mudar um, rode `python3 tools/shaders.py`. Sem janela, cada captura soma 16 amostras do mesmo instante; na janela, a história entre quadros faz esse papel.
+
 ## Acrescentar algo
 
 1. Função de regras: um arquivo de `src/api`, em Lua. Só vá para C++ se medir que precisa.

@@ -33,7 +33,10 @@ Player::Player(Options o)
 Player::~Player() {
   audio.reset();
   canvas.reset();
+  SDL_DestroyTexture(page);
   SDL_DestroyRenderer(renderer);
+  if (gpu)
+    SDL_DestroyGPUDevice(gpu);
   SDL_DestroySurface(surface);
   SDL_DestroyWindow(window);
   SDL_Quit();
@@ -45,14 +48,32 @@ void Player::openWindow() {
   window = SDL_CreateWindow(game.title().c_str(), screen.w * by, screen.h * by,
                             SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
   check(window, SDL_GetError());
-  renderer = SDL_CreateRenderer(window, nullptr);
+  renderer = screen.stage ? stageRenderer(window) : SDL_CreateRenderer(window, nullptr);
   check(renderer, SDL_GetError());
   SDL_SetRenderVSync(renderer, 1);
   SDL_SetRenderLogicalPresentation(renderer, screen.w, screen.h,
                                    screen.pixel ? SDL_LOGICAL_PRESENTATION_INTEGER_SCALE
                                                 : SDL_LOGICAL_PRESENTATION_LETTERBOX);
 }
+// O palco usa a placa. Os shaders são SPIR-V, então o caminho é sempre o Vulkan.
+SDL_Renderer *Player::stageRenderer(SDL_Window *where) {
+  auto *device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, false, "vulkan");
+  check(device, std::string("este jogo precisa de uma placa de vídeo com Vulkan: ") + SDL_GetError());
+  gpu = device;
+  return SDL_CreateGPURenderer(device, where);
+}
 void Player::openSurface() {
+  if (screen.stage) {
+    SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
+    check(SDL_Init(SDL_INIT_VIDEO), SDL_GetError());
+    renderer = stageRenderer(nullptr);
+    check(renderer, SDL_GetError());
+    page = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET,
+                             screen.w * options.scale, screen.h * options.scale);
+    check(page && SDL_SetRenderTarget(renderer, page), SDL_GetError());
+    SDL_SetRenderLogicalPresentation(renderer, screen.w, screen.h, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+    return;
+  }
   surface = SDL_CreateSurface(screen.w * options.scale, screen.h * options.scale,
                               SDL_PIXELFORMAT_RGBA32);
   check(surface, SDL_GetError());
@@ -66,6 +87,7 @@ Canvas &Player::picture() {
     if (!renderer)
       openSurface();
     canvas = std::make_unique<Canvas>(renderer, pathOf(options.folder), screen);
+    canvas->live = window != nullptr || options.live;
   }
   return *canvas;
 }

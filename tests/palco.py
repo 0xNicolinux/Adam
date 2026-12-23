@@ -1,0 +1,90 @@
+"""Palco: luz, sombra, figura, material e repetição. Só roda onde há uma placa com Vulkan."""
+
+import json
+import struct
+import subprocess
+import sys
+import zlib
+
+from support import EXE, adam, agent, game, picture, write
+
+SCENE = {"screen": {"w": 320, "h": 180, "stage": True}}
+CARD = {"bloco": ["quadro", 0, 0, 32, 32, 16, 32, 8, 0]}
+LOOK = "look={bloom=0, grain=0, vignette=0, sharpen=0}"
+
+
+def draws(sun, body, more=""):
+    return f"""function draw(s)
+      stage({{time=0, camera={{x=0, y=6, z=30, focal=240, shutter=0}}, sun={{dir={{0.5, 0.6, 0.6}}, power={sun}, disc=0}},
+        {more} {LOOK}}}, function()
+        terrain("chao", function()
+          local x, z, h, w = {{}}, {{}}, {{}}, {{}}
+          for i = 0, 40 do x[#x + 1] = -40 + i * 2 end
+          for i = 0, 30 do z[#z + 1] = 20 - i * 2 end
+          for i = 1, #x * #z do h[i] = 0 w[i] = 1 end
+          return {{x=x, z=z, h=h, layers={{"chao"}}, weights={{w}}, size={{8}}}}
+        end)
+        {body}
+      end)
+      box(0, 0, 20, 20, 0xff0000)
+    end"""
+
+
+def png(path, w, h, color):
+    def part(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    rows = (b"\0" + bytes(color) * w) * h
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+                     + part(b"IDAT", zlib.compress(rows)) + part(b"IEND", b""))
+
+
+with game(SCENE) as folder:
+    write(folder, draw="function draw(s) stage({}, function() end) end")
+    probe = subprocess.run([EXE, str(folder), "--headless", "--frames", "1", "--shot", str(folder / "a.bmp")],
+                           capture_output=True, encoding="utf8", timeout=60)
+    if probe.returncode and "Vulkan" in probe.stderr:
+        print("sem placa com Vulkan: teste pulado")
+        sys.exit(77)
+    assert probe.returncode == 0, probe.stderr
+
+    a = folder / "assets"
+    png(a / "chao.png", 1024, 1024, (150, 150, 150)), png(a / "chao_n.png", 1024, 1024, (128, 128, 200))
+    png(a / "quadro.png", 32, 32, (40, 200, 40))
+    (a / "teste_mapa.json").write_text(json.dumps(CARD))
+    body = 'card("teste", "bloco", 0, 0, 0, {scale=3})'
+
+    # O sol ilumina, a figura aparece com a cor dela e o HUD fica por cima, sem luz.
+    day = picture(folder, draws(3, body))
+    assert day(10, 10) == (255, 0, 0)
+    r, g, b = day(160, 90)
+    assert g > r + 40 and g > b + 40, ("figura", r, g, b)
+    assert all(day(x, 90)[1] > 120 for x in range(147, 174, 4)), "a figura não faz sombra nela mesma"
+    night = picture(folder, draws(0.2, body))
+    assert sum(day(290, 120)) > sum(night(290, 120)) + 60, "mais sol, mais luz no chão"
+
+    # A sombra da figura cai para o lado oposto ao sol: menos luz do que sem a figura.
+    bare = picture(folder, draws(3, ""))
+    darker = [(x, y) for x in range(126, 144, 2) for y in range(98, 108, 2) if sum(bare(x, y)) - sum(day(x, y)) > 40]
+    assert darker, "falta a sombra da figura no chão"
+
+    # Imagem já iluminada não muda com o sol.
+    lit = 'card("teste", "bloco", 0, 0, 0, {scale=3, light=1, shadow=false})'
+    x, y = picture(folder, draws(3, lit))(160, 90), picture(folder, draws(0.2, lit))(160, 90)
+    assert max(abs(p - q) for p, q in zip(x, y)) <= 3, (x, y)
+
+    # O mesmo estado dá a mesma imagem.
+    write(folder, draw=draws(3, body + ' puff(4, 5, 1, 2, 0xffffff, .5) streak(-9, 2, 0, -2, 8, 0, .3, 0xffc040, 1, 4)'))
+    shots = [folder / "1.bmp", folder / "2.bmp"]
+    for shot in shots:
+        agent(folder, {"steps": 3, "shot": str(shot), "get": []})
+    assert shots[0].read_bytes() == shots[1].read_bytes()
+
+    # Erros que o autor do jogo comete
+    write(folder, draw="function draw(s) puff(0, 0, 0, 1, 0xffffff) end")
+    adam(folder, "--headless", "--frames", "1", "--shot", folder / "a.bmp", fail="dentro de stage")
+    write(folder, draw='function draw(s) stage({}, function() card("nada", "x", 0, 0, 0) end) end')
+    adam(folder, "--headless", "--frames", "1", "--shot", folder / "a.bmp", fail="nada_mapa.json")
+
+with game({}, draw="function draw(s) stage({}, function() end) end") as folder:
+    adam(folder, "--headless", "--frames", "1", "--shot", folder / "a.bmp", fail='"stage": true')
+print("ok")

@@ -16,7 +16,7 @@ Objetivo: dar à Adam o que falta para jogos 2D com acabamento de indie grande, 
 
 ## Regras de todas as etapas
 
-- Todo recurso visual funciona igual na janela e na captura sem janela. Por isso não há shaders livres: os efeitos vêm prontos.
+- Todo recurso visual funciona igual na janela e na captura sem janela. Por isso não há shaders livres: os efeitos vêm prontos. O palco, da etapa 10, usa a placa nos dois casos.
 - Todo recurso novo tem teste, uma linha em [api.md](api.md) e um exemplo jogável pequeno.
 - A mesma partida continua dando o mesmo resultado, com save no meio.
 - A etapa só fecha com `scripts/check.sh` passando e a captura conferida.
@@ -135,4 +135,4 @@ Jogo de lançar um avião com catapulta, feito em 3D para navegador, recriado em
 
 ## Fora do plano
 
-Shaders livres, captura pela placa de vídeo, jogo em rede, celular, consoles e conquistas da Steam.
+Shaders livres, jogo em rede, celular, consoles e conquistas da Steam.
