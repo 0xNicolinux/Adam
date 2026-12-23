@@ -65,7 +65,9 @@ void main() {
   float keep = (1.0 - fres) * dot(absorb, vec3(0.33)) * step(0.001, through);
   c = mix(c, vec3(0.75) * light, foam);
   keep *= 1.0 - foam;
-  color = vec4(fogged(skyA, skyB, c, rel) * 1.0, 1.0);
+  keep *= mix(1.0, 0.78, smoothstep(0.0, 0.5, through)); // fundo molhado é mais escuro
+  // O fundo já traz a névoa dele: a da água entra só na parte que o cobre, senão a margem brilha.
+  color = vec4(max(fogged(skyA, skyB, c, rel) - fogged(skyA, skyB, vec3(0), rel) * keep, vec3(0)), 1.0);
   float edge = smoothstep(0.0, 0.12, through);
   keep = mix(1.0, keep, edge);
   color = vec4(color.rgb * mix(0.0, 1.0, edge), 1.0 - keep);

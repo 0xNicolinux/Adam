@@ -369,7 +369,7 @@ Cena de 2D com profundidade, iluminada na placa de vídeo: figuras viradas para 
 | static(chave, fn) | figuras que não mudam, montadas uma vez |
 | terrain(chave, fn) | chão: na primeira vez, `fn` devolve `x`, `z`, `h`, `layers`, `weights` e `size` |
 | chunk(nome) | `nome.bloco` de assets/: chão e figuras prontos, no formato lido por `Stage::chunk` |
-| preload(folha) | começa a ler uma folha antes de ela aparecer |
+| preload(nome [,"terrain"]) | começa a ler, sem travar o quadro, uma folha, um céu (`nome.hdr`) ou, com `"terrain"`, uma camada de chão |
 
 Cada entrada do mapa é `[folha, x, y, w, h, âncora x, âncora y, pixels por unidade, fundo]`. A folha é `folha.png` (cor), `folha_n.png` (normal em RG, profundidade em B, faixa em A) e `folha_m.png` (oclusão, rugosidade, metal, pintura); só a cor é obrigatória. Camadas de chão são `nome.png` e `nome_n.png` de 1024 × 1024.
 

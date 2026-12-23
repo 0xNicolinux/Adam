@@ -50,7 +50,11 @@ void main() {
     vec2 q = local;
     float a, soft = 1.0;
     if (k.kind.w > 1.5) a = sat(1.0 - q.x * q.x) * sat(1.0 - q.x * q.x);
-    else { float r = dot(q, q); a = sat(1.0 - r); a = a * a; }
+    else { // o contorno se deforma com o ruído: baforadas em fila não viram bolas
+      vec2 bend = texture(noiseMap, q * 0.17 + vec2(k.base.w * 2.3, -k.base.w)).rg - 0.5;
+      vec2 e = q + bend * 1.1 * step(k.kind.z, 0.0);
+      float r = max(dot(e, e), dot(q, q) * 0.98); a = sat(1.0 - r); a = a * a;
+    }
     float scene = texelFetch(depthMap, ivec2(gl_FragCoord.xy), 0).r;
     if (F.misc.y < 0.5) soft = sat((scene - flatDepth) / max(k.rect.w * 0.35, 0.05) + 0.02);
     vec3 col = k.tint.rgb;

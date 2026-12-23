@@ -165,6 +165,12 @@ struct Stage::Impl {
     float peak = 1;
     std::array<std::array<float, 3>, 9> sh{};
   };
+  struct SkyData { // o que dá para calcular fora do quadro
+    Sky sky;
+    int w = 0, h = 0;
+    std::vector<Uint16> halves;
+    Pixels photo;
+  };
   struct Land {
     SDL_GPUBuffer *vertices = nullptr, *indices = nullptr;
     Uint32 count = 0;
@@ -181,6 +187,8 @@ struct Stage::Impl {
   std::map<std::string, int> sheetOf;
   std::map<std::string, std::map<std::string, Figure>> maps;
   std::map<std::string, Sky> skies;
+  std::map<std::string, std::future<SkyData>> skyComing;
+  std::map<std::string, std::future<std::array<Pixels, 2>>> layerComing;
   std::map<std::string, Land> lands;
   std::map<std::string, Batch> batches;
   std::map<std::string, int> layerOf;
@@ -416,26 +424,45 @@ struct Stage::Impl {
     s.mat = up(p[2], SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
     return true;
   }
+  void askLayer(const std::string &name) {
+    if (layerOf.contains(name) || layerComing.contains(name))
+      return;
+    const auto c = findAsset(assets, name, {".png"}), m = findAsset(assets, name + "_n", {".png"});
+    check(!c.empty() && !m.empty(), "terrain: faltam " + name + ".png e " + name + "_n.png em assets/");
+    layerComing[name] = std::async(std::launch::async, [c, m] {
+      auto relief = std::async(std::launch::async, [&] { return plainPixels(m); });
+      auto color = plainPixels(c);
+      return std::array<Pixels, 2>{std::move(color), relief.get()};
+    });
+  }
   int layer(const std::string &name) {
     if (const auto it = layerOf.find(name); it != layerOf.end())
       return it->second;
     const int at = int(layerOf.size());
     check(at < maxLayers, "terrain: mais de 32 tipos de chão");
-    const auto c = findAsset(assets, name, {".png"}), m = findAsset(assets, name + "_n", {".png"});
-    check(!c.empty() && !m.empty(), "terrain: faltam " + name + ".png e " + name + "_n.png em assets/");
-    const auto p = plainPixels(c), q = plainPixels(m);
+    askLayer(name);
+    const auto got = layerComing.at(name).get();
+    layerComing.erase(name);
+    const auto &p = got[0], &q = got[1];
     check(p.w == layerSide && p.h == layerSide && q.w == layerSide && q.h == layerSide, "terrain: " + name + " precisa ter 1024 × 1024");
     upload(groundColor, p.data.data(), 4, layerSide, layerSide, at, true);
     upload(groundRelief, q.data.data(), 4, layerSide, layerSide, at, true);
     return layerOf[name] = at;
   }
-  Sky &sky(const std::string &name) {
-    if (const auto it = skies.find(name); it != skies.end())
-      return it->second;
-    Sky s;
+  bool askSky(const std::string &name) {
+    if (skies.contains(name) || skyComing.contains(name))
+      return true;
+    if (findAsset(assets, name, {".hdr"}).empty())
+      return false;
+    skyComing[name] = std::async(std::launch::async, [folder = assets, name] { return readSky(folder, name); });
+    return true;
+  }
+  static SkyData readSky(const fs::path &assets, const std::string &name) {
+    SkyData d;
+    auto &s = d.sky;
     const auto file = findAsset(assets, name, {".hdr"});
     check(!file.empty(), "céu não encontrado em assets/: " + name + ".hdr");
-    int iw = 0, ih = 0;
+    int &iw = d.w, &ih = d.h;
     const auto px = readHdr(file, iw, ih); // rgb em ponto flutuante
     // Harmônicos esféricos da luz do céu. O disco do sol é cortado: ele já é a luz direta.
     for (int y = 0; y < ih; ++y) {
@@ -443,10 +470,10 @@ struct Stage::Impl {
       const float da = 2 * pi / float(iw) * pi / float(ih) * st;
       for (int x = 0; x < iw; ++x) {
         const float a = ((float(x) + .5f) / float(iw) - .5f) * 2 * pi;
-        const Vec3 d{std::sin(a) * st, ct, -std::cos(a) * st};
-        const float basis[9]{.282095f, .488603f * d.y, .488603f * d.z, .488603f * d.x, 1.092548f * d.x * d.y,
-                             1.092548f * d.y * d.z, .315392f * (3 * d.z * d.z - 1), 1.092548f * d.x * d.z,
-                             .546274f * (d.x * d.x - d.y * d.y)};
+        const Vec3 to{std::sin(a) * st, ct, -std::cos(a) * st};
+        const float basis[9]{.282095f, .488603f * to.y, .488603f * to.z, .488603f * to.x, 1.092548f * to.x * to.y,
+                             1.092548f * to.y * to.z, .315392f * (3 * to.z * to.z - 1), 1.092548f * to.x * to.z,
+                             .546274f * (to.x * to.x - to.y * to.y)};
         constexpr float cosine[9]{1, 2.f / 3, 2.f / 3, 2.f / 3, .25f, .25f, .25f, .25f, .25f};
         for (int c = 0; c < 3; ++c) {
           const float v = std::min(px[size_t((y * iw + x) * 3 + c)], 12.f) * da;
@@ -455,15 +482,31 @@ struct Stage::Impl {
         }
       }
     }
-    std::vector<Uint16> halves(size_t(iw * ih * 4));
+    auto &halves = d.halves;
+    halves.resize(size_t(iw * ih * 4));
     for (int i = 0; i < iw * ih; ++i) {
       for (int c = 0; c < 3; ++c)
         halves[size_t(i * 4 + c)] = half(px[size_t(i * 3 + c)]);
       halves[size_t(i * 4 + 3)] = 0x3c00;
     }
+    if (const auto photo = findAsset(assets, name + "_foto", {".jpg", ".png"}); !photo.empty()) {
+      const auto info = parse(readFile(findAsset(assets, name + "_foto.json", {".json"})), name);
+      s.crop = {info.at("u"), info.at("half"), info.at("top"), info.at("bottom")};
+      s.peak = info.at("peak");
+      d.photo = plainPixels(photo);
+    }
+    return d;
+  }
+  Sky &sky(const std::string &name) {
+    if (const auto it = skies.find(name); it != skies.end())
+      return it->second;
+    check(askSky(name), "céu não encontrado em assets/: " + name + ".hdr");
+    const auto d = skyComing.at(name).get();
+    skyComing.erase(name);
+    auto s = d.sky;
     constexpr Uint32 use = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
-    auto *raw = texture(hdr, iw, ih, use, levels(iw, ih));
-    upload(raw, halves.data(), 8, iw, ih, 0, true);
+    auto *raw = texture(hdr, d.w, d.h, use, levels(d.w, d.h));
+    upload(raw, d.halves.data(), 8, d.w, d.h, 0, true);
     s.map = texture(hdr, envW, envH, use, envLevels);
     auto *cmd = SDL_AcquireGPUCommandBuffer(gpu);
     for (int l = 0; l < envLevels; ++l) {
@@ -478,11 +521,7 @@ struct Stage::Impl {
     }
     SDL_SubmitGPUCommandBuffer(cmd);
     SDL_ReleaseGPUTexture(gpu, raw);
-    if (const auto photo = findAsset(assets, name + "_foto", {".jpg", ".png"}); !photo.empty()) {
-      const auto info = parse(readFile(findAsset(assets, name + "_foto.json", {".json"})), name);
-      s.crop = {info.at("u"), info.at("half"), info.at("top"), info.at("bottom")};
-      s.peak = info.at("peak");
-      const auto p = plainPixels(photo);
+    if (const auto &p = d.photo; p.w) {
       s.photo = texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, p.w, p.h, use, levels(p.w, p.h));
       upload(s.photo, p.data.data(), 4, p.w, p.h, 0, true);
     }
@@ -699,7 +738,7 @@ struct Stage::Impl {
     int sheet; // −1: sem imagem
     Uint32 first, count;
   };
-  std::vector<Run> sorted, solid; // na ordem de mistura; agrupadas por folha
+  std::vector<Run> sorted, airy, solid; // na ordem de mistura; airy: fumaça e riscos próximos; solid: agrupadas por folha
   void prepare() {
     std::vector<std::pair<const Card *, int>> list;
     auto add = [&](const std::vector<Card> &c, const std::vector<int> &s) {
@@ -716,7 +755,7 @@ struct Stage::Impl {
       const Card *c;
       int s;
     };
-    std::vector<Item> seen, casts; // também o que está fora da tela e pode jogar sombra
+    std::vector<Item> seen, smoke, casts; // também o que está fora da tela e pode jogar sombra
     const float fx = set.focal / halfW();
     for (const auto &[c, s] : list) {
       const Vec3 p = Vec3{c->at.x, c->at.y, c->at.z} - set.eye;
@@ -728,14 +767,15 @@ struct Stage::Impl {
         continue;
       const bool visible = d > near_ && std::abs(x) * fx < d * 1.03f + reach * fx;
       if (visible)
-        seen.push_back({d - c->kind.y * .0f, c, s});
+        (c->kind.w > .3f && d < 400 ? smoke : seen).push_back({d, c, s});
       if (s >= 0 && c->kind.w == 0 && d < set.shadowFar * 2 && std::abs(x) < set.shadowFar * 1.6f)
         casts.push_back({d, c, s});
     }
-    std::stable_sort(seen.begin(), seen.end(), [](const Item &a, const Item &b) { return a.d > b.d; });
+    for (auto *v : {&seen, &smoke})
+      std::stable_sort(v->begin(), v->end(), [](const Item &a, const Item &b) { return a.d > b.d; });
     std::stable_sort(casts.begin(), casts.end(), [](const Item &a, const Item &b) { return a.s < b.s; });
     std::vector<Card> all;
-    all.reserve(seen.size() + casts.size());
+    all.reserve(seen.size() + smoke.size() + casts.size());
     auto runs = [&](const std::vector<Item> &from, std::vector<Run> &to) {
       to.clear();
       for (const auto &i : from) {
@@ -750,8 +790,8 @@ struct Stage::Impl {
         ++to.back().count;
       }
     };
-    runs(seen, sorted), runs(casts, solid);
-    drawnCards = int(seen.size());
+    runs(seen, sorted), runs(smoke, airy), runs(casts, solid);
+    drawnCards = int(seen.size() + smoke.size());
     const Uint32 size = Uint32(std::max<size_t>(all.size(), 64) * sizeof(Card));
     if (size > cardRoom) {
       SDL_ReleaseGPUBuffer(gpu, cardBuffer), SDL_ReleaseGPUTransferBuffer(gpu, cardTransfer);
@@ -835,6 +875,20 @@ struct Stage::Impl {
     d.cycle = !keep;
     return d;
   }
+  // As nuvens entram por cima da cena pronta. Fumaça e riscos próximos não têm profundidade para se
+  // defender delas, então vêm depois, a não ser que a câmera esteja dentro da camada.
+  bool smokeLast() const { return set.dense > 0 && !airy.empty() && (set.eye.y < set.cloudBase || set.eye.y > set.cloudTop); }
+  void paint(SDL_GPUCommandBuffer *cmd, SDL_GPURenderPass *pass, const std::vector<Run> &runs, bool mirrored) {
+    Shape_ m;
+    m.targets = {hdr};
+    if (!mirrored)
+      m.targets.push_back(hdr);
+    m.deep = m.blend = true, m.write = mirrored;
+    SDL_BindGPUGraphicsPipeline(pass, pipe(mirrored ? "cartaor" : "cartao", shader("cartao.vert", 0, 1, 2), shader("cartao.frag", 9, 1, 1), m));
+    const SDL_GPUTextureSamplerBinding in[]{skyOf(set.skyA), skyOf(set.skyB.empty() ? set.skyA : set.skyB), {sunMap, compare}, {aoSoft, point}, {noise, wrap}, {linear, point}};
+    SDL_BindGPUFragmentSamplers(pass, 3, in, 6);
+    figures(cmd, pass, runs, 0, 1);
+  }
   // Céu, chão, água e figuras num par de alvos: a cena ou o reflexo dela.
   void scene(SDL_GPUCommandBuffer *cmd, const FrameData &f, bool mirrored) {
     SDL_GPUColorTargetInfo c[2]{target(mirrored ? mirror : color, true), target(motion, true)};
@@ -874,12 +928,9 @@ struct Stage::Impl {
       SDL_BindGPUFragmentSamplers(pass, 0, in, 6);
       SDL_DrawGPUPrimitives(pass, 220 * 180 * 6, 1, 0, 0);
     }
-    Shape_ m = o;
-    m.blend = true, m.write = mirrored;
-    SDL_BindGPUGraphicsPipeline(pass, pipe("cartao" + tag, shader("cartao.vert", 0, 1, 2), shader("cartao.frag", 9, 1, 1), m));
-    const SDL_GPUTextureSamplerBinding in[]{a, b, {sunMap, compare}, {aoSoft, point}, {noise, wrap}, {linear, point}};
-    SDL_BindGPUFragmentSamplers(pass, 3, in, 6);
-    figures(cmd, pass, sorted, 0, 1);
+    paint(cmd, pass, sorted, mirrored);
+    if (mirrored || !smokeLast())
+      paint(cmd, pass, airy, mirrored);
     SDL_EndGPURenderPass(pass);
   }
   void render(SDL_GPUCommandBuffer *cmd, const FrameData &f) {
@@ -918,7 +969,7 @@ struct Stage::Impl {
         land(cmd, pass, 0, false);
       }
       SDL_BindGPUGraphicsPipeline(pass, pipe("cartao fundo", shader("cartao.vert", 0, 1, 2), shader("cartao_fundo.frag", 3, 1, 1), o));
-      figures(cmd, pass, sorted, 0, 0);
+      figures(cmd, pass, sorted, 0, 0); // a fumaça fica de fora: ela nunca cobre o que está atrás
       SDL_EndGPURenderPass(pass);
     }
     auto quad = [&](SDL_GPUTexture *to, const char *name, SDL_GPUTextureFormat format, const std::vector<SDL_GPUTextureSamplerBinding> &in,
@@ -947,7 +998,15 @@ struct Stage::Impl {
     const auto a = skyOf(set.skyA), b = skyOf(set.skyB.empty() ? set.skyA : set.skyB);
     if (set.dense > 0) {
       quad(clouds, "nuvens", hdr, {{linear, point}, {shape, wrap}, {noise, wrap}, a, b});
-      quad(color, "copia", hdr, {{clouds, edge}}, nullptr, 0, true, false);
+      quad(color, "funde", hdr, {{clouds, edge}, {linear, point}}, nullptr, 0, true);
+      if (smokeLast()) {
+        const SDL_GPUColorTargetInfo c[2]{target(color, false, true), target(motion, false, true)};
+        const auto d = deepTarget(depth, 0, true);
+        auto *pass = SDL_BeginGPURenderPass(cmd, c, 2, &d);
+        uniforms(cmd, f);
+        paint(cmd, pass, airy, false);
+        SDL_EndGPURenderPass(pass);
+      }
     }
   }
   void finish(SDL_GPUCommandBuffer *cmd, const FrameData &f, SDL_GPUTexture *resolved) {
@@ -1063,7 +1122,12 @@ void Stage::openBatch(const std::string &key) {
   my->open->used = my->count;
 }
 void Stage::closeBatch() { my->open = nullptr; }
-void Stage::preload(const std::string &sheet) { my->ready(my->sheet(sheet)); }
+void Stage::preload(const std::string &name, bool ground) {
+  if (ground)
+    my->askLayer(name);
+  else if (!my->askSky(name))
+    my->ready(my->sheet(name));
+}
 void Stage::ground(const std::string &key, const std::function<Ground()> &make) {
   auto &m = *my;
   auto it = m.lands.find(key);

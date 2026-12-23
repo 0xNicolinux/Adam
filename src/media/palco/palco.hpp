@@ -77,7 +77,7 @@ public:
   void ground(const std::string &key, const std::function<Ground()> &make);
   // Bloco pronto, NOME.bloco: um pedaço de chão e as figuras que ficam sobre ele.
   void chunk(const std::string &name);
-  void preload(const std::string &sheet);
+  void preload(const std::string &name, bool ground = false);
   // Desenha tudo e devolve a textura, do tamanho pedido em pixels.
   SDL_Texture *finish(int w, int h);
   int drawn = 0;

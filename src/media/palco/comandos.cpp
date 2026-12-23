@@ -237,9 +237,9 @@ struct StageCommands {
     on(l).chunk(str(l, 1, 200));
     return 0;
   }
-  // preload(folha): começa a ler uma folha antes de ela aparecer
+  // preload(nome [,"terrain"]): começa a ler uma folha, um céu ou uma camada de chão antes da hora
   static int preload(lua_State *l) {
-    on(l).preload(str(l, 1, 200));
+    on(l).preload(str(l, 1, 200), !lua_isnoneornil(l, 2) && str(l, 2, 20) == "terrain");
     return 0;
   }
 };

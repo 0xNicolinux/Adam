@@ -13,26 +13,35 @@ void main() {
   vec2 v = vec2(0);
   float best = 0.0;
   vec2 tp = 1.0 / vec2(textureSize(tileMap, 0));
-  vec2 j = (vec2(ign(gl_FragCoord.xy), ign(gl_FragCoord.yx + 17.0)) - 0.5) * 0.6;
+  // Sem sorteio aqui: com ele, pixels vizinhos usam velocidades diferentes e a borda vira xadrez.
   for (int y = -1; y <= 1; ++y) for (int x = -1; x <= 1; ++x) {
-    vec2 m = texture(tileMap, uv + (vec2(x, y) + j) * tp).rg;
+    vec2 m = texture(tileMap, uv + vec2(x, y) * tp).rg;
     float l = length(m * F.size.xy);
     if (l > best) { best = l; v = m; }
   }
   v *= P.p.x; best *= P.p.x;
   if (best > P.p.y) { v *= P.p.y / best; best = P.p.y; }
   if (best < 0.7) { color = vec4(unsquash(here), 1); return; }
-  float d = texture(depthMap, uv).r, own = length(texture(motionMap, uv).rg * F.size.xy) * P.p.x;
+  // A borda suavizada pertence a quem está na frente; sem isso sobra um fio de um pixel em volta.
+  float d = 1e9;
+  vec2 at = uv;
+  for (int y = -1; y <= 1; ++y) for (int x = -1; x <= 1; ++x) {
+    vec2 q = uv + vec2(x, y) * F.size.zw;
+    float n = textureLod(depthMap, q, 0.0).r;
+    if (n < d) { d = n; at = q; }
+  }
+  float own = length(textureLod(motionMap, at, 0.0).rg * F.size.xy) * P.p.x;
   float w = 1.0, r = ign(gl_FragCoord.xy) - 0.5;
   vec3 s = here;
-  for (int i = 0; i < 12; ++i) { // McGuire: quem está na frente e corre cobre; quem está parado não borra
-    float t = (float(i) + 0.5 + r) / 12.0 - 0.5;
+  int n = int(clamp(best * 0.9, 8.0, 36.0)); // uma amostra por pixel, ou a borda vira xadrez
+  for (int i = 0; i < n; ++i) { // McGuire: quem está na frente e corre cobre; quem está parado não borra
+    float t = (float(i) + 0.5 + r) / float(n) - 0.5;
     vec2 q = uv + v * t;
     if (any(lessThan(q, vec2(0))) || any(greaterThan(q, vec2(1)))) continue;
-    float dq = texture(depthMap, q).r, sq = length(texture(motionMap, q).rg * F.size.xy) * P.p.x, l = abs(t) * best;
+    float dq = textureLod(depthMap, q, 0.0).r, sq = length(textureLod(motionMap, q, 0.0).rg * F.size.xy) * P.p.x, l = abs(t) * best;
     float front = sat(1.0 - (dq - d) / (0.05 * d)), behind = sat(1.0 - (d - dq) / (0.05 * d));
     float k = front * smoothstep(l * 0.9, l * 1.1 + 1.0, sq + 0.5) + behind * smoothstep(l * 0.9, l * 1.1 + 1.0, own + 0.5);
-    s += texture(colorMap, q).rgb * k; w += k;
+    s += mix(here, textureLod(colorMap, q, 0.0).rgb, sat(k)); w += 1.0; // o que não cobre vale o próprio pixel: a borda se desfaz
   }
   color = vec4(unsquash(s / w), 1);
 }

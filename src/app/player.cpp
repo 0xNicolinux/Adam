@@ -150,7 +150,7 @@ J Player::profile(int steps, const J &input) {
     step(input);
     const auto b = SDL_GetTicksNS();
     view.draw(game.state());
-    SDL_FlushRenderer(renderer);
+    SDL_RenderPresent(renderer); // só isto envia os comandos à placa; sem enviar, a memória dela cresce até cair
     const auto c = SDL_GetTicksNS();
     rules += double(b - a) * 1e-6;
     draw += double(c - b) * 1e-6;

@@ -124,12 +124,14 @@ Objetivo: dar à Adam o que falta para jogos 2D com acabamento de indie grande, 
 
 Jogo de lançar um avião com catapulta, feito em 3D para navegador, recriado em 2D. O original, as capturas e o briefing ficam em `../adam-jogos/referencias/beyond-the-horizon`.
 
-- [ ] Portar as regras com os mesmos números: voo, sorteio, peças, preços, missões, memórias e textos.
-- [ ] Refazer em imagens os modelos e cenários, com o visual próximo do original: 6 regiões em camadas, avião com as peças e hangar em 8 estágios.
-- [ ] Telas: título, história, oficina, rota, diário, plano de voo, partida e boletim.
-- [ ] Som e música por região, em camadas.
-- [ ] Comparar o voo com o original: mesma semente e mesmas entradas precisam dar trajetórias equivalentes.
-- [ ] O que faltar na engine volta para ela como recurso geral, nunca como regra deste jogo.
+- [x] Portar as regras com os mesmos números: voo, sorteio, peças, preços, missões, memórias e textos.
+- [x] Refazer em imagens os modelos e cenários, com o visual próximo do original: 6 regiões em camadas, avião com as peças e hangar em 8 estágios.
+- [x] Telas: título, história, oficina, rota, diário, plano de voo, partida e boletim.
+- [x] Som e música por região, em camadas.
+- [x] Comparar o voo com o original: mesma semente e mesmas entradas precisam dar trajetórias equivalentes.
+- [x] O que faltar na engine volta para ela como recurso geral, nunca como regra deste jogo.
+
+**Feito, falta a aprovação.** O voo bate com o original em 60 partidas de mesma semente. Uma fita vai do jogo novo à cena final em 7 voos, só com teclas. O visual pediu uma cena iluminada na placa, que virou recurso da engine: o palco (`screen.stage`), com luz de HDRI, materiais, sombras, reflexos, nuvens volumétricas e acabamento de câmera. A arte é gerada no Blender.
 
 **Pronto quando:** fitas cobrirem as 6 regiões e o final, e uma pessoa jogar e aprovar.
 
