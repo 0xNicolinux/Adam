@@ -35,3 +35,6 @@ compile_commands.json
 /evolve.py
 /engine/
 /tools/render/
+
+# Preferências pessoais do Claude Code
+/.claude/settings.local.json

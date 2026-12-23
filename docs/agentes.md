@@ -1,6 +1,6 @@
 # Criar e revisar jogos com a Adam
 
-Leia o [modo padrão](../AGENTS.md) e as skills indicadas pelo usuário. Execute os comandos na raiz. Para o primeiro teste, use pastas novas em build/. Para manter o projeto no Git, escolha games/nome.
+Leia o [modo padrão](../AGENTS.md) e as skills indicadas pelo usuário. Execute os comandos na raiz. Para o primeiro teste, use pastas novas em build/. Para guardar o projeto, escolha games/nome, pasta local e fora do Git.
 
 ## Preparar
 
