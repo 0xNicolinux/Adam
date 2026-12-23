@@ -147,6 +147,34 @@ A velocidade fica em `e.body`, em px/s. O resto fica em `e.move`: `state` (idle,
 
 Os ajustes usam blocos de `unit` pixels: `run`, `jump` (altura), `rise` (quadros até o topo), `dash`, `dashes` (0 desliga), `wall=false`. As dez tolerâncias também são ajustes, e 0 desliga cada uma: `coyote`, `buffer`, `apex`, `corner`, `dash_corner`, `pop`, `lift`, `wall_reach`, `super_reach` e `regret`. A lista completa, com os valores, está em [corpo.lua](../src/api/corpo.lua). O modelo `platformer` usa tudo.
 
+## adam.*: fases do LDtk
+
+Desenhe as salas no [LDtk](https://ldtk.io) (gratuito, código aberto) e ponha `mundo.ldtk` e as imagens dos blocos em `assets/`. Nas camadas IntGrid, os valores chamados `solid`, `oneway`, `slope_up` e `slope_down` viram paredes para `adam.runner`; os outros viram `room.zones[nome]`. Deixe "Save levels separately" desmarcado.
+
+```lua
+-- game.lua
+local mundo = adam.world("mundo")
+local room, busy = adam.visit(s.place, mundo, hero, s.cam)   -- s.place começa {}
+if busy then return s end                                     -- câmera passando de uma sala a outra
+adam.runner(hero, input, tap, room.walls)
+for _, porta in ipairs(adam.things(mundo, "Porta", room.id)) do
+  if tap.up and adam.overlap(hero, porta) then adam.travel(s.place, mundo, hero, porta) end
+end
+-- draw.lua
+camera(s.cam, function() adam.draw_room(mundo, s.place.room, s.cam) end)
+box(0, 0, 480, 270, 0x000000, s.place.cover or 0)             -- escurece ao usar a porta
+```
+
+| Função | Efeito |
+|---|---|
+| world(nome, tipos) | lê `assets/nome.ldtk`. `rooms[id]` tem x, y, w, h, walls, zones, things, layers, color e fields, em pixels do mundo; cada sala só é montada quando alguém a usa. `tipos` troca os nomes: `{terra={}, ponte={oneway=true}}` |
+| visit(lugar, mundo, herói, cam, opções) | acompanha o herói de sala em sala com a câmera presa nela. Opções em quadros: `slide` 30, `fade` 40; e `blend` 0.15. `lugar.lost` avisa que ele saiu do mundo |
+| things(mundo, tipo, sala) | objetos com id, kind, x, y, w, h e fields; pontos do editor já vêm em pixels |
+| travel(lugar, mundo, herói, porta, campo) | leva ao objeto apontado pelo campo de referência (`target`) |
+| rest(lugar, herói) · back(lugar [, true]) | marca o ponto de retorno · volta a ele, ou à entrada da sala com `true` |
+| draw_room(mundo, sala, cam, camadas) | só em draw.lua; desenha os blocos à vista. `camadas` escolhe quais: `{"Fundo"}` ou `function(nome)` |
+| minimap(mundo, lugar, x, y, w, h, opções) | só em draw.lua; salas já vistas, com a atual em destaque |
+
 ## adam.*: luta
 
 | Função | Efeito |

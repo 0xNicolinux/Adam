@@ -125,8 +125,9 @@ int data(lua_State *l) {
   const int cache = lua_gettop(l);
   if (lua_getfield(l, cache, name.c_str()) != LUA_TNIL)
     return 1;
+  const bool whole = name.ends_with(".json") || name.ends_with(".ldtk");
   const auto file = pathOf(lua_tostring(l, lua_upvalueindex(1))) / "assets" /
-                    pathOf(name.ends_with(".json") ? name : name + ".json");
+                    pathOf(whole ? name : name + ".json");
   check(fs::is_regular_file(fs::symlink_status(file)),
         "dados não encontrados em assets/: " + textOf(file.filename()));
   push(l, readJson(file));

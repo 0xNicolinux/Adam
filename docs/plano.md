@@ -80,9 +80,11 @@ Objetivo: dar à Adam o que falta para jogos 2D com acabamento de indie grande, 
 
 ### 6. Fases
 
-- [ ] Importar [LDtk](https://ldtk.io): blocos, colisão, objetos e regras automáticas.
-- [ ] Salas ligadas, portas, transições, câmera por sala e pontos de retorno.
-- [ ] Mapa do mundo e carga por área.
+- [x] Importar [LDtk](https://ldtk.io): blocos, colisão, objetos e regras automáticas.
+- [x] Salas ligadas, portas, transições, câmera por sala e pontos de retorno.
+- [x] Mapa do mundo e carga por área.
+
+**Feito.** `src/api/fases.lua`. `tests/fases.py` percorre três salas ida e volta; o mundo de exemplo do próprio LDtk 1.5.3 também abriu, com blocos automáticos e passagem de sala.
 
 **Pronto quando:** três salas feitas no editor forem percorridas por uma fita, ida e volta. O jogo de chefes usa pouco disto; a etapa é menor que as outras.
 
