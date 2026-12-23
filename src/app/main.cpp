@@ -15,6 +15,7 @@ F11 tela cheia, F12 captura.
   --replay fita      usa as entradas de uma fita {"steps":N,"input":{...}}
   --record fita      grava as entradas
   --trace arquivo    grava entrada e estado de cada quadro
+  --digest arquivo   grava um resumo de cada campo do estado, por quadro
   --load / --save    save para começar / para guardar no fim
   --shot imagem      captura o último quadro (.png ou .bmp)
   --scale N          capturas N vezes maiores (1 a 8)
@@ -65,6 +66,8 @@ static adam::Options parse(int argc, char **argv) {
       o.record = value();
     else if (arg == "--trace")
       o.trace = value();
+    else if (arg == "--digest")
+      o.digest = value();
     else if (arg == "--load")
       o.load = value();
     else if (arg == "--save")

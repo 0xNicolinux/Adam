@@ -47,6 +47,16 @@ with tempfile.TemporaryDirectory() as tmp:
             assert message in check(ok=False)[0]["error"]
         expected.write_text('{"entities.actor.x": {"min": 400, "max": 600}}')
         check()
+        # outras fitas entram sozinhas, e a reprovação de uma não esconde a outra
+        (game / "fitas").mkdir()
+        (game / "fitas" / "parado.jsonl").write_text('{"steps": 7}\n')
+        (game / "fitas" / "parado.json").write_text('{"frame": 7}')
+        two = [json.loads(line) for line in tool("check", game, "--exe", EXE, "--out", Path(tmp) / "duas").splitlines()]
+        assert [(r["tape"], r["ready"]) for r in two] == [("smoke", True), ("parado", True)] and two[1]["frames"] == 7
+        (game / "fitas" / "parado.json").write_text('{"frame": 8}')
+        two = [json.loads(line) for line in tool("check", game, "--exe", EXE, "--out", Path(tmp) / "falha", ok=False).splitlines()]
+        assert [r["ready"] for r in two] == [True, False]
+        (game / "fitas" / "parado.jsonl").unlink()
         # estado escondido numa variável local não sobrevive ao save
         rules.write_text("local n = 0\n" + original.replace("  return s\n", "  n = n + 1 s.n = n\n  return s\n"), encoding="utf8")
         assert "em vez de s?" in check(ok=False)[0]["error"]

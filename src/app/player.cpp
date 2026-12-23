@@ -23,6 +23,7 @@ Player::Player(Options o)
         "--record e --replay não podem usar o mesmo arquivo");
   open(record, options.record);
   open(trace, options.trace);
+  open(digest, options.digest);
   const Input names(game.state()); // confere bindings mesmo sem janela
   if (!automatic)
     openWindow();
@@ -79,8 +80,26 @@ void Player::step(const J &input) {
     fail("quadro " + std::to_string(game.frame() + 1) + ", entrada " + dump(input) + ": " +
          e.what());
   }
+  if (trace.is_open() || digest.is_open())
+    observe(input);
+}
+// O estado vira texto uma vez só: inteiro no trace, um resumo FNV-1a por campo no digest.
+void Player::observe(const J &input) {
+  std::string state, sums;
+  for (const auto &[key, value] : game.state().items()) {
+    const auto name = (state.empty() ? "" : ",") + dump(key) + ":", text = dump(value);
+    state += name + text;
+    if (digest.is_open()) {
+      uint64_t sum = 14695981039346656037u;
+      for (const unsigned char c : text)
+        sum = (sum ^ c) * 1099511628211u;
+      sums += name + std::to_string(sum);
+    }
+  }
   if (trace.is_open())
-    trace << dump({{"input", input}, {"state", game.state()}}) << '\n';
+    trace << "{\"input\":" << dump(input) << ",\"state\":{" << state << "}}\n";
+  if (digest.is_open())
+    digest << '{' << sums << "}\n";
 }
 void Player::shot(const std::string &path) {
   picture().draw(game.state());

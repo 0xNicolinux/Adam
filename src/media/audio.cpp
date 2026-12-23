@@ -8,7 +8,8 @@
 namespace adam {
 namespace {
 constexpr int rate = 48000, framesPerStep = rate / 60, trackCount = 48;
-constexpr size_t streamFrom = 2 * 1024 * 1024; // músicas grandes tocam direto do disco
+// Músicas tocam direto do disco: 256 KB de OGG já viram uns 5 MB decodificados.
+constexpr size_t streamFrom = 256 * 1024;
 
 double number(const J &sound, const char *key, double other, double low, double high) {
   const auto it = sound.find(key);
@@ -91,8 +92,9 @@ MIX_Audio *Audio::clip(const std::string &key) {
   const auto name = textOf(file.filename());
   if (name != key)
     return clip(name);
-  auto *audio =
-      MIX_LoadAudio(mixer, textOf(file).c_str(), fs::file_size(file) < streamFrom);
+  // Sem ninguém ouvindo, basta conferir que o arquivo abre.
+  const bool decode = (device || wav.is_open()) && fs::file_size(file) < streamFrom;
+  auto *audio = MIX_LoadAudio(mixer, textOf(file).c_str(), decode);
   check(audio, "som ilegível: " + name + ": " + SDL_GetError());
   return clips[name] = audio;
 }

@@ -1,16 +1,16 @@
 # Plano da Adam 2.0
 
-Objetivo: dar à Adam o que falta para jogos 2D com acabamento de indie grande, e provar isso com um jogo de lutas contra chefes.
+Objetivo: dar à Adam o que falta para jogos 2D com acabamento de indie grande, e provar isso recriando o Beyond the Horizon.
 
 ## Decisões (dezembro de 2026)
 
 | Assunto | Decisão |
 |---|---|
-| Estilo | Pixel art primeiro. Alta resolução continua funcionando |
-| Arte | Modelos 3D livres renderizados como pixel art, e pacotes CC0 |
-| Jogo final | Só lutas contra chefes, com briefing próprio, fora deste repositório |
+| Estilo | Pixel art e alta resolução com o mesmo cuidado: a vitrine usa uma, o jogo final usa a outra |
+| Arte | Modelos 3D transformados em imagens, em pixel art ou alta resolução, e pacotes CC0 |
+| Jogo final | Recriar o Beyond the Horizon inteiro, fora deste repositório. Substituiu o jogo de chefes |
 | Verificação | CPU, com todos os núcleos. A janela continua usando a placa de vídeo |
-| Ritmo | Etapas em sequência, um commit local em cada. Pausa só no briefing do jogo |
+| Ritmo | Etapas em sequência, um commit local em cada. Sem pausas: o briefing do jogo já foi respondido |
 | Compatibilidade | Pode mudar. A demo e os modelos são atualizados junto, com tabela do que mudou |
 | Steam | Só deixar preparado, sem a parte que exige conta |
 
@@ -25,10 +25,12 @@ Objetivo: dar à Adam o que falta para jogos 2D com acabamento de indie grande, 
 
 ### 1. Verificação em paralelo
 
-- [ ] `check` joga a partida inteira e a partida com save ao mesmo tempo.
-- [ ] Comparar um resumo de cada quadro, calculado pela engine, em vez de ler o estado inteiro em Python.
-- [ ] Vários jogos e várias fitas por comando, com limite de processos para não travar a máquina.
-- [ ] Folha de capturas: muitos quadros de uma partida em uma imagem, desenhados em paralelo. O vídeo usa o mesmo caminho.
+- [x] `check` joga a partida inteira e a partida com save ao mesmo tempo.
+- [x] Comparar um resumo de cada quadro, calculado pela engine, em vez de ler o estado inteiro em Python.
+- [x] Vários jogos e várias fitas por comando, com limite de processos para não travar a máquina.
+- [x] Folha de capturas: muitos quadros de uma partida em uma imagem, desenhados em paralelo. O vídeo usa o mesmo caminho.
+
+**Feito.** O `check` da demo caiu de 4,7 s para 0,8 s. A engine passou a abrir em 0,03 s, em vez de 0,84 s, porque os sons só são decodificados quando alguém ouve.
 
 **Pronto quando:** o `check` da demo cair de 4,7 s para menos de 2 s e continuar pegando os erros plantados.
 
@@ -52,7 +54,7 @@ Objetivo: dar à Adam o que falta para jogos 2D com acabamento de indie grande, 
 ### 4. Animação e arte
 
 - [ ] Importar Aseprite: animações, duração por quadro, eventos e áreas de golpe.
-- [ ] Ferramenta de 3D para pixel art no Blender, a partir da usada nos carros da demo: ângulos, poses, paleta única, contorno e o mesmo formato do Aseprite.
+- [ ] Ferramenta de 3D para imagem no Blender, a partir da usada nos carros da demo: ângulos, poses e o mesmo formato do Aseprite. Saída em alta resolução ou em pixel art com paleta única e contorno.
 - [ ] Transições entre animações, esticar e achatar.
 - [ ] Imagens soltas da memória quando não são mais usadas.
 
@@ -66,7 +68,7 @@ Objetivo: dar à Adam o que falta para jogos 2D com acabamento de indie grande, 
 - [ ] Malha com textura, para capas, cabelos, plantas e água.
 - [ ] Partículas com imagem, cor e tamanho ao longo da vida.
 
-**Pronto quando:** a mesma cena sair igual pela janela e pela captura, dentro de 16,7 ms por quadro na CPU em 480 × 270.
+**Pronto quando:** a mesma cena sair igual pela janela e pela captura, dentro de 16,7 ms por quadro na CPU em 480 × 270 e pela janela em 1280 × 720.
 
 ### 6. Fases
 
@@ -102,14 +104,18 @@ Objetivo: dar à Adam o que falta para jogos 2D com acabamento de indie grande, 
 
 **Pronto quando:** a suíte passar no Linux e no Windows do GitHub.
 
-### 10. Jogo de chefes
+### 10. Beyond the Horizon
 
-- [ ] Briefing com o usuário. **Aqui o trabalho para e espera as respostas.**
-- [ ] Um chefe completo primeiro, para acertar a qualidade. Os outros só depois.
-- [ ] Proposta de tamanho: três chefes, um personagem, três cenários e menu completo.
+Jogo de lançar um avião com catapulta, feito em 3D para navegador, recriado em 2D. O original, as capturas e o briefing ficam em `../adam-jogos/referencias/beyond-the-horizon`.
+
+- [ ] Portar as regras com os mesmos números: voo, sorteio, peças, preços, missões, memórias e textos.
+- [ ] Refazer em imagens os modelos e cenários, com o visual próximo do original: 6 regiões em camadas, avião com as peças e hangar em 8 estágios.
+- [ ] Telas: título, história, oficina, rota, diário, plano de voo, partida e boletim.
+- [ ] Som e música por região, em camadas.
+- [ ] Comparar o voo com o original: mesma semente e mesmas entradas precisam dar trajetórias equivalentes.
 - [ ] O que faltar na engine volta para ela como recurso geral, nunca como regra deste jogo.
 
-**Pronto quando:** cada chefe puder ser vencido por uma fita, e uma pessoa jogar e aprovar.
+**Pronto quando:** fitas cobrirem as 6 regiões e o final, e uma pessoa jogar e aprovar.
 
 ## Fora do plano
 

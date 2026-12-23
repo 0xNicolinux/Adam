@@ -8,7 +8,7 @@
 
 namespace adam {
 struct Options {
-  std::string folder, replay, record, trace, load, save, shot, wav, persist;
+  std::string folder, replay, record, trace, digest, load, save, shot, wav, persist;
   bool agent = false, headless = false;
   int frames = -1, scale = 1;
 };
@@ -35,13 +35,14 @@ private:
   SDL_Renderer *renderer = nullptr;
   std::unique_ptr<Canvas> canvas;
   std::unique_ptr<Audio> audio;
-  std::ofstream record, trace;
+  std::ofstream record, trace, digest;
   std::string error; // mostrado na janela até recarregar
 
   void openWindow();
   void openSurface();
   Canvas &picture(); // cria a tela na primeira captura
   void step(const J &input);
+  void observe(const J &input); // trace e digest
   void shot(const std::string &path);
   void reload();
   J command(const J &cmd);

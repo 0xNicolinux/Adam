@@ -2,6 +2,7 @@
 
     python3 tools/adam.py new ../adam-jogos/nome --template platformer --brief build/briefing.json
     python3 tools/adam.py check ../adam-jogos/nome --shot
+    python3 tools/adam.py check ../adam-jogos/* --jobs 4
     python3 tools/adam.py changes build/review-x/trace.jsonl entities.hero.x
 """
 
@@ -12,6 +13,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from itertools import zip_longest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -20,6 +23,7 @@ import brief
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "templates"
 LIMIT = 100_000  # passos por fita
+CORES = os.cpu_count() or 2
 MISSING = object()
 
 
@@ -138,7 +142,7 @@ def briefing_status(folder):
 
 
 def play(exe, folder, *options):
-    """Roda uma partida sem janela; a falha traz o erro com arquivo e linha."""
+    """Roda uma partida sem janela e devolve o estado final; a falha traz o erro com arquivo e linha."""
     try:
         done = subprocess.run([str(exe), str(folder), "--headless", *map(str, options)],
                               capture_output=True, encoding="utf8", errors="replace", timeout=60)
@@ -146,56 +150,63 @@ def play(exe, folder, *options):
         raise ValueError("a partida não terminou em 60 s: passo ou desenho pesado demais") from None
     if done.returncode:
         raise ValueError(done.stderr.strip()[-1500:] or f"o executável saiu com {done.returncode}")
+    return json.loads(done.stdout)
 
 
-def rows(path):
-    with path.open(encoding="utf8") as stream:
-        return [json.loads(line) for line in stream]
+def digests(*paths):
+    """As linhas de resumo, uma por quadro, sem interpretar."""
+    for path in paths:
+        with path.open(encoding="utf8") as stream:
+            yield from stream
 
 
-def review(folder, exe, out, shot):
-    """Joga a fita, refaz a segunda metade a partir de um save e devolve o estado final."""
-    frames = read_tape(folder / "smoke.jsonl")
+def review(folder, tape, exe, out, shot):
+    """Joga a fita inteira e, ao mesmo tempo, em duas metades ligadas por um save. Devolve o estado final."""
+    frames = read_tape(tape)
     start = read_json(folder / "scene.json").get("frame", 0)
     middle = len(frames) // 2
-    trace, half, saved = out / "trace.jsonl", out / "replay.jsonl", out / "meio.json"
-    play(exe, folder, "--replay", folder / "smoke.jsonl", "--trace", trace)
-    # Na segunda vez a partida para no meio e continua em outro processo, a partir do save.
-    # Se der diferente, o jogo guarda algo fora de s ou depende de algo que não se repete.
-    play(exe, folder, "--replay", folder / "smoke.jsonl", "--frames", start + middle,
-         "--trace", half, "--save", saved)
-    first, second = rows(trace), rows(half)
-    rest = out / "resto.jsonl"
-    write_tape(rest, frames[middle:])
-    play(exe, folder, "--load", saved, "--replay", rest, "--trace", half,
-         *(["--shot", out / "review.png"] if shot else []))
-    second += rows(half)
-    half.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in second), encoding="utf8")
-    for number, (a, b) in enumerate(zip(first, second, strict=True)):
-        if a["state"] != b["state"]:
-            keys = [k for k in {**a["state"], **b["state"]} if a["state"].get(k) != b["state"].get(k)]
+    whole, half, rest = (out / f"{name}.digest" for name in ("inteira", "metade", "resto"))
+    saved, tail = out / "meio.json", out / "resto.jsonl"
+    write_tape(tail, frames[middle:])
+
+    def split():
+        # A partida para no meio e continua em outro processo, a partir do save. Se der
+        # diferente, o jogo guarda algo fora de s ou depende de algo que não se repete.
+        play(exe, folder, "--replay", tape, "--frames", start + middle, "--digest", half, "--save", saved)
+        play(exe, folder, "--load", saved, "--replay", tail, "--digest", rest,
+             *(["--shot", out / "review.png"] if shot else []))
+
+    with ThreadPoolExecutor(1) as pool:
+        second = pool.submit(split)
+        state = play(exe, folder, "--replay", tape, "--trace", out / "trace.jsonl", "--digest", whole)
+        second.result()
+    for number, (a, b) in enumerate(zip_longest(digests(whole), digests(half, rest), fillvalue="{}")):
+        if a != b:
+            a, b = json.loads(a), json.loads(b)
+            keys = [k for k in {**a, **b} if a.get(k) != b.get(k)]
             why = ("depois de carregar o save: game.lua guarda algo em variável local ou global em vez de s?"
                    if number >= middle else "entre duas partidas iguais")
             raise ValueError(f"o replay divergiu no quadro {start + number + 1} em {', '.join(keys)}, {why}")
-    return first[-1]["state"], len(frames)
+    for path in (whole, half, rest):
+        path.unlink()
+    return state, len(frames)
 
 
-def check(args):
-    folder = args.folder.resolve()
-    if args.out:
-        out = args.out.resolve()
-        out.mkdir(parents=True)
-    else:
-        (ROOT / "build").mkdir(exist_ok=True)
-        out = Path(tempfile.mkdtemp(prefix="review-", dir=ROOT / "build"))
-    report = {"ready": False, "human_review": "pending", "output": str(out),
-              "briefing": briefing_status(folder)}
+def tapes(folder):
+    """As fitas do jogo e o que cada uma espera: smoke.jsonl e as de fitas/."""
+    return [(folder / "smoke.jsonl", folder / "expected.json"),
+            *((tape, tape.with_suffix(".json")) for tape in sorted((folder / "fitas").glob("*.jsonl")))]
+
+
+def verify(folder, tape, wanted_path, exe, out, shot):
+    report = {"ready": False, "human_review": "pending", "game": folder.name, "tape": tape.stem,
+              "output": str(out), "briefing": briefing_status(folder)}
     try:
-        state, report["frames"] = review(folder, executable(args.exe), out, args.shot)
+        state, report["frames"] = review(folder, tape, exe, out, shot)
         write_json(out / "state.json", state)
-        expected = read_json(folder / "expected.json")
+        expected = read_json(wanted_path)
         if not isinstance(expected, dict) or not expected:
-            raise ValueError("expected.json precisa ter ao menos uma condição")
+            raise ValueError(f"{wanted_path.name} precisa ter ao menos uma condição")
         for path, wanted in expected.items():
             actual = lookup(state, path)
             if actual is MISSING:
@@ -206,8 +217,33 @@ def check(args):
     except (OSError, ValueError, TypeError) as error:
         report["error"] = str(error)
     write_json(out / "report.json", report)
-    print(json.dumps(report, ensure_ascii=False))
-    return int(not report["ready"])
+    return report
+
+
+def check(args):
+    exe = executable(args.exe)
+    if args.out:
+        root = args.out.resolve()
+        root.mkdir(parents=True)
+    else:
+        (ROOT / "build").mkdir(exist_ok=True)
+        root = Path(tempfile.mkdtemp(prefix="review-", dir=ROOT / "build"))
+    todo = [(folder.resolve(), *pair) for folder in args.folders for pair in tapes(folder.resolve())]
+
+    def run(number, folder, tape, wanted):
+        out = root
+        if len(todo) > 1:  # várias fitas: uma pasta para cada
+            out = root / f"{number:02}-{folder.name}-{tape.stem}"
+            out.mkdir()
+        return verify(folder, tape, wanted, exe, out, args.shot)
+
+    # Cada fita usa dois processos; a metade dos núcleos deixa a máquina respirando.
+    ready = True
+    with ThreadPoolExecutor(args.jobs) as pool:
+        for report in pool.map(run, range(1, len(todo) + 1), *zip(*todo)):
+            print(json.dumps(report, ensure_ascii=False), flush=True)
+            ready = ready and report["ready"]
+    return int(not ready)
 
 
 def changes(args):
@@ -233,8 +269,10 @@ def main():
     gate.add_argument("--brief", type=Path, help="briefing preenchido (veja tools/brief.py)")
     gate.add_argument("--sem-briefing", action="store_true",
                       help="somente testes automatizados e CI, nunca para o jogo de um usuário")
-    test = commands.add_parser("check", help="joga smoke.jsonl, refaz a partir de um save e confere expected.json")
-    test.add_argument("folder", type=Path)
+    test = commands.add_parser("check", help="joga smoke.jsonl e fitas/*.jsonl, refaz a partir de um save e confere o fim")
+    test.add_argument("folders", type=Path, nargs="+", metavar="pasta")
+    test.add_argument("--jobs", type=int, choices=range(1, 65), metavar="N", default=max(1, CORES // 2),
+                      help="fitas ao mesmo tempo (padrão: metade dos núcleos)")
     test.add_argument("--exe", type=Path)
     test.add_argument("--out", type=Path)
     test.add_argument("--shot", action="store_true", help="captura o fim em review.png")

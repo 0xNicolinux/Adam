@@ -35,12 +35,15 @@ python3 tools/adam.py check ../adam-jogos/meu-jogo --shot
 
 ## Conferir
 
-O `check` joga `smoke.jsonl` do começo ao fim. Depois joga metade, salva, continua a partir do save em outro processo e compara todos os quadros. No final confere `expected.json`. Assim ele pega sorteio fora do estado, variável esquecida fora de `s` e regra que não chega ao fim.
+O `check` joga `smoke.jsonl` do começo ao fim. Ao mesmo tempo, joga metade, salva, continua a partir do save em outro processo e compara todos os quadros. No final confere `expected.json`. Assim ele pega sorteio fora do estado, variável esquecida fora de `s` e regra que não chega ao fim.
 
 | Arquivo do jogo | Conteúdo |
 |---|---|
 | smoke.jsonl | uma linha por ação: `{"steps":60,"input":{"right":true}}` |
 | expected.json | condições no fim: `{"phase":"won","entities.hero.x":{"min":400,"max":600}}` |
+| fitas/nome.jsonl e fitas/nome.json | outras partidas, cada uma com a sua condição: vitória, derrota, um caso difícil |
+
+Aceita várias pastas (`check ../adam-jogos/*`) e joga até metade dos núcleos em fitas simultâneas; `--jobs N` muda o limite. Com mais de uma fita, cada uma ganha uma subpasta e uma linha de resultado.
 
 A pasta de saída traz `report.json` (resultado e primeira falha), `trace.jsonl` (entrada e estado de cada quadro), `state.json` e, com `--shot`, `review.png`. Passar no `check` não avalia aparência nem diversão: abra a captura, e deixe a avaliação final com uma pessoa.
 
@@ -59,6 +62,7 @@ build/adam ../adam-jogos/nome --headless --replay ../adam-jogos/nome/smoke.jsonl
 | --replay fita · --record fita | joga · grava uma fita |
 | --frames N | para no quadro N (sem fita, o padrão é 600) |
 | --trace arquivo | entrada e estado de cada quadro |
+| --digest arquivo | um número por campo do estado, a cada quadro: compara partidas sem guardar tudo |
 | --load · --save | começa de um save · salva no fim |
 | --shot · --scale N | captura .png ou .bmp · N vezes maior |
 | --wav | grava o som |
@@ -82,10 +86,11 @@ Sem `until`, `get` ou `profile`, a resposta é o estado completo. Um comando err
 ```sh
 python3 tools/adam.py changes build/review-x/trace.jsonl entities.hero.x   # quando o campo mudou
 printf '%s\n' '{"load":"build/ponto.json","steps":1,"input":{"action":true},"shot":"build/a.png"}' | build/adam ../adam-jogos/nome --agent
-python3 tools/movie.py ../adam-jogos/nome build/nome.mp4                            # vídeo com som, usa ffmpeg
+python3 tools/movie.py ../adam-jogos/nome build/nome.png --every 60        # folha: um quadro por segundo numa imagem
+python3 tools/movie.py ../adam-jogos/nome build/nome.mp4                   # vídeo com som
 ```
 
-Guarde a pasta da primeira falha e use outra na tentativa seguinte.
+A folha e o vídeo usam ffmpeg e dividem o desenho entre os núcleos. Guarde a pasta da primeira falha e use outra na tentativa seguinte.
 
 ## Assets
 

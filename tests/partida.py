@@ -22,6 +22,13 @@ with game(SCENE, RULES) as folder:
     (final,) = adam(folder, "--headless", "--replay", tape, "--trace", trace)
     rows = [json.loads(line) for line in trace.read_text().splitlines()]
     assert final == b and rows[-1]["state"] == b and rows[0]["input"] == {"right": True} and len(rows) == 45
+    # o resumo muda exatamente nos campos que mudaram
+    digest = out / "resumo.jsonl"
+    adam(folder, "--headless", "--replay", tape, "--digest", digest)
+    sums = [json.loads(line) for line in digest.read_text().splitlines()]
+    assert len(sums) == 45 and all(s.keys() == r["state"].keys() for s, r in zip(sums, rows))
+    for (a0, b0), (a1, b1) in zip(zip(sums, sums[1:]), zip(rows, rows[1:])):
+        assert all((a0[k] == b0[k]) == (a1["state"][k] == b1["state"][k]) for k in b0)
     (cut,) = adam(folder, "--headless", "--replay", tape, "--frames", 5)
     assert cut == a
     assert adam(folder, "--headless")[0]["frame"] == 600
