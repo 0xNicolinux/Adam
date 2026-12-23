@@ -118,9 +118,10 @@ Use uma tabela de semente para cada assunto (`s`, `s.efeitos`, `s.loja`), para u
 | path(grade, x, y, x2, y2) | menor caminho em `{x=,y=}` e o custo. Cada célula é o custo para entrar; **0 bloqueia** |
 | reach(grade, x, y, orçamento) | células ao alcance, com custo |
 | route(e, pontos, velocidade) | anda pela rota; true no fim |
-| project(cam, x, y) · unproject | mundo para tela e de volta. `cam = {x=, y=, zoom=}` olha para o centro |
+| project(cam, x, y [,profundidade]) · unproject | mundo para tela e de volta. `cam = {x=, y=, zoom=}` olha para o centro |
 | follow(cam, x, y, mistura, limites) | aproxima a câmera sem mostrar fora de `{x=,y=,w=,h=}` |
-| burst(fx, n, opções) · particles(fx) | cria · avança partículas em `fx.particles`. Opções: x, y, speed, variation, angle, spread, gravity, life, size, color |
+| burst(fx, n, opções) · particles(fx) | cria · avança partículas em `fx.particles`. Opções: x, y, speed, variation, angle, spread, gravity, life, size, color, width, height (área de saída), drag (freio por segundo), spin (graus/s), size_end, color_end, fade, image |
+| draw_particles(fx) | em draw.lua, desenha `fx.particles` com tudo isso |
 
 Se a tela não for 960 × 540, ponha `w` e `h` também na câmera.
 
@@ -243,7 +244,7 @@ Cores são `0xRRGGBB` e alfa vai de 0 a 1. Onde aparece *tinta*, vale uma cor ou
 | Função | Efeito |
 |---|---|
 | transform(x,y,graus,escala, fn) | desenha `fn` deslocado, girado e ampliado |
-| camera(cam, fn) | desenha `fn` em coordenadas do mundo, com a mesma `cam` de `adam.project` |
+| camera(cam, fn [,profundidade]) | desenha `fn` em coordenadas do mundo, com a mesma `cam` de `adam.project`. Profundidade 1 é o plano do jogo; 0.3 fica longe e anda menos, 1.5 passa na frente |
 | clip(x,y,w,h, fn) | só aparece o que cair no retângulo |
 | blend("add" \| "multiply" \| "normal") | mistura dos próximos desenhos; volta ao normal ao sair do bloco |
 | backdrop(id, fn) | fundo parado: desenha uma vez e reaproveita (até 12) |
@@ -252,9 +253,32 @@ Cores são `0xRRGGBB` e alfa vai de 0 a 1. Onde aparece *tinta*, vale uma cor ou
 
 **Texto.** Opções: `size` (pixels, 24), `font` ("sans", "bold" ou um .ttf/.otf de assets/), `align` ("left", "center", "right"), `valign` ("top", "middle", "bottom", "baseline"), `width` (quebra de linha) e `alpha`. As fontes embutidas são Noto Sans e incluem ← ↑ → ↓.
 
-**Imagem.** Acima de 256 MB, as que não aparecem há 10 segundos saem da memória e são relidas se voltarem. Sem `w` e `h` usa o tamanho original; com um só, mantém a proporção. Opções: `alpha`, `tint`, `angle`, `flip`, `src={x,y,w,h}` (recorte), `filter` ("linear" ou "nearest") e `flash` (0 a 1, cobre a imagem de branco ou de `flash_color`).
+**Imagem.** Acima de 256 MB, as que não aparecem há 10 segundos saem da memória e são relidas se voltarem. Sem `w` e `h` usa o tamanho original; com um só, mantém a proporção. Opções: `alpha`, `tint`, `angle`, `flip`, `src={x,y,w,h}` (recorte), `filter` ("linear" ou "nearest") e `flash` (0 a 1, cobre a imagem de branco ou de `flash_color`) e `palette={{de,para}, ...}` (troca cores exatas; cada paleta guarda uma cópia da imagem).
 
 `box`, `gradient` e `triangles` não têm borda suavizada, para peças vizinhas não mostrarem emenda. As outras formas têm, menos em telas `pixel`.
+
+### Luz e efeitos
+
+| Função | Efeito |
+|---|---|
+| layer(opções, fn) | desenha `fn` numa camada própria e a põe na tela com os efeitos abaixo |
+| light(cor ambiente, fn) | escurece o que já foi desenhado até a cor ambiente, menos onde `fn` põe luz |
+| glow(x,y,raio, cor [,alfa [,raio vertical]]) | disco macio: luz dentro de `light`, brilho com `blend("add")`, sombra com preto |
+| mesh(nome, pontos, colunas [,opções]) | imagem presa a uma grade de pontos, fileira por fileira: capa, bandeira, planta, água. Opções: `alpha`, `tint`, `src`, `filter` |
+| vignette([alfa [,cor]]) | escurece os cantos da tela |
+
+Opções de `layer`: `blur` (raio), `alpha`, `tint`, `blend`, `x` e `y` (deslocamento), `wave={size=, length=, time=}` (faixas que ondulam: calor, água) e `mirror=y` (só aparece abaixo de `y`, refletida). `alpha` vale para o conjunto: peças sobrepostas não se somam.
+
+```lua
+local function lamps() for _, p in ipairs(s.lamps) do glow(p.x, p.y, 160, 0xffb060) end end
+layer({mirror=400, alpha=0.4, wave={size=3, length=24, time=s.frame/90}}, world) -- reflexo na água
+light(0x203050, lamps)                                -- noite, com lampiões
+layer({blur=12, blend="add", alpha=0.6}, lamps)       -- brilho em volta deles
+blend("multiply") box(0,0,960,540,0xfff0e0) blend("normal") -- esquenta as cores
+vignette(0.4)
+```
+
+Cada `layer` custa uma tela inteira: use poucas por quadro e desenhe várias peças em cada uma. `layer` e `light` funcionam dentro de `camera`; `backdrop` não funciona dentro delas. A captura sem janela e a janela usam as mesmas contas, por isso não há shaders livres.
 
 ## Vir da 0.6
 

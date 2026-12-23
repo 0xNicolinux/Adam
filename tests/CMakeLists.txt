@@ -5,7 +5,7 @@ function(adam_test name script)
   set_tests_properties(${name} PROPERTIES TIMEOUT 120 ENVIRONMENT PYTHONUTF8=1)
 endfunction()
 
-foreach(name partida regras api movimento luta arte fisica som desenho)
+foreach(name partida regras api movimento luta arte fisica som desenho efeitos)
   adam_test(${name} ${name}.py $<TARGET_FILE:adam>)
 endforeach()
 file(GLOB templates RELATIVE ${PROJECT_SOURCE_DIR}/templates ${PROJECT_SOURCE_DIR}/templates/*)

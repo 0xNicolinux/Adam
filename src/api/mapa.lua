@@ -7,13 +7,16 @@ local function viewport(cam)
   return (cam.w or 960)/2, (cam.h or 540)/2, zoom
 end
 -- Do mundo para a tela e de volta. cam = {x=, y=, zoom=, w=, h=} olha para o centro.
-function adam.project(cam, x, y)
+-- depth é a profundidade da camada: 1 no plano do jogo, menor longe, maior na frente.
+function adam.project(cam, x, y, depth)
   local ox, oy, z = viewport(cam)
-  return ox + (x - cam.x)*z, oy + (y - cam.y)*z
+  local d = depth or 1
+  return ox + (x - cam.x*d)*z, oy + (y - cam.y*d)*z
 end
-function adam.unproject(cam, x, y)
+function adam.unproject(cam, x, y, depth)
   local ox, oy, z = viewport(cam)
-  return cam.x + (x - ox)/z, cam.y + (y - oy)/z
+  local d = depth or 1
+  return cam.x*d + (x - ox)/z, cam.y*d + (y - oy)/z
 end
 -- Aproxima a câmera do alvo (blend de 0 a 1) sem mostrar fora de bounds.
 local function followAxis(pos, target, blend, origin, size, radius)
@@ -262,10 +265,16 @@ function adam.burst(fx, count, options)
   for i=1,added do
     local angle = (o.angle or 0) + (adam.random(fx)-0.5)*(o.spread or 2*math.pi)
     local speed = (o.speed or 90)*(1+(adam.random(fx)-0.5)*(o.variation or 0))
-    list[#list+1] = {
-      x=o.x or 0, y=o.y or 0, vx=speed*math.cos(angle), vy=speed*math.sin(angle),
+    local p = {
+      x=(o.x or 0)+(o.width and (adam.random(fx)-0.5)*o.width or 0),
+      y=(o.y or 0)+(o.height and (adam.random(fx)-0.5)*o.height or 0), vx=speed*math.cos(angle), vy=speed*math.sin(angle),
       gravity=o.gravity or 0, life=life, size=o.size or 2, color=o.color or 0xffffff
     }
+    -- Só o que foi pedido entra no estado, para o save continuar pequeno.
+    p.drag, p.size_end, p.color_end, p.image = o.drag, o.size_end, o.color_end, o.image
+    if o.spin then p.angle, p.spin = adam.random(fx)*360, (adam.random(fx)*2-1)*o.spin end
+    if o.size_end or o.color_end or o.fade then p.total, p.fade = life, o.fade end
+    list[#list+1] = p
   end
   fx.particles = #list > 0 and list or nil
   return added
@@ -278,6 +287,11 @@ function adam.particles(fx)
     p.life = p.life-1
     if p.life > 0 then
       p.vy = p.vy+p.gravity/60
+      if p.drag then
+        local keep = math.max(0, 1-p.drag/60)
+        p.vx, p.vy = p.vx*keep, p.vy*keep
+      end
+      if p.spin then p.angle = p.angle+p.spin/60 end
       p.x, p.y = p.x+p.vx/60, p.y+p.vy/60
       kept = kept+1
       list[kept] = p
@@ -286,4 +300,33 @@ function adam.particles(fx)
   for i=#list,kept+1,-1 do list[i] = nil end
   fx.particles = kept > 0 and list or nil
   return kept
+end
+
+local function blendColor(a, b, t)
+  local out = 0
+  for shift=16,0,-8 do
+    local from, to = (a >> shift) & 255, (b >> shift) & 255
+    out = out << 8 | math.floor(from+(to-from)*t+0.5)
+  end
+  return out
+end
+
+-- Para draw.lua: desenha as partículas com imagem, giro, cor e tamanho finais.
+function adam.draw_particles(fx)
+  for _, p in ipairs(fx.particles or {}) do
+    local size, color, alpha = p.size, p.color, 1
+    if p.total then
+      local t = 1-p.life/p.total
+      if p.size_end then size = size+(p.size_end-size)*t end
+      if p.color_end then color = blendColor(p.color, p.color_end, t) end
+      if p.fade then alpha = 1-t end
+    end
+    if p.image then
+      image(p.image, p.x-size/2, p.y-size/2, size, size, {angle=p.angle, tint=color, alpha=alpha})
+    elseif p.angle then
+      transform(p.x, p.y, p.angle, 1, function() box(-size/2, -size/2, size, size, color, alpha) end)
+    else
+      circle(p.x, p.y, size/2, color, alpha)
+    end
+  end
 end

@@ -75,10 +75,12 @@ void Canvas::begin() {
     scale = next; // a janela mudou de tamanho: refaz no detalhe novo
     now->texts.clear();
     now->backdrops.clear();
+    spare.clear();
   }
   pose = {};
   depth = 0;
   caching = false;
+  layers = 0;
   clip.reset();
   SDL_SetRenderClipRect(r, nullptr);
   mode = Blend::normal;
@@ -153,8 +155,51 @@ Canvas::Image Canvas::upload(SDL_Surface *surface) const {
   out.h = float(surface->h);
   return out;
 }
-const Canvas::Image &Canvas::image(const std::string &name, bool shape) {
-  const auto key = shape ? name + "\x1fsilhueta" : name;
+Canvas::Image Canvas::borrow(int level) {
+  auto &pool = spare[level];
+  if (!pool.empty()) {
+    auto image = std::move(pool.back());
+    pool.pop_back();
+    return image;
+  }
+  Image image;
+  image.w = std::max(1.f, std::ceil(std::round(float(screen.w) * scale) / float(1 << level)));
+  image.h = std::max(1.f, std::ceil(std::round(float(screen.h) * scale) / float(1 << level)));
+  image.texture.reset(SDL_CreateTexture(r, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET,
+                                        int(image.w), int(image.h)));
+  check(image.texture != nullptr, SDL_GetError());
+  return image;
+}
+void Canvas::giveBack(Image &&image, int level) {
+  spare[level].push_back(std::move(image));
+}
+const Canvas::Image &Canvas::soft(bool edge) {
+  const std::string key = edge ? "\x1fvinheta" : "\x1fluz";
+  if (const auto found = now->images.find(key); found != now->images.end()) {
+    found->second.used = count;
+    return found->second;
+  }
+  constexpr int size = 256;
+  const SurfacePtr surface(SDL_CreateSurface(size, size, SDL_PIXELFORMAT_RGBA32));
+  check(surface != nullptr, SDL_GetError());
+  for (int y = 0; y < size; ++y) {
+    auto *p = static_cast<Uint8 *>(surface->pixels) + y * surface->pitch;
+    for (int x = 0; x < size; ++x, p += 4) {
+      const float dx = (float(x) + .5f) / (size / 2) - 1, dy = (float(y) + .5f) / (size / 2) - 1;
+      const float d = dx * dx + dy * dy;
+      const float in = std::max(0.f, 1 - d), out = std::clamp((d - .35f) / 1.65f, 0.f, 1.f);
+      p[0] = p[1] = p[2] = p[3] = Uint8(std::lround((edge ? out : in * in) * 255));
+    }
+  }
+  auto &added = now->images.emplace(key, upload(surface.get())).first->second;
+  added.used = count;
+  return added;
+}
+const Canvas::Image &Canvas::image(const std::string &name, bool shape,
+                                   const std::vector<std::pair<Uint32, Uint32>> &swaps) {
+  auto key = shape ? name + "\x1fsilhueta" : name;
+  for (const auto &[from, to] : swaps)
+    key += '\x1f' + std::to_string(from) + '>' + std::to_string(to);
   if (const auto found = now->images.find(key); found != now->images.end()) {
     found->second.used = count;
     return found->second;
@@ -162,6 +207,20 @@ const Canvas::Image &Canvas::image(const std::string &name, bool shape) {
   const auto file = findAsset(folder / "assets", name, {".png", ".jpg", ".jpeg"});
   check(!file.empty(), "imagem não encontrada em assets/: " + name);
   const auto surface = loadImage(file);
+  if (!swaps.empty())
+    for (int y = 0; y < surface->h; ++y) {
+      auto *p = static_cast<Uint8 *>(surface->pixels) + y * surface->pitch;
+      for (int x = 0; x < surface->w; ++x, p += 4) {
+        if (p[3] != 255) // cores exatas só existem no pixel inteiro
+          continue;
+        const Uint32 color = Uint32(p[0]) << 16 | Uint32(p[1]) << 8 | p[2];
+        for (const auto &[from, to] : swaps)
+          if (color == from) {
+            p[0] = Uint8(to >> 16), p[1] = Uint8(to >> 8), p[2] = Uint8(to);
+            break;
+          }
+      }
+    }
   if (shape) // alfa pré-multiplicado: branco é repetir o alfa nas três cores
     for (int y = 0; y < surface->h; ++y) {
       auto *p = static_cast<Uint8 *>(surface->pixels) + y * surface->pitch;

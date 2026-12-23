@@ -29,6 +29,7 @@ public:
 
 private:
   friend struct Commands;
+  friend struct Effects;
   enum class Blend { normal, add, multiply };
   struct TextureFree {
     void operator()(SDL_Texture *t) const { SDL_DestroyTexture(t); }
@@ -71,6 +72,8 @@ private:
   int depth = 0;
   size_t loaded = 0; // bytes de imagens
   bool caching = false;
+  int layers = 0; // dentro de quantos layer/light
+  std::map<int, std::vector<Image>> spare;
   std::optional<SDL_Rect> clip;
   Blend mode = Blend::normal;
 
@@ -80,8 +83,13 @@ private:
   float detail() const { return scale * pose.zoom; }
   float fringe() const { return screen.pixel ? 0 : 1 / detail(); }
   Image upload(SDL_Surface *surface) const;
-  // shape devolve só a silhueta, em branco.
-  const Image &image(const std::string &name, bool shape = false);
+  // shape devolve só a silhueta, em branco; swaps troca cores exatas (0xRRGGBB).
+  const Image &image(const std::string &name, bool shape = false,
+                     const std::vector<std::pair<Uint32, Uint32>> &swaps = {});
+  // Alvos de desenho do tamanho da tela divididos por 2^level, reaproveitados entre quadros.
+  Image borrow(int level);
+  void giveBack(Image &&image, int level);
+  const Image &soft(bool edge); // disco macio (luz) ou borda macia (vinheta)
   void mesh(const Mesh &mesh);
   void quad(const Image &image, Quad quad);
   // Escala em que o texto é rasterizado, para não borrar dentro de transform.

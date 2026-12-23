@@ -68,11 +68,13 @@ Objetivo: dar à Adam o que falta para jogos 2D com acabamento de indie grande, 
 
 ### 5. Visual
 
-- [ ] Camadas com profundidade: o parallax sai da distância.
-- [ ] Luz: ambiente escuro, luzes suaves e coloridas, brilho.
-- [ ] Efeitos prontos: desfoque de fundo, névoa, troca de paleta, distorção, vinheta e correção de cor.
-- [ ] Malha com textura, para capas, cabelos, plantas e água.
-- [ ] Partículas com imagem, cor e tamanho ao longo da vida.
+- [x] Camadas com profundidade: o parallax sai da distância.
+- [x] Luz: ambiente escuro, luzes suaves e coloridas, brilho.
+- [x] Efeitos prontos: desfoque de fundo, névoa, troca de paleta, distorção, vinheta e correção de cor.
+- [x] Malha com textura, para capas, cabelos, plantas e água.
+- [x] Partículas com imagem, cor e tamanho ao longo da vida.
+
+**Feito.** `layer`, `light`, `glow`, `mesh` e `vignette` em `src/media/effects.cpp`. Uma cena carregada saiu igual pela CPU e por OpenGL fora da tela (0,2% dos valores com diferença visível, só em bordas) e custou uns 30 ms na CPU em 960 × 540, perto de um quarto disso em 480 × 270.
 
 **Pronto quando:** a mesma cena sair igual pela janela e pela captura, dentro de 16,7 ms por quadro na CPU em 480 × 270 e pela janela em 1280 × 720.
 

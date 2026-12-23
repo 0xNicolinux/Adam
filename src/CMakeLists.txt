@@ -42,7 +42,7 @@ add_custom_command(OUTPUT ${fonts_header}
     ${fonts}/Arrows.ttf)
 
 add_library(adam_media STATIC media/assets.cpp media/shapes.cpp media/canvas.cpp
-  media/commands.cpp media/audio.cpp media/input.cpp ${fonts_header})
+  media/commands.cpp media/effects.cpp media/audio.cpp media/input.cpp ${fonts_header})
 target_include_directories(adam_media PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(adam_media PUBLIC adam_core SDL3::SDL3
   SDL3_ttf::SDL3_ttf SDL3_mixer::SDL3_mixer)
