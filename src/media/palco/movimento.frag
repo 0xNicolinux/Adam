@@ -39,7 +39,8 @@ void main() {
     vec2 q = uv + v * t;
     if (any(lessThan(q, vec2(0))) || any(greaterThan(q, vec2(1)))) continue;
     float dq = textureLod(depthMap, q, 0.0).r, sq = length(textureLod(motionMap, q, 0.0).rg * F.size.xy) * P.p.x, l = abs(t) * best;
-    float front = sat(1.0 - (dq - d) / (0.05 * d)), behind = sat(1.0 - (d - dq) / (0.05 * d));
+    // Na mesma profundidade vale a velocidade do próprio pixel: o fundo não borra por cima do fogo, que não grava profundidade.
+    float front = sat((d - dq) / (0.03 * d)), behind = sat(1.0 - (d - dq) / (0.05 * d));
     float k = front * smoothstep(l * 0.9, l * 1.1 + 1.0, sq + 0.5) + behind * smoothstep(l * 0.9, l * 1.1 + 1.0, own + 0.5);
     s += mix(here, textureLod(colorMap, q, 0.0).rgb, sat(k)); w += 1.0; // o que não cobre vale o próprio pixel: a borda se desfaz
   }

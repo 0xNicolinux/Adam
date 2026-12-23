@@ -99,6 +99,7 @@ struct StageCommands {
       s.shadowTint = vec(l, t, "shadows", {1, 1, 1}), s.lightTint = vec(l, t, "lights", {1, 1, 1});
       s.wet = std::clamp(field(l, t, "wet", 0.f), 0.f, 1.f), s.quality = field(l, t, "quality", 1.f);
     });
+    s.dt = c.elapsed;
     c.stage->begin(s, c.live);
     c.staging = true;
     struct Undo {
@@ -128,7 +129,7 @@ struct StageCommands {
     c.rect = {field(l, 6, "scale", 1.f), flip ? 1.f : 0.f, 0, 0};
     const auto t = ink(l, 6, "tint", {1, 1, 1});
     c.tint = {t.x, t.y, t.z, std::clamp(field(l, 6, "alpha", 1.f), 0.f, 1.f)};
-    constexpr float dt = 1.f / 60;
+    const float dt = self(l).elapsed;
     c.vel = {field(l, 6, "vx", 0.f) * dt, field(l, 6, "vy", 0.f) * dt, field(l, 6, "vz", 0.f) * dt, field(l, 6, "spin", 0.f) * dt};
     const bool shadow = field(l, 6, "shadow", true, [&](int i) { return bool(lua_toboolean(l, i)); });
     // light: a imagem já vem iluminada e só é multiplicada por esse valor.
@@ -146,7 +147,7 @@ struct StageCommands {
       s.card(f, c);
     return 0;
   }
-  // puff(x,y,z, raio, cor [,alfa [,brilho]]): fumaça iluminada ou, com brilho, luz que soma
+  // puff(x,y,z, raio, cor [,alfa [,brilho [,raio vertical [,semente [,vx,vy]]]]]): fumaça iluminada ou, com brilho, luz que soma
   static int puff(lua_State *l) {
     Stage::Card c{};
     const float r = num(l, 4), ry = num(l, 8, r);
@@ -157,11 +158,12 @@ struct StageCommands {
     c.tint = {t.x, t.y, t.z, std::clamp(num(l, 6, 1), 0.f, 1.f)};
     c.kind = {0, 0, num(l, 7, 0), 1};
     c.base.w = num(l, 9, 0); // semente do desenho da fumaça
+    c.vel = {num(l, 10, 0) * self(l).elapsed, num(l, 11, 0) * self(l).elapsed, 0, 0};
     if (r > 0 && c.tint.w > 0)
       on(l).plain(c);
     return 0;
   }
-  // streak(x1,y1,z1, x2,y2,z2, largura, cor [,alfa [,brilho [,largura no fim]]])
+  // streak(x1,y1,z1, x2,y2,z2, largura, cor [,alfa [,brilho [,largura no fim [,vx,vy]]]])
   static int streak(lua_State *l) {
     Stage::Card c{};
     const auto t = linear(rgb(l, 8, 1));
@@ -170,8 +172,25 @@ struct StageCommands {
     c.rect = {num(l, 7) / 2, num(l, 11, num(l, 7)) / 2, 0, num(l, 7)};
     c.uv = {0, 0, 1, 1};
     c.tint = {t.x, t.y, t.z, std::clamp(num(l, 9, 1), 0.f, 1.f)};
-    c.kind = {0, 0, num(l, 10, 1), 2};
+    c.kind = {num(l, 12, 0) * self(l).elapsed, num(l, 13, 0) * self(l).elapsed, num(l, 10, 1), 2};
     if (c.tint.w > 0)
+      on(l).plain(c);
+    return 0;
+  }
+  // vortex(x,y,z, altura, raio, cor [,{top, skirt, lean_x, lean_z, spin, density, alpha, seed, vx, vz}]): coluna de fumaça que gira
+  static int vortex(lua_State *l) {
+    Stage::Card c{};
+    const float h = num(l, 4), r = num(l, 5), top = field(l, 7, "top", r * 2), skirt = field(l, 7, "skirt", r * 2.5f);
+    const auto t = linear(rgb(l, 6, 1));
+    c.at = {num(l, 1), num(l, 2), num(l, 3), field(l, 7, "seed", 0.f)};
+    // Largura do volume: a parte mais larga, com folga para o balanço e para a borda irregular.
+    c.rect = {0, 0, 2 * std::max(skirt, std::max(r, top) * 2.3f), h};
+    c.uv = {h, r, top, skirt};
+    c.tint = {t.x, t.y, t.z, std::clamp(field(l, 7, "alpha", 1.f), 0.f, 1.f)};
+    c.vel = {field(l, 7, "vx", 0.f) * self(l).elapsed, 0, field(l, 7, "vz", 0.f) * self(l).elapsed, 0};
+    c.base = {field(l, 7, "lean_x", 0.f), field(l, 7, "lean_z", 0.f), field(l, 7, "spin", .25f), field(l, 7, "density", .25f)};
+    c.kind = {0, 0, 0, 3};
+    if (h > 0 && r > 0 && c.tint.w > 0)
       on(l).plain(c);
     return 0;
   }
@@ -237,6 +256,11 @@ struct StageCommands {
     on(l).chunk(str(l, 1, 200));
     return 0;
   }
+  // solid(nome): um .malha de assets/, com a matéria do chão
+  static int solid(lua_State *l) {
+    on(l).solid(str(l, 1, 200));
+    return 0;
+  }
   // preload(nome [,"terrain"]): começa a ler uma folha, um céu ou uma camada de chão antes da hora
   static int preload(lua_State *l) {
     on(l).preload(str(l, 1, 200), !lua_isnoneornil(l, 2) && str(l, 2, 20) == "terrain");
@@ -249,9 +273,11 @@ void bindStage(lua_State *l, Canvas &canvas) {
                                    {"card", guard<StageCommands::card>},
                                    {"puff", guard<StageCommands::puff>},
                                    {"streak", guard<StageCommands::streak>},
+                                   {"vortex", guard<StageCommands::vortex>},
                                    {"static", guard<StageCommands::still>},
                                    {"terrain", guard<StageCommands::terrain>},
                                    {"chunk", guard<StageCommands::chunk>},
+                                   {"solid", guard<StageCommands::solid>},
                                    {"preload", guard<StageCommands::preload>},
                                    {nullptr, nullptr}};
   lua_pushglobaltable(l);

@@ -21,11 +21,12 @@ struct Image {
 static float toLinear(float c) { return c <= .04045f ? c / 12.92f : std::pow((c + .055f) / 1.055f, 2.4f); }
 static float toScreen(float c) { return c <= .0031308f ? c * 12.92f : 1.055f * std::pow(c, 1 / 2.4f) - .055f; }
 
-// Os lados viram múltiplos de 4, o tamanho de um bloco. O que sobra fica transparente.
+// Os lados viram múltiplos de 8: um bloco tem 4, e o relevo pode ser gravado com metade do tamanho (--meia).
+// O que sobra fica transparente.
 static Image open(const fs::path &file) {
   const auto s = readPixels(file);
   Image i;
-  i.w = (s->w + 3) / 4 * 4, i.h = (s->h + 3) / 4 * 4;
+  i.w = (s->w + 7) / 8 * 8, i.h = (s->h + 7) / 8 * 8;
   i.px.resize(size_t(i.w * i.h));
   for (int y = 0; y < s->h; ++y) {
     const auto *p = static_cast<const Uint8 *>(s->pixels) + y * s->pitch;

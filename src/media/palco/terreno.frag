@@ -14,6 +14,7 @@ layout(location = 2) in vec4 wa;
 layout(location = 3) in vec4 wb;
 layout(location = 4) in vec4 now;
 layout(location = 5) in vec4 old;
+layout(location = 6) in float fill;
 layout(location = 0) out vec4 color;
 layout(location = 1) out vec4 motion;
 layout(std140, set = 3, binding = 1) uniform Pass { vec4 part; vec4 layA; vec4 layB; vec4 sizA; vec4 sizB; } P;
@@ -73,10 +74,10 @@ void main() {
   vec2 ss = F.misc.y > 0.5 ? vec2(1) : texelFetch(aoMap, ivec2(gl_FragCoord.xy), 0).rg;
   float shade = shadowMap(sunMap, rel, n, 0.25, gl_FragCoord.xy) * ss.g * cloudShade(noiseMap, world);
   float nv = sat(dot(nn, v));
-  ao *= ss.r;
+  ao *= ss.r * exp2(fill * 2.0);
   vec3 col = sunLight(nn, v, albedo, vec3(0.04), rough, 0.0) * shade;
   col += albedo * skyDiffuse(nn) * ao;
-  col += skyMirror(skyA, skyB, reflect(-v, nn), rough) * envBrdf(vec3(0.04), rough, nv) * sat(ao * ao);
+  col += skyMirror(skyA, skyB, reflect(-v, nn), rough) * envBrdf(vec3(0.04), rough, nv) * sat(ao * ao) * min(1.0, exp2(fill * 2.0));
   color = vec4(fogged(skyA, skyB, col, rel), 1);
   motion = vec4((now.xy / now.w - old.xy / old.w) * vec2(0.5, -0.5), 0, 1);
 }

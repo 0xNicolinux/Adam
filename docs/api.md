@@ -258,7 +258,7 @@ if escolhido == "opcoes" then s.options = {} end                -- abre
 | Função | Efeito |
 |---|---|
 | options(s, tap, input, o) | menu pronto: volumes, tela cheia, tremor, vibração, tamanho do texto e troca de botões. true enquanto aberto |
-| draw_options(s, o, cores) | só em draw.lua; o fundo é do jogo. Área em `o.x`, `o.y`, `o.w` e `o.h` |
+| draw_options(s, o, cores) | só em draw.lua; o fundo é do jogo; `cores` aceita também `font`. Área em `o.x`, `o.y`, `o.w` e `o.h` |
 | icon(s, ação, x, y, tamanho) | só em draw.lua: a tecla ou o botão daquela ação no aparelho em uso, centrado; devolve a largura |
 | key(s, ação) | o mesmo em texto: "Espaço", "A", "L1" |
 | save(s, vaga, info) · load(s, vaga) | guarda · devolve o estado inteiro. `s.persist.slots[vaga]` tem a `info`, para listar; load devolve false se a vaga não existe |
@@ -364,16 +364,18 @@ Cena de 2D com profundidade, iluminada na placa de vídeo: figuras viradas para 
 | Dentro de `fn` | Desenha |
 |---|---|
 | card(mapa, id, x,y,z [,opções]) | figura de `mapa_mapa.json`: `scale`, `angle`, `flip`, `tint`, `alpha`, `vx vy vz spin` (borrão de movimento), `wind`, `glow`, `base` e `stripe` (cores de pintura), `through` (luz que atravessa folhas), `shadow=false`, `light=k` (imagem que já vem iluminada) e `soft` (borda que se desfaz) |
-| puff(x,y,z,raio,cor [,alfa [,brilho [,raio vertical [,semente]]]]) | fumaça iluminada ou, com brilho, luz |
-| streak(x1,y1,z1,x2,y2,z2,largura,cor [,alfa [,brilho [,largura no fim]]]) | risco: cabo, rastro, faísca, raio |
+| puff(x,y,z,raio,cor [,alfa [,brilho [,raio vertical [,semente [,vx,vy]]]]]) | fumaça iluminada ou, com brilho, luz |
+| streak(x1,y1,z1,x2,y2,z2,largura,cor [,alfa [,brilho [,largura no fim [,vx,vy]]]]) | risco: cabo, rastro, faísca, raio. `vx` e `vy` valem para o que viaja junto com uma figura, como a chama de um motor: sem eles o efeito conta como parado no mundo e o borrão o arrasta |
 | static(chave, fn) | figuras que não mudam, montadas uma vez |
 | terrain(chave, fn) | chão: na primeira vez, `fn` devolve `x`, `z`, `h`, `layers`, `weights` e `size` |
 | chunk(nome) | `nome.bloco` de assets/: chão e figuras prontos, no formato lido por `Stage::chunk` |
+| vortex(x,y,z,altura,raio,cor [,opções]) | redemoinho ou tromba-d’água: coluna de fumaça com volume, traçada por dentro e iluminada pelo sol; figuras e chão a cortam de verdade. Opções: `top` (raio no alto), `skirt` (raio da saia de poeira, 0 tira), `lean_x`, `lean_z` (inclinação), `spin` (voltas por segundo), `density` (por unidade), `alpha`, `seed`, `vx`, `vz` |
+| solid(nome) | `nome.malha` de assets/: malha livre com as camadas de chão, para arcos, cavernas e pedras que a figura atravessa de verdade. O formato está em `Stage::solid` |
 | preload(nome [,"terrain"]) | começa a ler, sem travar o quadro, uma folha, um céu (`nome.hdr`) ou, com `"terrain"`, uma camada de chão |
 
 Cada entrada do mapa é `[folha, x, y, w, h, âncora x, âncora y, pixels por unidade, fundo]`. A folha é `folha.png` (cor), `folha_n.png` (normal em RG, profundidade em B, faixa em A) e `folha_m.png` (oclusão, rugosidade, metal, pintura); só a cor é obrigatória. Camadas de chão são `nome.png` e `nome_n.png` de 1024 × 1024.
 
-Com a arte pronta, `python3 tools/folhas.py PASTA/assets --guardar OUTRA_PASTA` troca os PNG por `.bc7`, comprimidos para a placa e já com os tamanhos menores: um quarto da memória de vídeo e abertura mais rápida. Se houver PNG e `.bc7`, vale o PNG. As camadas de chão precisam estar todas no mesmo formato, e uma imagem também usada com `image()` continua em PNG (`--menos NOME`).
+Com a arte pronta, `python3 tools/folhas.py PASTA/assets --guardar OUTRA_PASTA` troca os PNG por `.bc7`, comprimidos para a placa e já com os tamanhos menores: um quarto da memória de vídeo e abertura mais rápida. Se houver PNG e `.bc7`, vale o PNG. As camadas de chão precisam estar todas no mesmo formato, e uma imagem também usada com `image()` continua em PNG (`--menos NOME`). `--meia REGEX` grava normais e materiais das folhas indicadas com metade da resolução: quase não se nota em figuras que aparecem menores que a folha, e corta um terço do disco.
 
 No `.bloco`, o último byte de cada figura varia a forma: os 4 bits altos mudam a largura e os 4 baixos, a inclinação; zero deixa como está. Assim a mesma árvore não se repete lado a lado.
 

@@ -211,7 +211,7 @@ function adam.draw_options(s, o, style)
     local size, middle = r.h*0.5/math.max(1, (adam.settings(s).text or 1)*0.9), r.y + r.h/2
     if on then round_box(r.x, r.y, r.w, r.h, r.h*0.25, c.focus or 0xffd080, 0.95) end
     local ink = on and (c.on or 0x181c24) or c.ink or 0xf0f0f0
-    text(r.x + r.h*0.4, middle, r.name, ink, {size=size, valign="middle"})
+    text(r.x + r.h*0.4, middle, r.name, ink, {size=size, font=c.font, valign="middle"})
     if r.amount then
       local x, w = r.x + r.w*0.55, r.w*0.27
       round_box(x, middle - r.h*0.08, w, r.h*0.16, r.h*0.08, on and 0x907040 or c.dim or 0x505868)
@@ -220,7 +220,7 @@ function adam.draw_options(s, o, style)
     if r.value then
       local id = r.id:match("^key:(.*)")
       if id and s.options.wait ~= id then adam.icon(s, id, r.x + r.w - r.h, middle, r.h*0.72)
-      else text(r.x + r.w - r.h*0.4, middle, r.value, ink, {size=size, valign="middle", align="right"}) end
+      else text(r.x + r.w - r.h*0.4, middle, r.value, ink, {size=size, font=c.font, valign="middle", align="right"}) end
     end
   end
 end

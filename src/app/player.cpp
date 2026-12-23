@@ -335,6 +335,7 @@ void Player::windowLoop() {
   Clock clock(SDL_GetTicksNS());
   J before = game.state(); // o passo anterior, para telas acima de 60 Hz
   int last = game.frame();
+  double shown = last; // instante do último quadro desenhado, em passos
   bool full = false;
   // Uma falha não fecha a janela: aparece nela até o F5 recarregar o jogo corrigido.
   auto attempt = [&](const char *what, auto action) {
@@ -388,6 +389,9 @@ void Player::windowLoop() {
       attempt("desenho", [&] {
         // Um save carregado ou uma recarga não têm passo anterior.
         const double t = game.frame() == last ? clock.fraction() : 1;
+        const double now = game.frame() - 1 + t;
+        picture().elapsed = float(std::clamp((now - shown) / 60, 0., .1));
+        shown = now;
         picture().draw(t >= 1 || screen.smooth.empty()
                            ? game.state()
                            : between(before, game.state(), t, screen.smooth, screen.w / 8.));

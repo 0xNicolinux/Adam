@@ -25,12 +25,16 @@ void main() {
   vec3 back;
   uv = mix(k.uv.xy, k.uv.zw, vec2(q.x, 1.0 - q.y));
   local = q * 2.0 - 1.0;
-  if (k.kind.w > 1.5) { // risco entre dois pontos: vel guarda a outra ponta e a largura fica em rect.x
+  if (k.kind.w > 2.5) { // coluna de fumaça: o retângulo fica na frente do volume, e o fragmento anda por dentro dele
+    vec3 near = a - F.ahead.xyz * min(k.rect.z * 0.5, max(dot(a, F.ahead.xyz) - 2.0, 0.0)); // nunca atrás da câmera
+    rel = near + r * local.x * k.rect.z * 0.75 + up * (k.uv.x * (q.y * 1.3 - 0.12)) + r * (k.base.x * r.x + k.base.y * r.z) * q.y * k.uv.x;
+    back = rel - k.vel.xyz;
+  } else if (k.kind.w > 1.5) { // risco entre dois pontos: vel guarda a outra ponta e a largura fica em rect.x
     vec3 b = k.vel.xyz - F.eye.xyz;
     vec3 dir = b - a, view = normalize((a + b) * 0.5);
     vec3 side = normalize(cross(dir, view) + vec3(1e-6)) * mix(k.rect.x, k.rect.y, q.y);
     rel = mix(a, b, q.y) + side * local.x;
-    back = rel;
+    back = rel - vec3(k.kind.xy, 0); // risco: a velocidade vem em kind.xy
   } else {
     vec2 p = k.rect.xy + k.rect.zw * q;
     float sway = 0.0;

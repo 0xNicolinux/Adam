@@ -195,6 +195,7 @@ struct Stage::Impl {
     Uint32 count = 0;
     float layers[8]{}, size[8]{};
     float x0 = 0, x1 = 0;
+    bool wide = false; // índices de 32 bits
     unsigned long used = 0;
   };
   struct Batch {
@@ -880,7 +881,7 @@ struct Stage::Impl {
       }
       const SDL_GPUBufferBinding vb{l.vertices, 0}, ib{l.indices, 0};
       SDL_BindGPUVertexBuffers(pass, 0, &vb, 1);
-      SDL_BindGPUIndexBuffer(pass, &ib, SDL_GPU_INDEXELEMENTSIZE_16BIT);
+      SDL_BindGPUIndexBuffer(pass, &ib, l.wide ? SDL_GPU_INDEXELEMENTSIZE_32BIT : SDL_GPU_INDEXELEMENTSIZE_16BIT);
       SDL_DrawGPUIndexedPrimitives(pass, l.count, 1, 0, 0, 0);
     }
   }
@@ -1294,6 +1295,47 @@ void Stage::chunk(const std::string &name) {
     card(*figures[c.id], k);
   }
   closeBatch();
+}
+// Formato, sem espaços: "MALHA1\0\0", camadas, pontos e índices (u32); por camada, tamanho (f32) e nome (u32 e bytes);
+// por ponto, x y z (f32), normal e luz do ambiente (4 × i8) e pesos das 8 camadas (u8); por fim, os índices (u32), três por triângulo.
+void Stage::solid(const std::string &name) {
+  auto &m = *my;
+  auto it = m.lands.find(name);
+  if (it == m.lands.end()) {
+    const auto file = findAsset(m.assets, name, {".malha"});
+    check(!file.empty(), "malha não encontrada em assets/: " + name + ".malha");
+    const auto data = readFile(file);
+    size_t at = 0;
+    auto bytes = [&](void *to, size_t n) {
+      check(at + n <= data.size(), "malha cortada: " + name);
+      std::memcpy(to, data.data() + at, n);
+      at += n;
+    };
+    char mark[8];
+    Uint32 head[3];
+    bytes(mark, 8), bytes(head, sizeof head);
+    check(!std::memcmp(mark, "MALHA1", 6), "não é uma malha do palco: " + name);
+    check(head[0] >= 1 && head[0] <= 8 && head[1] >= 3 && head[1] < 1u << 22 && head[2] >= 3 && head[2] % 3 == 0 && head[2] < 1u << 25, "malha com medidas inválidas: " + name);
+    Impl::Land l;
+    for (Uint32 i = 0; i < head[0]; ++i) {
+      Uint32 n = 0;
+      bytes(&l.size[i], 4), bytes(&n, 4);
+      std::string layer(std::min<size_t>(n, 200), ' ');
+      bytes(layer.data(), layer.size());
+      l.layers[i] = float(m.layer(layer));
+    }
+    std::vector<Vertex> v(head[1]);
+    std::vector<Uint32> index(head[2]);
+    bytes(v.data(), v.size() * sizeof(Vertex)), bytes(index.data(), index.size() * 4);
+    for (const auto i : index)
+      check(i < head[1], "malha " + name + ": índice fora da lista de pontos");
+    l.vertices = m.buffer(v.data(), Uint32(v.size() * sizeof(Vertex)), SDL_GPU_BUFFERUSAGE_VERTEX);
+    l.indices = m.buffer(index.data(), Uint32(index.size() * 4), SDL_GPU_BUFFERUSAGE_INDEX);
+    l.count = head[2], l.wide = true;
+    it = m.lands.emplace(name, l).first;
+  }
+  it->second.used = m.count;
+  m.groundKeys.push_back(name);
 }
 SDL_Texture *Stage::finish(int w, int h) {
   auto &m = *my;

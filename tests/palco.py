@@ -90,8 +90,30 @@ with game(SCENE) as folder:
     for x, y in ((160, 90), (150, 84), (168, 98), (290, 120)):
         assert max(abs(p - q) for p, q in zip(before(x, y), after(x, y))) <= 12, (x, y, before(x, y), after(x, y))
 
+    # Malha livre: aparece com a matéria do chão, e o arquivo cortado é recusado com o nome dele.
+    corners = [(-6, 0, 2), (6, 0, 2), (6, 12, 2), (-6, 12, 2)]
+    points = b"".join(struct.pack("<3f4b8B", *p, 0, 0, 127, 0, 255, *[0] * 7) for p in corners)
+    name = b"chao"
+    solid = b"MALHA1\0\0" + struct.pack("<3IfI", 1, 4, 6, 8, len(name)) + name + points + struct.pack("<6I", 0, 2, 1, 0, 3, 2)
+    (a / "muro.malha").write_bytes(solid)
+    wall, empty = picture(folder, draws(3, 'solid("muro")')), picture(folder, draws(3, ""))
+    assert sum(abs(p - q) for p, q in zip(wall(160, 86), empty(160, 86))) > 40, (wall(160, 86), empty(160, 86))
+    assert max(abs(p - q) for p, q in zip(wall(20, 86), empty(20, 86))) <= 3, "a malha saiu do lugar"
+    (a / "muro.malha").write_bytes(solid[:-8])
+    write(folder, draw=draws(3, 'solid("muro")'))
+    adam(folder, "--headless", "--frames", "1", "--shot", folder / "a.bmp", fail="malha cortada: muro")
+
+    # Redemoinho: tem corpo no meio, nada fora dele, e o que está na frente o corta.
+    twist = 'vortex(0, 0, 0, 40, 4, 0xff8040, {density=2, top=5, skirt=0})'
+    column = picture(folder, draws(3, twist))
+    assert sum(abs(p - q) for p, q in zip(column(160, 86), empty(160, 86))) > 40, (column(160, 86), empty(160, 86))
+    assert max(abs(p - q) for p, q in zip(column(20, 86), empty(20, 86))) <= 3, "o redemoinho vazou"
+    ahead = picture(folder, draws(3, twist + ' card("teste", "bloco", 0, 4, 12, {scale=2})'))
+    alone = picture(folder, draws(3, 'card("teste", "bloco", 0, 4, 12, {scale=2})'))
+    assert max(abs(p - q) for p, q in zip(ahead(160, 90), alone(160, 90))) <= 30, (ahead(160, 90), alone(160, 90))
+
     # O mesmo estado dá a mesma imagem.
-    write(folder, draw=draws(3, body + ' puff(4, 5, 1, 2, 0xffffff, .5) streak(-9, 2, 0, -2, 8, 0, .3, 0xffc040, 1, 4)'))
+    write(folder, draw=draws(3, body + ' puff(4, 5, 1, 2, 0xffffff, .5) streak(-9, 2, 0, -2, 8, 0, .3, 0xffc040, 1, 4, .3, 60, 6) vortex(6, 0, -4, 20, 2, 0xffffff)'))
     shots = [folder / "1.bmp", folder / "2.bmp"]
     for shot in shots:
         agent(folder, {"steps": 3, "shot": str(shot), "get": []})

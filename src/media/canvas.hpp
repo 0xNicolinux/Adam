@@ -31,6 +31,8 @@ public:
   void forget();
   // Na janela os quadros têm história; numa captura, não.
   bool live = false;
+  // Tempo de jogo, em segundos, desde o quadro anterior: numa tela de 180 Hz, um terço de um passo.
+  float elapsed = 1.f / 60;
   void message(const std::string &title, const std::string &body);
 
 private:

@@ -27,6 +27,75 @@ layout(location = 5) in vec2 turn;
 layout(location = 6) in vec2 local;
 layout(set = 3, binding = 1) uniform Pass { vec4 part; } P;
 
+#ifndef MINI
+// Redemoinho: parede que gira, miolo mais ralo e uma saia de poeira no pé. x, z em torno do eixo; y desde o chão.
+// O desenho vem de ruído em coordenadas de cilindro; cada oitava gira no próprio passo, e por isso ele se refaz sem repetir.
+float vortex(vec3 p, Card k, float lod, bool fine) {
+  float H = k.uv.x, h = p.y / H, t = F.eye.w, seed = k.at.w;
+  if (h < 0.0 || h > 1.0) return 0.0;
+  float sway = k.uv.z * 0.55 * sat(h * 4.0);
+  p.x -= k.base.x * p.y + sway * (sin(h * 5.0 - t * 0.55 + seed) + 0.45 * sin(h * 11.0 - t * 1.1 + seed * 2.0));
+  p.z -= k.base.y * p.y + sway * cos(h * 4.3 - t * 0.47 + seed * 1.7);
+  float r = length(p.xz), a = atan(p.z, p.x) / (2.0 * PI);
+  float R = mix(k.uv.y, k.uv.z, pow(h, 1.35)) * (1.0 + 0.10 * sin(h * 23.0 - t * 1.3 + seed));
+  float q = r / R, w = t * k.base.z;
+  if (q > 1.54 && (r > k.uv.w * 1.36 || p.y > k.uv.w * 0.6)) return 0.0; // fora da coluna e da saia: nem lê o ruído
+  float v = p.y / (2.0 * PI * max(k.uv.y, 1.0)); // mesma escala na volta e na altura
+  // As faixas sobem em espiral; quanto menor o detalhe, mais depressa gira.
+  float n = textureLod(noiseMap, vec2(a * 2.0 - w * 2.0 - v * 1.6 + q * 0.16, v * 0.8 - t * 0.05 + seed), lod + 1.0).r * 0.46;
+  n += textureLod(noiseMap, vec2(a * 5.0 - w * 6.2 - v * 4.4 + q * 0.35, v * 2.0 - t * 0.14 + seed * 1.3), lod + 2.3).g * 0.31;
+  if (fine) n += textureLod(noiseMap, vec2(a * 14.0 - w * 19.0 - v * 13.0 + q * 0.8, v * 5.5 - t * 0.4), lod + 3.8).r * 0.23;
+  else n += 0.115;
+  n = sat((n - 0.27) * 2.4);
+  float top = 1.0 - smoothstep(0.55, 1.0, h + (0.5 - n) * 0.45);
+  float wall = smoothstep(1.22, 0.86, q + (0.5 - n) * 0.62) * (0.45 + 0.55 * smoothstep(0.05, 0.75, q));
+  float d = wall * (0.24 + 0.76 * smoothstep(0.15, 0.80, n) * (0.4 + 0.6 * n)) * top;
+  // A saia rola devagar, mais larga que a coluna.
+  if (k.uv.w > 0.0) {
+    float S = k.uv.w, m = textureLod(noiseMap, vec2(a * 4.0 - w * 1.6 + r / S * 0.6, p.y / S * 0.8 + r / S * 0.9 - t * 0.05), lod + 1.0).r * 0.6
+        + textureLod(noiseMap, vec2(a * 13.0 - w * 6.0 + r / S * 2.0, p.y / S * 2.6 + r / S * 1.7 - t * 0.11), lod + 2.0).g * 0.4;
+    m = sat((m - 0.30) * 2.4);
+    float high = S * 0.42 * (0.35 + m) * smoothstep(1.05, 0.35, r / S);
+    d += 0.75 * smoothstep(high, high * 0.25, p.y) * smoothstep(1.0, 0.55, r / S + (0.5 - m) * 0.7) * (0.25 + 0.75 * m);
+  }
+  return d;
+}
+vec4 column(Card k, vec3 dir, float stop, out float mid) {
+  vec3 ro = F.eye.xyz - k.at.xyz;
+  // Limite: cilindro inclinado que cobre coluna, saia e balanço.
+  float W = k.rect.z * 0.5;
+  vec2 lean = k.base.xy, o = ro.xz - lean * ro.y, e = dir.xz - lean * dir.y;
+  float A = dot(e, e), B = dot(o, e), C = dot(o, o) - W * W, D = B * B - A * C;
+  mid = 0.0;
+  if (D <= 0.0) return vec4(0);
+  D = sqrt(D);
+  float t0 = (-B - D) / A, t1 = (-B + D) / A;
+  float y0 = -ro.y / dir.y, y1 = (k.uv.x - ro.y) / dir.y;
+  t0 = max(max(t0, min(y0, y1)), 0.5), t1 = min(min(t1, max(y0, y1)), stop);
+  if (t1 <= t0) return vec4(0);
+  const int STEPS = 28;
+  float dt = (t1 - t0) / float(STEPS), t = t0 + dt * ign(gl_FragCoord.xy), left = 1.0, dense = k.base.w;
+  float lod = clamp(log2(max(t0, 1.0) / F.ahead.w / F.size.y * 2.0 * 512.0 / (2.0 * PI * max(k.uv.y, 1.0))), 0.0, 5.0);
+  float glow = 0.42 + 0.5 * pow(sat(dot(dir, F.sun.xyz)), 5.0), sumd = 0.0;
+  vec3 light = vec3(0), sky = skyDiffuse(vec3(0, 1, 0)), low = skyDiffuse(vec3(0, -0.4, 0));
+  float reach = max(k.uv.y, 2.0) * 0.55;
+  for (int i = 0; i < STEPS; ++i, t += dt) {
+    vec3 p = ro + dir * t;
+    float d = vortex(p, k, lod, true);
+    if (d < 0.004) continue;
+    float s = d * 0.35 + vortex(p + F.sun.xyz * reach * 0.45, k, lod, false) * 0.7 + vortex(p + F.sun.xyz * reach * 1.7, k, lod, false) * 1.9;
+    float sun = exp(-s * dense * reach * 1.6) * 0.88 + 0.12 * exp(-s * dense * reach * 0.3);
+    vec3 c = F.sunColor.rgb * sun * glow + mix(low, sky, sat(0.35 + p.y / k.uv.x)) * 0.8 * exp(-s * dense * reach * 0.45);
+    float a = 1.0 - exp(-d * dense * dt);
+    light += left * a * c, mid += left * a * t, sumd += left * a;
+    left *= 1.0 - a;
+    if (left < 0.02) { left = 0.0; break; }
+  }
+  mid /= max(sumd, 1e-4);
+  return vec4(light * k.tint.rgb, 1.0 - left);
+}
+#endif
+
 void main() {
   Card k = c[id];
   bool plain = k.kind.w > 0.5;
@@ -45,6 +114,17 @@ void main() {
   vec3 v = -normalize(rel);
   float flatDepth = distOf(gl_FragCoord.z);
   gl_FragDepth = gl_FragCoord.z;
+  if (k.kind.w > 2.5) {
+    vec3 dir = -v;
+    float scale = length(rel) / flatDepth, mid;
+    float stop = F.misc.y > 0.5 ? 1e5 : texelFetch(depthMap, ivec2(gl_FragCoord.xy), 0).r * scale;
+    vec4 q = column(k, dir, stop, mid);
+    if (q.a < 0.003) discard;
+    vec3 lit = fogged(skyA, skyB, q.rgb / q.a, dir * mid);
+    color = vec4(lit * q.a, q.a) * k.tint.a;
+    motion.a = q.a * k.tint.a * 0.6;
+    return;
+  }
   if (plain) {
     // Fumaça, poeira, faíscas e riscos: some ao encostar em superfícies.
     vec2 q = local;
@@ -60,7 +140,9 @@ void main() {
     vec3 col = k.tint.rgb;
     if (k.kind.z > 0.0) { // luz própria, soma
       color = vec4(col * a * k.tint.a * k.kind.z * soft, 0);
-      motion.a = 0.0;
+      // Só cobre o movimento do fundo se disse o próprio; senão a chama seria arrastada com a paisagem.
+      bool moves = k.kind.w > 1.5 ? k.kind.x != 0.0 || k.kind.y != 0.0 : k.vel.x != 0.0 || k.vel.y != 0.0;
+      motion.a = moves ? sat(a * k.tint.a * k.kind.z * 1.5) : 0.0;
       return;
     }
     vec2 roll = vec2(k.base.w, k.base.w * 1.7);
@@ -77,11 +159,11 @@ void main() {
     motion.a = a * 0.5;
     return;
   }
-  vec4 tex = texture(colorMap, uv, -0.6);
+  vec4 tex = texture(colorMap, uv, -1.0);
   float a = tex.a * k.tint.a;
   if (a < 0.004) discard;
   vec3 albedo = tex.rgb / max(tex.a, 1e-3);
-  vec4 mat = texture(matMap, uv, -0.4); // oclusão, rugosidade, metal, pintura base
+  vec4 mat = texture(matMap, uv, -0.8); // oclusão, rugosidade, metal, pintura base
   float paint = k.base.w * mat.a, line = k.base.w * nm.a;
   // A pintura multiplica o cinza da superfície, então arranhões e sujeira continuam por cima.
   if (k.base.w > 0.0) {
