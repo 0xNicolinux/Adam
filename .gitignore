@@ -6,8 +6,6 @@ __pycache__/
 cmake-build-*/
 CMakeUserPresets.json
 compile_commands.json
-/vcpkg_installed/
-/studio.png
 
 # Ferramentas Python e credenciais locais
 .venv/
@@ -20,10 +18,11 @@ compile_commands.json
 
 # Saves e capturas feitos pela janela
 /adam-save.json
+/adam-captura.png
 /review.png
 
-# Jogos, demonstrações e experimentos ficam só no disco. O repositório tem a
-# engine, os modelos de templates/ e as fixtures de teste.
+# Jogos ficam em outra pasta, fora deste repositório. Isto só evita um acidente,
+# e cobre experimentos antigos que estão no disco.
 /games/
 /fim
 /mare

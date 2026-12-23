@@ -1,93 +1,82 @@
-"""Utilidades dos testes de caixa-preta: agente JSONL e leitura de capturas."""
+"""Apoio dos testes de caixa-preta: jogos temporários, agente JSONL e pixels."""
 
 import json
 import os
-import shutil
 import struct
 import subprocess
-import zlib
+import sys
+import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
-FIXTURES = Path(__file__).resolve().parent / "fixtures"
-os.environ.setdefault("SDL_AUDIO_DRIVER", "dummy")
-if os.name != "nt" and os.uname().sysname == "Linux":
-    os.environ["SDL_VIDEODRIVER"] = "offscreen"
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURES = ROOT / "tests" / "fixtures"
+EXE = sys.argv[1] if len(sys.argv) > 1 else None
+KEEP = "function step(s, input) return s end"
 
 
-def fixture(name, folder):
-    """Copia a fixture para que o teste possa alterar os arquivos."""
-    target = Path(folder) / name
-    shutil.copytree(FIXTURES / name, target)
-    return target
+@contextmanager
+def game(scene=None, rules=KEEP, draw=None):
+    """Uma pasta de jogo que some no fim do teste."""
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp) / "caso"
+        (folder / "assets").mkdir(parents=True)
+        write(folder, scene={} if scene is None else scene, rules=rules, draw=draw)
+        yield folder
 
 
-def run(command, *, lines=None, fail=None):
+def write(folder, scene=None, rules=None, draw=None):
+    if scene is not None:
+        text = scene if isinstance(scene, str) else json.dumps(scene)
+        (folder / "scene.json").write_text(text, encoding="utf8")
+    for name, code in (("game.lua", rules), ("draw.lua", draw)):
+        if code is not None:
+            (folder / name).write_text(code, encoding="utf8")
+
+
+def adam(*args, lines=None, fail=None, code=0):
+    """Executa a engine. Com lines, devolve as respostas; com fail, exige a mensagem."""
     data = None if lines is None else "".join(json.dumps(x) + "\n" for x in lines)
-    result = subprocess.run(
-        [str(c) for c in command],
-        input=data,
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=60,
-    )
+    done = subprocess.run([EXE, *map(str, args)], input=data, capture_output=True, encoding="utf8", timeout=60)
     if fail:
-        assert result.returncode and fail in result.stderr, (fail, result.stderr)
+        assert done.returncode and fail in done.stderr + done.stdout, (fail, done.stderr, done.stdout)
         return None
-    assert result.returncode == 0, result.stderr
-    return [json.loads(line) for line in result.stdout.splitlines()]
+    assert done.returncode == code, (done.returncode, done.stderr, done.stdout)
+    return [json.loads(line) for line in done.stdout.splitlines()]
 
 
-def bmp_pixel(path, x, y):
-    """(r, g, b) de uma captura BMP de 24 ou 32 bits."""
-    data = Path(path).read_bytes()
-    offset, = struct.unpack_from("<I", data, 10)
-    width, height = struct.unpack_from("<ii", data, 18)
-    bits, = struct.unpack_from("<H", data, 28)
-    size = bits // 8
-    row = (width * size + 3) // 4 * 4
-    line = y if height < 0 else height - 1 - y
-    at = offset + line * row + x * size
-    return data[at + 2], data[at + 1], data[at]
+def agent(folder, *lines, options=(), code=0):
+    return adam(folder, "--agent", *options, lines=lines, code=code)
 
 
-def bmp_width(path):
-    return struct.unpack_from("<i", Path(path).read_bytes(), 18)[0]
+class Picture:
+    """Pixels de uma captura BMP."""
+
+    def __init__(self, path):
+        self.data = Path(path).read_bytes()
+        self.start, = struct.unpack_from("<I", self.data, 10)
+        self.w, self.h = struct.unpack_from("<ii", self.data, 18)
+        self.bytes = struct.unpack_from("<H", self.data, 28)[0] // 8
+
+    def __call__(self, x, y):
+        row = (self.w * self.bytes + 3) // 4 * 4
+        line = y if self.h < 0 else self.h - 1 - y
+        at = self.start + line * row + x * self.bytes
+        return self.data[at + 2], self.data[at + 1], self.data[at]
+
+    def near(self, x, y, color, slack=2):
+        got = self(x, y)
+        assert all(abs(a - b) <= slack for a, b in zip(got, color)), ((x, y), got, color)
+
+    def colors(self, x0, y0, x1, y1):
+        return {self(x, y) for x in range(x0, x1) for y in range(y0, y1)}
 
 
-def png_colors(path):
-    """Tamanho e cores distintas (amostradas) de um PNG RGB ou RGBA de 8 bits."""
-    data = Path(path).read_bytes()
-    assert data[:8] == b"\x89PNG\r\n\x1a\n", path
-    at, body = 8, b""
-    while at < len(data):
-        size, = struct.unpack_from(">I", data, at)
-        kind, chunk = data[at + 4 : at + 8], data[at + 8 : at + 8 + size]
-        if kind == b"IHDR":
-            width, height, depth, color = struct.unpack_from(">IIBB", chunk)
-            assert depth == 8 and color in (2, 6), (depth, color)
-            step = 3 if color == 2 else 4
-        if kind == b"IDAT":
-            body += chunk
-        at += size + 12
-    raw, stride = zlib.decompress(body), width * step
-    previous, colors = bytearray(stride), set()
-    for y in range(height):
-        mode, row = raw[y * (stride + 1)], bytearray(raw[y * (stride + 1) + 1 : (y + 1) * (stride + 1)])
-        for i in range(stride):
-            a = row[i - step] if i >= step else 0
-            b, c = previous[i], previous[i - step] if i >= step else 0
-            if mode == 1:
-                row[i] = (row[i] + a) & 255
-            elif mode == 2:
-                row[i] = (row[i] + b) & 255
-            elif mode == 3:
-                row[i] = (row[i] + (a + b) // 2) & 255
-            elif mode == 4:
-                p = a + b - c
-                near = min((abs(p - a), 0, a), (abs(p - b), 1, b), (abs(p - c), 2, c))[2]
-                row[i] = (row[i] + near) & 255
-        previous = row
-        if y % 4 == 0:
-            colors.update(bytes(row[i : i + 3]) for i in range(0, stride, step * 4))
-    return (width, height), colors
+def picture(folder, draw=None, **options):
+    """Desenha o primeiro estado e devolve os pixels."""
+    if draw is not None:
+        write(folder, draw=draw)
+    shot = folder / "captura.bmp"
+    extra = [x for k, v in options.items() for x in (f"--{k}", v)]
+    adam(folder, "--headless", "--frames", 0, "--shot", shot, *extra)
+    return Picture(shot)

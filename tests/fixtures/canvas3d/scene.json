@@ -1,8 +1,0 @@
-{
-  "title": "Fixture 3D", "dimension": 3, "renderer": "lua", "frame": 0, "seed": 7,
-  "score": 0, "wav": {"blip": "blip.wav"},
-  "entities": [
-    {"id": "hero", "position": [-2, 0.5, 0]},
-    {"id": "gem", "position": [0, 0.5, 0]}
-  ]
-}

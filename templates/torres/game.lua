@@ -45,10 +45,11 @@ local function build(s)
   local x, y = s.cursor.x, s.cursor.y
   local id = "t" .. x .. "_" .. y
   if s.road[x .. "," .. y] or y == 0 or adam.find(s, id) or s.coins < spec.cost then
-    s.sound = 160
+    adam.tone(s, 160)
     return
   end
-  s.coins, s.sound = s.coins - spec.cost, 520
+  s.coins = s.coins - spec.cost
+  adam.tone(s, 520)
   adam.spawn(s, {id=id, tower=name, x=x*s.cell, y=y*s.cell, w=s.cell, h=s.cell})
 end
 
@@ -87,7 +88,8 @@ function step(s, input)
   for _, e in ipairs(list(s, "enemy")) do
     if adam.route(e, s.points, s.kinds[e.enemy].speed) then
       adam.remove(s, e.id)
-      s.lives, s.sound = s.lives - 1, -1
+      s.lives = s.lives - 1
+      adam.tone(s, 1, {wave="noise", duration=0.25, release=0.2, volume=0.4})
     end
   end
 

@@ -21,7 +21,7 @@ QUESTIONS = {
     "estilo": (
         "Que estilo visual?",
         ("vetorial chapado | traço à mão (tinta, lápis, aquarela) | recorte/colagem/papel | "
-         "HQ/cel shading | 3D low-poly | 3D com texturas mais realistas | pixel art | "
+         "HQ/cel shading | pintura digital | silhueta | pixel art | "
          "abstrato/tipográfico | outro | você decide"),
     ),
     "direcao_de_arte": (
@@ -43,7 +43,7 @@ QUESTIONS = {
         "Linux | Windows | os dois; teclado | teclado e mouse | controle | você decide",
     ),
     "assets": (
-        "O que você já tem? (arte, modelos, sons, música, logo)",
+        "O que você já tem? (arte, sons, música, fontes, logo)",
         ("tenho arquivos (onde estão?) | não tenho, providencie CC0 ou gere | "
          "quero fornecer depois (o quê?) | você decide"),
     ),

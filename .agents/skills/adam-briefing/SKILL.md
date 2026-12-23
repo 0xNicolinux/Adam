@@ -11,7 +11,7 @@ description: >
 # Briefing de jogo novo
 
 O briefing existe porque jogos feitos sem direção saem iguais: fundo escuro, neon, tema espacial.
-Os modelos, os jogos em `games/` e as capturas do README mostram mecânica; só os use como
+Os modelos, os jogos já feitos e as capturas do README mostram mecânica; só os use como
 referência visual se o usuário pedir.
 
 ## Perguntar
@@ -42,14 +42,13 @@ o que o usuário de fato escolheu.
 Para telas, HUD e menus, busque referências no MCP `opengame-gui` pelo estilo ou jogo citado, veja
 a imagem e guarde link e crédito no campo extra `referencias`. Se ele não estiver disponível, avise.
 
-Se o estilo esbarrar em um limite da engine (animação de modelo, shader 2D, pós-processamento, tela
-em retrato, SVG), avise e ofereça saídas antes de criar. A lista está em
+Se o estilo esbarrar em um limite da engine (3D, shader, pós-processamento, animação esquelética, SVG), avise e ofereça saídas antes de criar. A lista está em
 [direção de arte](../../../docs/direcao-de-arte.md).
 
 ## Criar
 
-`python3 tools/adam.py new games/nome [--template X | --dim 3d] --brief build/briefing.json`
-copia o briefing para `games/nome/brief.json`.
+`python3 tools/adam.py new ../adam-jogos/nome [--template X] --brief build/briefing.json`
+copia o briefing para `../adam-jogos/nome/brief.json`.
 
 O modelo entrega a mecânica com arte provisória. Refaça a apresentação conforme o briefing: `theme`
 em scene.json e, em draw.lua, formas, silhuetas, composição, HUD, telas, textos, nomes e sons.

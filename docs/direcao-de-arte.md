@@ -19,21 +19,20 @@ Troque formas, composição, tipografia, telas, nomes e sons; trocar só as core
 
 ## O que a engine oferece
 
-Detalhes na [API](api.md).
+Detalhes na [API](api.md#desenho).
 
-- Texto TTF/OTF com acentos, fontes do próprio jogo, medida, quebra e alinhamento; a fonte de blocos continua para quem quiser pixel.
-- Imagens PNG e JPG no 2D e no HUD 3D, billboards, filtro `linear` (padrão) ou `nearest`.
+- Texto com acentos, fontes do próprio jogo, medida, quebra e alinhamento.
+- Imagens PNG e JPG com recorte, giro, espelho e cor.
 - Polígonos, contornos, degradês e cantos arredondados com borda suavizada.
-- 3D com luz direcional e ambiente, sombras, MSAA, texturas em caixas e planos, modelos GLB e shaders de fundo.
+- Mistura aditiva (luz) e multiplicativa (sombra, tinta, papel).
+- Qualquer tamanho de tela, inclusive retrato e pixel art com ampliação inteira.
 
 ## O que a engine não faz
 
 Avise o usuário antes de prometer:
 
-- animação de modelos GLB (pose estática);
-- shaders 2D, pós-processamento (granulado, vinheta, paleta) e modos de mistura;
-- SVG, contorno e sombra de texto;
-- outra resolução lógica que não 960 × 540 (nada de retrato);
-- no 3D, materiais PBR, várias luzes, sombras em cascata e contorno tipo toon.
-
-O inspetor (runtime 2D sem `--play`) e o editor do Studio são ferramentas: capture o jogo com `--play`.
+- 3D;
+- shaders e pós-processamento (granulado, vinheta, desfoque), a não ser desenhados com imagens e misturas;
+- animação esquelética (Spine, DragonBones): anime por quadros ou movendo partes com `transform`;
+- SVG, contorno e sombra automáticos de texto;
+- celular e navegador.

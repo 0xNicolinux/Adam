@@ -14,35 +14,35 @@ local function open(s, col, row)
   return line ~= nil and line:sub(col, col) ~= "#" and line:sub(col, col) ~= ""
 end
 
-local function grid(s)
-  local out = {}
-  for row, line in ipairs(s.levels[s.level]) do
-    out[row] = {}
-    for col = 1, #line do out[row][col] = line:sub(col, col) == "#" and 1 or 0 end
-  end
-  return out
-end
-
 local function same(a, b) return a.col == b.col and a.row == b.row end
+
+local function caught(s)
+  s.phase = "caught"
+  adam.tone(s, 1, {wave="noise", duration=0.25, release=0.2, volume=0.4})
+end
 
 local function turn(s, col, row)
   if not open(s, col, row) then return end
   s.hero = {col=col, row=row}
-  s.turn, s.sound = s.turn + 1, 300
-  if not s.has and same(s.hero, s.key) then s.has, s.sound = true, 880 end
+  s.turn = s.turn + 1
+  adam.tone(s, 300)
+  if not s.has and same(s.hero, s.key) then
+    s.has = true
+    adam.tone(s, 880)
+  end
   if s.has and same(s.hero, s.door) then
-    s.sound = 1040
+    adam.tone(s, 1040, {duration=0.4})
     if s.level < #s.levels then
       s.level = s.level + 1
       load(s)
     else s.phase = "won" end
     return
   end
-  if same(s.hero, s.guard) then s.phase, s.sound = "caught", -1 return end
+  if same(s.hero, s.guard) then return caught(s) end
   if s.turn % 2 == 0 then
-    local path = adam.path(grid(s), s.guard.col, s.guard.row, s.hero.col, s.hero.row)
+    local path = adam.path(adam.grid(s.levels[s.level]), s.guard.col, s.guard.row, s.hero.col, s.hero.row)
     if path and path[2] then s.guard = {col=path[2].x, row=path[2].y} end
-    if same(s.hero, s.guard) then s.phase, s.sound = "caught", -1 end
+    if same(s.hero, s.guard) then caught(s) end
   end
 end
 
@@ -67,7 +67,7 @@ function step(s, input)
     if s.route then
       s.wait = s.wait - 1
       if s.wait <= 0 then
-        local path = adam.path(grid(s), s.hero.col, s.hero.row, s.route[1], s.route[2])
+        local path = adam.path(adam.grid(s.levels[s.level]), s.hero.col, s.hero.row, s.route[1], s.route[2])
         if path and path[2] then
           s.wait = 10
           turn(s, path[2].x, path[2].y)

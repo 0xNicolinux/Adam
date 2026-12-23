@@ -1,13 +1,8 @@
-"""adam.* de interface, diálogo, itens, cartas, rotas, ondas e progresso."""
+"""A biblioteca adam.* inteira, com as contas feitas dentro do próprio Lua."""
 
-import json
-import sys
-import tempfile
-from pathlib import Path
 
-from support import run
+from support import agent, game
 
-exe = sys.argv[1]
 
 LUA = """
 local function eq(a, b, what)
@@ -90,9 +85,10 @@ end
 
 local function paths()
   local g = {{1,9,1}, {1,9,1}, {1,1,1}}
-  local path, cost = adam.cheapest(g, 1,1, 3,1)
+  local path, cost = adam.path(g, 1,1, 3,1)
   eq(cost, 6); eq(#path, 7)
-  eq(adam.cheapest({{1,0,1}}, 1,1, 3,1), nil)
+  eq(adam.path({{1,0,1}}, 1,1, 3,1), nil)
+  eq(#adam.path(adam.grid({"..", "#."}), 1,1, 2,2), 3)
   local cells = adam.reach(g, 1,1, 2)
   eq(#cells, 3); eq(cells[1].cost, 0); eq(cells[3].cost, 2)
   local e, points = {}, {{x=0,y=0}, {x=2,y=0}, {x=2,y=2}}
@@ -114,41 +110,66 @@ local function combat()
   eq(adam.ready(t, "cd", 10, 10), true)
 end
 
-function step(s, input)
-  menu() drag() states() talk() items() cards() paths() combat()
-  -- tudo que entra no estado volta igual do JSON
-  s.ui, s.bag = s.ui or {}, s.bag or {}
-  adam.give(s.bag, "coin")
-  s.opened = (s.persist and s.persist.opened or 0)
+local function sweeps()
+  -- encostar na quina, deslizar e bater de novo não pode atravessar
+  local floor, wall = {id="floor",x=-50,y=10,w=100,h=1}, {id="wall",x=5,y=-10,w=1,h=40}
+  local e = {x=0, y=2, w=1, h=1, body={vx=20, vy=15}}
+  local hits = adam.slide(e, 20, 15, {floor, wall})
+  eq(hits[1].id, "wall"); eq(hits[2].id, "floor"); eq(e.x, 4); eq(e.y, 9)
+  eq(e.body.vx, 0); eq(e.body.vy, 0)
+  eq(adam.raycast(0, 10, 20, 0, {floor}), nil, "raio na borda")
+  eq(adam.sweep({x=8,y=8,w=1,h=1}, -4, 0, {wall}).t, 0.5)
+  eq(adam.sweep({x=0,y=0,w=1,h=1}, 120, 0, {{x=60,y=0,w=2,h=9}, {id="thin",x=5,y=0,w=0.1,h=9}}).id, "thin")
+  local walls = adam.walls({"##.", "..#"}, 10)
+  eq(#walls, 2); eq(walls[1].w, 20); eq(adam.marks({"..o"}, 10, "o")[1].x, 20)
+end
+
+local function camera()
+  local cam = {x=2, y=1, zoom=2, w=800, h=600}
+  local x, y = adam.project(cam, 5, 2)
+  eq(x, 406); eq(y, 302)
+  local wx, wy = adam.unproject(cam, x, y)
+  eq(wx, 5); eq(wy, 2)
+  adam.follow(cam, 1000, 1500, 1, {x=0, y=0, w=1200, h=800}); eq(cam.x, 1000); eq(cam.y, 650)
+  adam.follow(cam, -20, 90, 0.8, {x=-50, y=-30, w=100, h=80}); eq(cam.x, 0); eq(cam.y, 10)
+end
+
+local function effects()
+  local clip = {frames={"a","b","c"}, ticks=2, loop=false}
+  eq(adam.animation(clip, 2), "b"); eq(select(3, adam.animation(clip, 6)), true)
+  eq(adam.tween(4, 16, 2, 4, "smooth"), 10); eq(adam.tween(0, 1, 9, 4, "bounce"), 1)
+  local fx = {seed=3, capacity=2}
+  eq(adam.burst(fx, 30, {life=2}), 2); eq(adam.burst(fx, 1), 0)
+  eq(adam.particles(fx), 2); eq(adam.particles(fx), 0); eq(fx.particles, nil)
+  local seen = ""
+  local s = {entities={{id="a", v=1}, {id="b", v=1}}}
+  adam.each(s, "v", function(e) seen = seen .. e.id adam.remove(s, e.id) end)
+  eq(seen, "ab", "remover durante o percurso"); eq(#s.entities, 0)
+end
+
+local function timers(s)
   if s.frame == 0 then
-    s.opened = s.opened + 1
-    s.persist = s.persist or {}
-    s.persist.opened = s.opened
-    adam.record(s, "best", 10)
-    eq(adam.record(s, "best", 5), false)
+    adam.emit(s, "pronto")
+    adam.schedule(s, "pulso", 1, "pulso", nil, 2)
+    adam.schedule(s, "porta", 4, "velho")
+    adam.schedule(s, "porta", 1, "porta")
   end
+  local names = {}
+  for i, e in ipairs(adam.poll(s)) do names[i] = e.name end
+  s.nomes = table.concat(names, " ")
+  if s.frame == 4 then eq(adam.cancel(s, "pulso"), true) end
+end
+
+function step(s, input)
+  menu() drag() states() talk() items() cards() paths() combat() sweeps() camera() effects()
+  timers(s)
+  s.bag = s.bag or {}
+  adam.give(s.bag, "coin")
   return s
 end
 """
 
-with tempfile.TemporaryDirectory() as tmp:
-    game = Path(tmp) / "api"
-    game.mkdir()
-    scene = {"frame": 0, "entities": [{"id": "a", "x": 0, "y": 0, "w": 1, "h": 1}]}
-    (game / "scene.json").write_text(json.dumps(scene))
-    (game / "game.lua").write_text(LUA)
-    cli = [exe, "--game", game, "--restricted", "--agent"]
-    states = run(cli, lines=[{"steps": 3}])
-    assert states[-1]["bag"] == [{"id": "coin", "n": 3}], states
-    assert states[-1]["persist"] == {"opened": 1, "best": 10}
-
-    # o progresso sobrevive entre partidas só quando pedido
-    save = Path(tmp) / "saves" / "progress.json"
-    for opened in (1, 2):
-        state = run([*cli, "--persist", save], lines=[{"steps": 1}])[-1]
-        assert state["persist"]["opened"] == opened, state
-    assert json.loads(save.read_text()) == {"opened": 2, "best": 10}
-    assert run(cli, lines=[{"steps": 1}])[-1]["persist"]["opened"] == 1
-    save.write_text("{quebrado")
-    assert run([*cli, "--persist", save], lines=[{"steps": 1}])[-1]["persist"]["opened"] == 1
-    assert save.with_name("progress.json.corrompido").exists()
+with game({}, LUA) as folder:
+    states = agent(folder, *[{"steps": 1}] * 7)
+    assert [s["nomes"] for s in states] == ["pronto", "pulso porta", "", "pulso", "", "", ""], [s["nomes"] for s in states]
+    assert states[-1]["bag"] == [{"id": "coin", "n": 7}]  # o que entra no estado volta igual

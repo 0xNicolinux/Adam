@@ -1,8 +1,8 @@
 """Baixa os pacotes CC0 da Kenney descritos em packs.json, conferindo o SHA-256.
 
     python3 tools/install_assets.py --list
-    python3 tools/install_assets.py                      # todos (~62 MB)
-    python3 tools/install_assets.py mini-dungeon nature-kit
+    python3 tools/install_assets.py                      # todos
+    python3 tools/install_assets.py 1-bit-pack ui-pack
 
 O destino é $ADAM_ASSETS; sem a variável, ~/Projetos/BrainAssets quando existe,
 senão ~/.local/share/adam/assets. Nada é gravado no repositório.
@@ -29,7 +29,6 @@ ALLOWED = {
     "jpg",
     "ogg",
     "wav",
-    "glb",
     "gltf",
     "bin",
     "mtl",

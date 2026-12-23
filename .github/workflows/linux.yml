@@ -5,20 +5,12 @@ permissions:
 jobs:
   engine:
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        three: ["OFF", "ON"]
     steps:
       - uses: actions/checkout@v4
-      # antes do setup-sdl: o SDL_ttf é compilado contra o FreeType do sistema
-      - run: sudo apt-get update && sudo apt-get install -y liblua5.4-dev libjsoncpp-dev libspdlog-dev libgl-dev ffmpeg libfreetype-dev
-      - uses: libsdl-org/setup-sdl@main
-        with:
-          version: 3.4.0
-          version-sdl-ttf: 3.2.2
-      # games/ não vem no checkout: a engine compila e testa sozinha
+      # O Ubuntu 24.04 não tem SDL3: ela é compilada junto, com janela X11/Wayland e som.
+      - run: >
+          sudo apt-get update && sudo apt-get install -y ffmpeg pkg-config libasound2-dev libpulse-dev
+          libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev
+          libxkbcommon-dev libwayland-dev wayland-protocols libegl-dev libgles-dev libdrm-dev libgbm-dev
+          libdbus-1-dev libudev-dev
       - run: bash scripts/check.sh
-        env:
-          ADAM_3D: ${{ matrix.three }}
-          JOBS: 2

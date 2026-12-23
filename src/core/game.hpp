@@ -1,36 +1,30 @@
 #pragma once
-#include "json.hpp"
-#include <memory>
-#include <string>
-struct lua_State;
+#include "script.hpp"
+#include <optional>
 
 namespace adam {
-// Cena + regras em passos de 1/60 s. Não conhece janela, desenho nem som.
+// Estado + regras em passos de 1/60 s. Não conhece janela, desenho nem som.
 class Game {
-  std::unique_ptr<lua_State, void (*)(lua_State *)> vm;
-  J s;
-  std::string project, progress;
-  J written;
-  void validate() const;
+  fs::path folder, progress;
+  std::optional<Script> rules;
+  J s, written;
+  std::string name;
   void writeProgress();
 
 public:
-  Game(const std::string &dir, bool restricted);
+  explicit Game(fs::path folder);
   const J &state() const { return s; }
-  void moveEntity(unsigned index, int dx, int dy);
-  void save(const std::string &path) const;
-  void load(const std::string &path);
-  void restore(J state);
-  // s.persist sobrevive à partida neste arquivo. Só a janela e --persist
-  // ligam isto: testes e replays dependem apenas de scene.json e das entradas.
-  std::string persistPath() const;
-  void keepProgress(const std::string &path);
-  // Troca regras e estado por next, mantendo o arquivo de progresso.
-  void adopt(Game next) {
-    vm = std::move(next.vm);
-    s = std::move(next.s);
-    project = std::move(next.project);
-  }
-  void tick(const J &input);
+  const std::string &title() const { return name; }
+  int frame() const { return s["frame"].get<int>(); }
+  // Avança um quadro. Se as regras falharem, o estado continua o de antes.
+  void step(const J &input);
+  void save(const fs::path &path) const;
+  void load(const fs::path &path);
+  // Relê game.lua do disco e mantém o estado.
+  void reload();
+  // s.persist (recordes, progresso) sobrevive à partida neste arquivo. Só a janela e
+  // --persist ligam isto: testes e replays dependem apenas de scene.json e das entradas.
+  void keepProgress(const fs::path &path);
+  fs::path progressPath() const;
 };
 } // namespace adam

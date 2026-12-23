@@ -42,16 +42,18 @@ end
 local function play(s, id, zone)
   for i, card in ipairs(s.hand) do
     if card.id == id then
-      if not zone or not fits(s, card, zone) then s.sound = 160 return end
+      if not zone or not fits(s, card, zone) then adam.tone(s, 160) return end
       table.remove(s.hand, i)
       s.discard[#s.discard+1] = card
-      s.plays, s.sound = s.plays + 1, 440
+      s.plays = s.plays + 1
+      adam.tone(s, 440)
       if zone == "trash" then s.left = s.left - 1
       else
         local pile = s.piles[tonumber(zone:sub(2))]
         pile.sum, pile.cards = pile.sum + card.n, pile.cards + 1
         if pile.sum == s.target then
-          pile.sum, pile.cards, s.closed, s.sound = 0, 0, s.closed + 1, 880
+          pile.sum, pile.cards, s.closed = 0, 0, s.closed + 1
+          adam.tone(s, 880, {duration=0.3})
         end
       end
       adam.deal(s.deck, s.hand, 1, s.discard, s.rng)

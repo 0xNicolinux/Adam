@@ -1,0 +1,14 @@
+{
+  "title": "Jogo novo",
+  "frame": 0,
+  "won": false,
+  "theme": {
+    "placeholder": true,
+    "colors": {"background": "e6e4df", "text": "2b2b2b", "player": "3d5a80", "goal": "b07d2b", "done": "4f7d4a"},
+    "text": {"hint": "WASD ou setas", "done": "Objetivo alcançado", "tag": "Arte provisória"}
+  },
+  "entities": [
+    {"id": "actor", "x": 460, "y": 250, "w": 40, "h": 40},
+    {"id": "goal", "x": 538, "y": 258, "w": 24, "h": 24}
+  ]
+}

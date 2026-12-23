@@ -20,7 +20,7 @@ ela resolver algo que a primeira não cobre. Uma correção pontual costuma pedi
 | Jogo novo, protótipo, remake, "me surpreenda" | `adam-briefing`, sempre antes das demais |
 | Desenvolver um jogo inteiro ou melhorar em rodadas | `game-loop` |
 | Testar uma mecânica · participar de uma jam | `prototype-fast` · `game-jam` |
-| Visual da cena · produzir arte · shaders | `game-visuals` · `create-game-assets` · `shader-programming` |
+| Visual da cena · produzir arte | `game-visuals` · `create-game-assets` |
 | Impacto e resposta · câmera | `game-feel` · `camera-systems` |
 | HUD e menus · entrada e remapeamento | `game-ui-ux` · `input-systems` |
 | Som e música | `audio-design` |
@@ -29,7 +29,7 @@ ela resolver algo que a primeira não cobre. Uma correção pontual costuma pedi
 | Diálogos · salvar e carregar | `dialogue-systems` · `save-systems` |
 | Lentidão | `performance-optimization` |
 | Documento de design · publicar | `game-docs` · `steam-publish`, `itch-publish` |
-| Gênero | `platformer`, `roguelike`, `rpg`, `fps-shooter`, `tower-defense`, `card-game`, `visual-novel`, `survival-crafting`, `puzzle` |
+| Gênero | `platformer`, `roguelike`, `rpg`, `tower-defense`, `card-game`, `visual-novel`, `survival-crafting`, `puzzle` |
 
 ## Como aplicar na Adam
 
@@ -38,5 +38,6 @@ ela resolver algo que a primeira não cobre. Uma correção pontual costuma pedi
   a engine nem o framework deles.
 - `game-loop`, `prototype-fast` e `game-jam` mandam escolher uma direção e começar. Aqui a direção
   vem do briefing.
+- A Adam é só 2D e não tem shaders: `shader-programming`, `fps-shooter` e trechos de 3D não se aplicam.
 - Confira em [direção de arte](../../../docs/direcao-de-arte.md) o que a engine não faz antes de
   prometer um efeito.

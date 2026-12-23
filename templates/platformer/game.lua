@@ -45,7 +45,8 @@ function step(s, input)
   s.air = s.air + 1
   s.wish = tap.action and 0 or s.wish + 1
   if s.wish < BUFFER and s.air < COYOTE then
-    body.vy, s.wish, s.air, s.sound = JUMP, 99, 99, 520
+    body.vy, s.wish, s.air = JUMP, 99, 99
+    adam.tone(s, 520)
   end
   if not input.action and body.vy < -220 then body.vy = -220 end
   body.vy = math.min(900, body.vy + GRAVITY / 60)
@@ -59,18 +60,21 @@ function step(s, input)
     local c = s.loot[j]
     if adam.overlap(hero, {x=c.x+10, y=c.y+10, w=20, h=20}) then
       table.remove(s.loot, j)
-      s.coins, s.sound = s.coins + 1, 880
+      s.coins = s.coins + 1
+      adam.tone(s, 880)
     end
   end
   for _, k in ipairs(s.spikes) do
     if adam.overlap(hero, {x=k.x+6, y=k.y+22, w=28, h=18}) then
-      s.deaths, s.sound = s.deaths + 1, -1
+      s.deaths = s.deaths + 1
+      adam.tone(s, 1, {wave="noise", duration=0.25, release=0.2, volume=0.4})
       restart(s)
       break
     end
   end
   if adam.overlap(hero, {x=s.flag.x, y=s.flag.y, w=40, h=40}) then
-    s.phase, s.sound = "won", 1040
+    s.phase = "won"
+    adam.tone(s, 1040, {duration=0.5})
   end
   adam.follow(s.cam, hero.x, hero.y, 0.14, {x=0, y=0, w=#s.map[1]*s.tile, h=#s.map*s.tile})
   return s

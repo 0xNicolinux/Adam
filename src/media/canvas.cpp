@@ -1,0 +1,232 @@
+#include "canvas.hpp"
+#include "commands.hpp"
+#include <algorithm>
+#include <cmath>
+#include <numbers>
+
+namespace adam {
+static constexpr int instructionsPerFrame = 2'000'000;
+static SDL_FColor premultiplied(SDL_FColor c) {
+  return {c.r * c.a, c.g * c.a, c.b * c.a, c.a};
+}
+
+Screen Screen::of(const J &scene) {
+  Screen out;
+  const auto it = scene.find("screen");
+  if (it == scene.end())
+    return out;
+  check(it->is_object(), "scene.json: screen é um objeto, como {\"w\":320,\"h\":180}");
+  for (auto [key, field] : {std::pair{"w", &out.w}, std::pair{"h", &out.h}})
+    if (it->contains(key)) {
+      const auto &v = (*it)[key];
+      check(v.is_number_integer() && v >= 16 && v <= 4096,
+            std::string("scene.json: screen.") + key + " vai de 16 a 4096");
+      *field = v;
+    }
+  out.pixel = it->value("pixel", J(false)) == true;
+  return out;
+}
+
+Canvas::Pose Canvas::Pose::then(float dx, float dy, float degrees, float by) const {
+  Pose p = *this;
+  const auto origin = apply({dx, dy});
+  p.x = origin.x;
+  p.y = origin.y;
+  p.zoom *= by;
+  p.angle += degrees;
+  const float rad = p.angle * std::numbers::pi_v<float> / 180;
+  p.c = std::cos(rad) * p.zoom;
+  p.s = std::sin(rad) * p.zoom;
+  return p;
+}
+
+Canvas::Loaded::Loaded(const fs::path &folder)
+    : lua(folder, instructionsPerFrame), fonts(folder / "assets") {}
+
+Canvas::Canvas(SDL_Renderer *renderer, fs::path where, Screen size)
+    : r(renderer), folder(std::move(where)), screen(size),
+      software(std::string(SDL_GetRendererName(renderer)) == SDL_SOFTWARE_RENDERER) {
+  now = open();
+}
+std::unique_ptr<Canvas::Loaded> Canvas::open() {
+  auto next = std::make_unique<Loaded>(folder);
+  bindCommands(next->lua, *this);
+  // Sem draw.lua dá para simular, mas não para ver: draw() avisa.
+  if (fs::exists(folder / "draw.lua"))
+    next->lua.run("draw.lua");
+  return next;
+}
+void Canvas::begin() {
+  float x = 1, y = 1;
+  SDL_FRect area{};
+  if (SDL_GetRenderLogicalPresentationRect(r, &area) && area.w > 0)
+    x = area.w / float(screen.w), y = area.h / float(screen.h);
+  if (const float next = std::min(x, y); next > 0 && next != scale) {
+    scale = next; // a janela mudou de tamanho: refaz no detalhe novo
+    now->texts.clear();
+    now->backdrops.clear();
+  }
+  pose = {};
+  depth = 0;
+  caching = false;
+  clip.reset();
+  SDL_SetRenderClipRect(r, nullptr);
+  mode = Blend::normal;
+  SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
+  SDL_RenderClear(r);
+  ++count;
+  // Textos que mudam (placar, relógio) não acumulam texturas.
+  if (now->texts.size() > 256)
+    std::erase_if(now->texts, [&](const auto &e) { return e.second.used + 1 < count; });
+}
+void Canvas::draw(const J &state) {
+  check(fs::exists(folder / "draw.lua"), "falta draw.lua em " + textOf(folder));
+  begin();
+  try {
+    now->lua.call("draw", {&state}, 0);
+  } catch (...) {
+    SDL_SetRenderTarget(r, nullptr);
+    SDL_SetRenderClipRect(r, nullptr);
+    throw;
+  }
+}
+void Canvas::reload(const J &state) {
+  auto old = std::move(now);
+  try {
+    now = open();
+    draw(state);
+  } catch (...) {
+    now = std::move(old);
+    throw;
+  }
+}
+void Canvas::message(const std::string &title, const std::string &body) {
+  begin();
+  const float unit = float(std::min(screen.w, screen.h)) / 540;
+  SDL_SetRenderDrawColor(r, 0x2b, 0x2b, 0x2b, 255);
+  SDL_RenderClear(r);
+  TextStyle style;
+  style.font = "bold";
+  style.size = 26 * unit;
+  text(40 * unit, 40 * unit, title, {1, 1, 1, 1}, style, 0);
+  style.font = "sans";
+  style.size = 19 * unit;
+  style.wrap = int(float(screen.w) - 80 * unit);
+  text(40 * unit, 92 * unit, body, {.92f, .88f, .8f, 1}, style, 0);
+}
+
+Canvas::Image Canvas::upload(SDL_Surface *surface) const {
+  Image out;
+  out.texture.reset(SDL_CreateTextureFromSurface(r, surface));
+  check(out.texture != nullptr, SDL_GetError());
+  out.w = float(surface->w);
+  out.h = float(surface->h);
+  return out;
+}
+const Canvas::Image &Canvas::image(const std::string &name) {
+  if (const auto found = now->images.find(name); found != now->images.end())
+    return found->second;
+  const auto file = findAsset(folder / "assets", name, {".png", ".jpg", ".jpeg"});
+  check(!file.empty(), "imagem não encontrada em assets/: " + name);
+  return now->images.emplace(name, upload(loadImage(file).get())).first->second;
+}
+void Canvas::mesh(const Mesh &m) {
+  if (m.index.empty())
+    return;
+  auto vertices = m.vertices;
+  if (depth)
+    for (auto &v : vertices)
+      v.position = pose.apply(v.position);
+  // Com alfa comum, só o modo de multiplicar precisa da cor já multiplicada pelo alfa.
+  constexpr SDL_BlendMode modes[] = {SDL_BLENDMODE_BLEND, SDL_BLENDMODE_ADD,
+                                     SDL_BLENDMODE_MUL};
+  SDL_SetRenderDrawBlendMode(r, modes[int(mode)]);
+  if (mode == Blend::multiply)
+    for (auto &v : vertices)
+      v.color = premultiplied(v.color);
+  const auto same = [](SDL_FColor a, SDL_FColor b) {
+    return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+  };
+  if (vertices.size() == 4 && m.index.size() == 6 && pose.angle == 0) {
+    const auto &a = vertices[0], &b = vertices[1], &c = vertices[2], &d = vertices[3];
+    if (a.position.y == b.position.y && b.position.x == c.position.x &&
+        c.position.y == d.position.y && d.position.x == a.position.x &&
+        same(a.color, b.color) && same(a.color, c.color) && same(a.color, d.color)) {
+      const SDL_FRect area{std::min(a.position.x, c.position.x),
+                           std::min(a.position.y, c.position.y),
+                           std::abs(c.position.x - a.position.x),
+                           std::abs(c.position.y - a.position.y)};
+      SDL_SetRenderDrawColorFloat(r, a.color.r, a.color.g, a.color.b, a.color.a);
+      SDL_RenderFillRect(r, &area);
+      return;
+    }
+  }
+  // O renderizador por software da SDL 3.4 troca qualquer mistura por BLEND quando dois
+  // triângulos formam um retângulo de uma cor só. Uma diferença invisível entre vértices
+  // vizinhos impede que ele os reconheça.
+  if (software && mode != Blend::normal)
+    for (size_t n = 1; n < vertices.size(); n += 2)
+      vertices[n].color.a -= 1e-4f;
+  SDL_RenderGeometry(r, nullptr, vertices.data(), int(vertices.size()), m.index.data(),
+                     int(m.index.size()));
+}
+void Canvas::quad(const Image &img, Quad q) {
+  if (depth) {
+    auto &a = q.area;
+    const auto center = pose.apply({a.x + a.w / 2, a.y + a.h / 2});
+    a.w *= pose.zoom;
+    a.h *= pose.zoom;
+    a.x = center.x - a.w / 2;
+    a.y = center.y - a.h / 2;
+    q.angle += pose.angle;
+  }
+  auto *t = img.texture.get();
+  constexpr SDL_BlendMode modes[] = {SDL_BLENDMODE_BLEND_PREMULTIPLIED,
+                                     SDL_BLENDMODE_ADD_PREMULTIPLIED, SDL_BLENDMODE_MUL};
+  const auto c = premultiplied(q.color);
+  SDL_SetTextureBlendMode(t, modes[int(mode)]);
+  SDL_SetTextureScaleMode(t, q.nearest ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR);
+  SDL_SetTextureColorModFloat(t, c.r, c.g, c.b);
+  SDL_SetTextureAlphaModFloat(t, c.a);
+  if (q.flip || q.angle != 0)
+    SDL_RenderTextureRotated(r, t, &q.source, &q.area, double(q.angle), nullptr,
+                             q.flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+  else
+    SDL_RenderTexture(r, t, &q.source, &q.area);
+}
+float Canvas::textScale() const {
+  // Degraus de meia oitava: um zoom animado não rasteriza de novo a cada quadro.
+  return scale * std::exp2(std::ceil(std::log2(pose.zoom) * 2 - .01f) / 2);
+}
+void Canvas::text(float x, float y, const std::string &str, SDL_FColor color,
+                  TextStyle style, int valign) {
+  const float k = textScale();
+  style.size *= k;
+  style.wrap = int(std::lround(float(style.wrap) * k));
+  const auto key = style.font + '\x1f' + std::to_string(style.size) + '\x1f' +
+                   std::to_string(style.wrap) + '\x1f' + std::to_string(style.align) +
+                   '\x1f' + str;
+  auto found = now->texts.find(key);
+  if (found == now->texts.end()) {
+    const auto surface = now->fonts.render(style, str);
+    if (!surface)
+      return;
+    found = now->texts.emplace(key, upload(surface.get())).first;
+  }
+  auto &img = found->second;
+  img.used = count;
+  const float w = img.w / k, h = img.h / k;
+  x -= style.align == 1 ? w / 2 : style.align == 2 ? w : 0;
+  y -= valign == 1   ? h / 2
+       : valign == 2 ? h
+       : valign == 3 ? float(now->fonts.measure(style, str).ascent) / k
+                     : 0;
+  if (!depth) // alinhado ao pixel para os glifos não borrarem
+    x = std::round(x * scale) / scale, y = std::round(y * scale) / scale;
+  Quad q;
+  q.area = {x, y, w, h};
+  q.source = {0, 0, img.w, img.h};
+  q.color = color;
+  quad(img, q);
+}
+} // namespace adam

@@ -60,7 +60,8 @@ function step(s, input)
       local dx, dy, d = adam.normalize(tx-cx, ty-cy)
       if d > 0 then
         s.shots[#s.shots+1] = {x=cx-4, y=cy-4, w=8, h=8, vx=dx*620, vy=dy*620}
-        s.cool, s.sound = 10, 660
+        s.cool = 10
+        adam.tone(s, 660, {duration=0.06})
       end
     end
   end
@@ -73,7 +74,8 @@ function step(s, input)
       if not gone and adam.overlap(b, s.foes[k]) then
         local f = table.remove(s.foes, k)
         adam.burst(s.fx, 14, {x=f.x+13, y=f.y+13, speed=160, life=24, size=3, color=tonumber(s.theme.colors.particle, 16), variation=1})
-        s.score, s.sound, gone = s.score + 10, 220, true
+        s.score, gone = s.score + 10, true
+        adam.tone(s, 220)
       end
     end
     if gone then table.remove(s.shots, j) end
@@ -84,7 +86,8 @@ function step(s, input)
     f.x, f.y = f.x + dx*f.speed/60, f.y + dy*f.speed/60
     if s.safe == 0 and adam.overlap(f, player) then
       table.remove(s.foes, j)
-      s.lives, s.safe, s.sound = s.lives - 1, 90, -1
+      s.lives, s.safe = s.lives - 1, 90
+      adam.tone(s, 1, {wave="noise", duration=0.25, release=0.2, volume=0.4})
       if s.lives == 0 then s.phase = "over" end
     end
   end

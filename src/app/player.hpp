@@ -1,0 +1,53 @@
+#pragma once
+#include "core/game.hpp"
+#include "media/audio.hpp"
+#include "media/canvas.hpp"
+#include "media/input.hpp"
+#include <fstream>
+#include <iosfwd>
+
+namespace adam {
+struct Options {
+  std::string folder, replay, record, trace, load, save, shot, wav, persist;
+  bool agent = false, headless = false;
+  int frames = -1, scale = 1;
+};
+
+// Uma partida: regras, tela, som e as fitas de entrada. Sem janela, desenha na CPU e só
+// quando alguém pede uma captura.
+class Player {
+public:
+  explicit Player(Options options);
+  ~Player();
+  Player(const Player &) = delete;
+  Player &operator=(const Player &) = delete;
+  // Joga pela janela, pela fita ou por frames, conforme as opções.
+  void run();
+  // Protocolo JSONL: um comando por linha, uma resposta por linha. Devolve quantos falharam.
+  int serve(std::istream &in, std::ostream &out);
+
+private:
+  Options options;
+  Game game;
+  Screen screen;
+  SDL_Window *window = nullptr;
+  SDL_Surface *surface = nullptr;
+  SDL_Renderer *renderer = nullptr;
+  std::unique_ptr<Canvas> canvas;
+  std::unique_ptr<Audio> audio;
+  std::ofstream record, trace;
+  std::string error; // mostrado na janela até recarregar
+
+  void openWindow();
+  void openSurface();
+  Canvas &picture(); // cria a tela na primeira captura
+  void step(const J &input);
+  void shot(const std::string &path);
+  void reload();
+  J command(const J &cmd);
+  J profile(int steps, const J &input);
+  void tape(const std::string &path);
+  void windowLoop();
+  void hotkey(SDL_Keycode key, bool &quit);
+};
+} // namespace adam

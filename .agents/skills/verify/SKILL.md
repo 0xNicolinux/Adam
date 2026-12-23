@@ -13,27 +13,25 @@ uma vez, no final. Não repita o que já passou.
 ## Engine
 
 ```sh
-ctest --test-dir build/fps --output-on-failure -R '^canvas2d$'   # só o que mudou; -N lista os nomes
-bash scripts/check.sh                                            # tudo, uma vez, no final
+cmake --build build --parallel && ctest --test-dir build --output-on-failure -R '^desenho$'
+bash scripts/check.sh     # tudo, uma vez, no final
 ```
 
-O `ctest` usa o executável que já existe: compile antes com `cmake --build build/fps --parallel`. O
-`check.sh` configura, compila em 2D e 3D, testa e confere as skills. Sem OpenGL na máquina, use
-`ADAM_3D=OFF bash scripts/check.sh` e diga no relato que o 3D não foi conferido.
+`ctest --test-dir build -N` lista os nomes. O `ctest` usa o executável que já existe, então compile
+antes. O `check.sh` configura, compila, testa e confere as skills.
 
-Se `games/` existir, a suíte inclui testes dos jogos locais. Ao relatar uma falha, diga se ela é da
-engine ou de um deles.
+A suíte não abre janela nem dispositivo de som. Mudou `src/app/player.cpp`, `clock.hpp` ou
+`input.cpp`? Diga no relato que a janela não foi conferida, ou peça ao usuário para abri-la.
 
 ## Jogo
 
 ```sh
-python3 tools/adam.py check games/nome --shot
+python3 tools/adam.py check ../adam-jogos/nome --shot
 ```
 
-Joga duas partidas, compara os estados quadro a quadro, confere `expected.json` e salva a captura em
-uma pasta nova. Abra a imagem: o código de saída zero não avalia a aparência. No Windows, passe
-`--exe build/Release/adam.exe`. Para capturas feitas direto pelo executável no Linux, use
-`SDL_VIDEODRIVER=offscreen`.
+Joga a fita, refaz a segunda metade a partir de um save, compara os estados quadro a quadro, confere
+`expected.json` e salva a captura em uma pasta nova. Abra a imagem: o código de saída zero não avalia
+a aparência. Com Visual Studio, passe `--exe build/Release/adam.exe`.
 
 ## Provar que o teste pega o erro
 

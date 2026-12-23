@@ -1,0 +1,87 @@
+#pragma once
+#include "assets.hpp"
+#include "core/script.hpp"
+#include "shapes.hpp"
+#include <optional>
+
+namespace adam {
+// Tela lógica do jogo, lida de scene.json: "screen": {"w":320,"h":180,"pixel":true}.
+struct Screen {
+  int w = 960, h = 540;
+  bool pixel = false; // pixel art: sem borda suavizada nem filtro nas imagens
+  static Screen of(const J &scene);
+};
+
+// Executa draw.lua numa VM separada e desenha com o SDL_Renderer. Cada quadro nasce só do
+// estado: redesenhar um quadro parado dá a mesma imagem.
+class Canvas {
+public:
+  Canvas(SDL_Renderer *renderer, fs::path folder, Screen screen);
+  Canvas(const Canvas &) = delete;
+  Canvas &operator=(const Canvas &) = delete;
+  void draw(const J &state);
+  // Relê draw.lua e assets/. Se falhar, o que estava carregado continua valendo.
+  void reload(const J &state);
+  // Texto da própria engine (erros), sem passar pelo Lua.
+  void message(const std::string &title, const std::string &body);
+
+private:
+  friend struct Commands;
+  enum class Blend { normal, add, multiply };
+  struct TextureFree {
+    void operator()(SDL_Texture *t) const { SDL_DestroyTexture(t); }
+  };
+  struct Image {
+    std::unique_ptr<SDL_Texture, TextureFree> texture;
+    float w = 0, h = 0;
+    unsigned long used = 0;
+  };
+  // Posição, giro (graus) e escala acumulados por transform e camera.
+  struct Pose {
+    float x = 0, y = 0, zoom = 1, angle = 0, c = 1, s = 0;
+    SDL_FPoint apply(SDL_FPoint p) const {
+      return {x + p.x * c - p.y * s, y + p.x * s + p.y * c};
+    }
+    Pose then(float dx, float dy, float degrees, float scale) const;
+  };
+  // Tudo o que uma recarga substitui.
+  struct Loaded {
+    Script lua;
+    Fonts fonts;
+    std::map<std::string, Image> images, texts, backdrops;
+    Loaded(const fs::path &folder);
+  };
+  struct Quad {
+    SDL_FRect area{}, source{};
+    SDL_FColor color{1, 1, 1, 1};
+    float angle = 0;
+    bool flip = false, nearest = false;
+  };
+
+  SDL_Renderer *r;
+  fs::path folder;
+  Screen screen;
+  bool software;
+  std::unique_ptr<Loaded> now;
+  float scale = 1; // pixels da tela por unidade lógica
+  unsigned long count = 0;
+  Pose pose;
+  int depth = 0;
+  bool caching = false;
+  std::optional<SDL_Rect> clip;
+  Blend mode = Blend::normal;
+
+  std::unique_ptr<Loaded> open();
+  void begin();
+  float detail() const { return scale * pose.zoom; }
+  float fringe() const { return screen.pixel ? 0 : 1 / detail(); }
+  Image upload(SDL_Surface *surface) const;
+  const Image &image(const std::string &name);
+  void mesh(const Mesh &mesh);
+  void quad(const Image &image, Quad quad);
+  // Escala em que o texto é rasterizado, para não borrar dentro de transform.
+  float textScale() const;
+  void text(float x, float y, const std::string &str, SDL_FColor color, TextStyle style,
+            int valign);
+};
+} // namespace adam

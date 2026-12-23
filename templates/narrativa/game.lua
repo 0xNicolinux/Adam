@@ -25,7 +25,7 @@ function step(s, input)
   layout(s)
   local chosen = adam.menu(s.menu, s.buttons, tap, input)
   if not chosen then return s end
-  s.sound = 520
+  adam.tone(s, 520)
   if chosen == "start" then s.phase, s.talk = "play", {}
   elseif chosen == "again" then s.phase, s.view = "title", nil
   elseif not adam.choose(s.story, s.talk, tonumber(chosen)) then

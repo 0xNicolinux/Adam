@@ -1,222 +1,137 @@
 #include "game.hpp"
-#include "lua.hpp"
-#ifdef ADAM_BOX2D
-#include "physics/box2d.hpp"
-#endif
 #include <cstdlib>
-#include <filesystem>
-#include <fstream>
 #include <iostream>
-#include <stdexcept>
-#include <unordered_set>
+#include <set>
 
 namespace adam {
-static constexpr int instructionLimit = 2000000;
+namespace {
+constexpr int instructionsPerStep = 2'000'000;
 
-Game::Game(const std::string &dir, bool restricted) : vm(newLua()) {
-  auto *l = vm.get();
-  s = parseFile(dir + "/scene.json");
-  check(s.isObject(), dir + "/scene.json precisa ser um objeto JSON");
-  const auto name = s.get("project", s.get("title", dir));
-  check(name.isString(), "scene.json: title/project precisa ser texto");
-  project = name.asString();
-  if (restricted) {
-    openSandbox(l);
-    // O replay depende só do estado: use adam.random(s).
-    lua_getglobal(l, "math");
-    for (auto name : {"random", "randomseed"}) {
-      lua_pushnil(l);
-      lua_setfield(l, -2, name);
+void validate(const J &s) {
+  check(s.is_object(), "o estado precisa ser uma tabela com nomes");
+  check(s.contains("frame") && s["frame"].is_number_integer() && s["frame"] >= 0,
+        "s.frame precisa ser um inteiro a partir de 0");
+  if (const auto list = s.find("entities"); list != s.end() && !list->empty()) {
+    check(list->is_array(), "s.entities precisa ser uma lista");
+    std::set<std::string> ids;
+    size_t n = 0;
+    for (const auto &e : *list) {
+      const auto where = "s.entities[" + std::to_string(++n) + "]";
+      check(e.is_object() && e.contains("id") && e["id"].is_string() &&
+                !e["id"].get_ref<const std::string &>().empty(),
+            where + " precisa de um id em texto");
+      const auto &id = e["id"].get_ref<const std::string &>();
+      check(ids.insert(id).second, where + ": id repetido: " + id);
+      for (const char *key : {"x", "y", "w", "h"})
+        check(!e.contains(key) || e[key].is_number(),
+              where + " (" + id + "): " + key + " precisa ser um número");
     }
-    lua_pop(l, 1);
-  } else {
-    luaL_openlibs(l);
   }
-  // Vale também fora do modo restrito: laço sem fim não pode travar a janela.
-  limitInstructions(
-      l,
-      [](lua_State *L, lua_Debug *) {
-        luaL_error(L, "instruction limit: laço sem fim ou passo pesado demais");
-      },
-      instructionLimit);
-  loadApi(l);
-  runFile(l, dir + "/game.lua", "Lua load error");
-  validate();
+  if (const auto sounds = s.find("sounds"); sounds != s.end() && !sounds->empty()) {
+    check(sounds->is_array(), "s.sounds precisa ser uma lista; use adam.play e adam.tone");
+    for (const auto &sound : *sounds)
+      check(sound.is_object(), "cada item de s.sounds é uma tabela");
+  }
 }
-void Game::moveEntity(unsigned index, int dx, int dy) {
-  check(index < s["entities"].size(), "invalid edit index");
-  auto &e = s["entities"][index];
-  e["x"] = e["x"].asDouble() + dx;
-  e["y"] = e["y"].asDouble() + dy;
-}
-void Game::validate() const {
-  const auto dimension = s.get("dimension", 2);
-  check(dimension.isInt() && (dimension.asInt() == 2 || dimension.asInt() == 3),
-        "invalid scene dimension: use 2 ou 3");
-  check(!s.isMember("frame") || s["frame"].isInt(),
-        "s.frame precisa ser inteiro");
-  check(s["entities"].isArray() && s["entities"].size(),
-        "missing entities: s.entities precisa ser uma lista não vazia");
-  std::unordered_set<std::string> ids;
-  unsigned n = 0;
-  for (auto &e : s["entities"]) {
-    const auto where = "entities[" + std::to_string(++n) + "]";
-    check(e.isObject(), where + " precisa ser um objeto");
-    check(e["id"].isString(), "id must be text: " + where);
-    auto id = e["id"].asString();
-    check(!id.empty() && ids.insert(id).second,
-          "missing or duplicate id: " + (id.empty() ? where : id));
-    if (dimension.asInt() == 3) {
-      const auto &pos = e["position"];
-      check(pos.isArray() && pos.size() == 3 && pos[0].isNumeric() &&
-                pos[1].isNumeric() && pos[2].isNumeric() &&
-                (s["renderer"] == "lua" || e["model"].isString()),
-            "invalid 3D entity: " + id + " precisa de position={x,y,z}");
-      continue;
+} // namespace
+
+Game::Game(fs::path where) : folder(std::move(where)) {
+  const auto file = folder / "scene.json";
+  s = readJson(file);
+  check(s.is_object(), textOf(file) + " precisa ser um objeto JSON");
+  if (!s.contains("frame"))
+    s["frame"] = 0;
+  name = textOf(fs::absolute(folder).lexically_normal().filename());
+  for (const char *key : {"title", "project"})
+    if (s.contains(key)) {
+      check(s[key].is_string(), std::string("scene.json: ") + key + " precisa ser texto");
+      name = s[key];
     }
-    for (auto k : {"x", "y", "w", "h"})
-      check(e[k].isNumeric(),
-            "invalid geometry: " + id + " precisa do número " + k);
-    check(e["w"].asDouble() > 0 && e["h"].asDouble() > 0,
-          "invalid size: " + id);
-  }
-  check(!s.isMember("sound") || s["sound"].isNumeric(),
-        "s.sound é uma frequência em Hz; para arquivos use s.sounds");
-  if (!s.isMember("sounds") || s["sounds"].empty())
-    return;
-  check(s["sounds"].isArray(), "s.sounds precisa ser uma lista");
-  double seconds = 0;
-  for (const auto &sound : s["sounds"]) {
-    check(sound.isObject(), "cada item de s.sounds é {key=...}");
-    if (sound["stop"].isBool() && sound["stop"].asBool())
-      continue;
-    if (sound.isMember("wave")) {
-      auto w = sound["wave"].asString();
-      auto duration = sound.get("duration", .25).asDouble();
-      auto hz = sound.get("frequency", 440).asDouble();
-      seconds += duration;
-      check(duration >= .001 && duration <= 10 && seconds <= 20 && hz >= 1 &&
-                hz <= 20000 && sound.get("attack", .005).asDouble() >= 0 &&
-                sound.get("release", .02).asDouble() >= 0,
-            "invalid synth parameters");
-      check(w == "sine" || w == "square" || w == "triangle" || w == "saw" ||
-                w == "noise",
-            "unknown synth wave");
-      continue;
-    }
-    check(sound["key"].isString() && s["wav"].isObject() &&
-              s["wav"].isMember(sound["key"].asString()),
-          "s.sounds: key " + dump(sound["key"]) +
-              " não está declarada em scene.json \"wav\"");
-  }
+  validate(s);
+  reload();
 }
-void Game::restore(J state) {
-  check(state["frame"].isUInt(), "invalid snapshot frame");
-  s.swap(state);
-  try {
-    validate();
-  } catch (...) {
-    s.swap(state);
-    throw;
-  }
+void Game::reload() {
+  Script next(folder, instructionsPerStep);
+  next.run("game.lua");
+  rules.reset();
+  rules.emplace(std::move(next));
 }
-void Game::save(const std::string &path) const {
-  J header;
-  header["schema"] = 1;
-  header["project"] = project;
-  header["state"] = s;
-  std::ofstream out(path + ".tmp");
-  out << dump(header) << '\n';
-  out.close();
-  check(out.good(), "cannot save snapshot");
-  std::filesystem::rename(path + ".tmp", path);
+void Game::step(const J &input) {
+  J before = s;
+  before.erase("sounds"); // os sons valem por um passo
+  rules->call("step", {&before, &input}, 1);
+  lua_State *l = *rules;
+  const bool table = lua_istable(l, -1);
+  J next = table ? read(l) : J();
+  lua_pop(l, 1);
+  check(table, "step(s, input) precisa devolver o estado: faltou `return s`?");
+  next["frame"] = frame() + 1;
+  validate(next);
+  s = std::move(next);
+  writeProgress();
 }
-void Game::load(const std::string &path) {
-  auto root = parseFile(path);
-  check(root.isObject() && root["schema"].asInt() == 1 &&
-            root["project"].asString() == project,
-        "incompatible snapshot");
-  restore(root["state"]);
+void Game::save(const fs::path &path) const {
+  writeFile(path, dump({{"schema", 1}, {"project", name}, {"state", s}}) + "\n");
 }
-std::string Game::persistPath() const {
+void Game::load(const fs::path &path) {
+  auto root = readJson(path);
+  check(root.is_object() && root.value("schema", J()) == 1 &&
+            root.value("project", J()) == name && root.contains("state"),
+        textOf(path) + " não é um save deste jogo (" + name + ")");
+  validate(root["state"]);
+  s = std::move(root["state"]);
+}
+fs::path Game::progressPath() const {
   std::string slug;
-  for (unsigned char c : project)
-    slug += std::isalnum(c) || c == '-' ? char(c) : '_';
-  const char *data = std::getenv("XDG_DATA_HOME");
-  std::filesystem::path root;
-  if (data && *data)
+  for (unsigned char c : name)
+    slug += (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+                    c == '-'
+                ? char(c)
+                : '_';
+  fs::path root;
+#ifdef _WIN32
+  if (const wchar_t *data = _wgetenv(L"APPDATA"))
+    root = data;
+#else
+  if (const char *data = std::getenv("XDG_DATA_HOME"); data && *data)
     root = data;
   else if (const char *home = std::getenv("HOME"))
-    root = std::filesystem::path(home) / ".local/share";
-  else if (const char *app = std::getenv("APPDATA"))
-    root = app;
-  else
-    return {};
-  return (root / "adam/saves" / (slug + ".json")).string();
+    root = fs::path(home) / ".local/share";
+#endif
+  return root.empty() ? root : root / "adam/saves" / (slug + ".json");
 }
-void Game::keepProgress(const std::string &path) {
+void Game::keepProgress(const fs::path &path) {
   progress = path;
-  if (!path.empty() && std::filesystem::exists(path)) {
+  if (!path.empty() && fs::exists(path)) {
     try {
-      auto saved = parseFile(path);
-      check(saved.isObject(), "não é um objeto");
-      for (const auto &key : saved.getMemberNames())
-        s["persist"][key] = saved[key];
+      const auto saved = readJson(path);
+      check(saved.is_object(), "não é um objeto");
+      for (const auto &[key, value] : saved.items())
+        s["persist"][key] = value;
     } catch (const std::exception &e) {
-      std::cerr << "progresso ignorado (" << path << "): " << e.what() << '\n';
+      std::cerr << "progresso ignorado: " << e.what() << '\n';
+      auto aside = path;
+      aside += ".corrompido";
       std::error_code ignored;
-      std::filesystem::rename(path, path + ".corrompido", ignored);
+      fs::rename(path, aside, ignored);
     }
   }
-  written = s["persist"];
+  written = s.value("persist", J());
 }
 // Falha de disco avisa, mas não derruba a partida.
 void Game::writeProgress() {
-  if (progress.empty() || s["persist"] == written)
+  if (progress.empty())
     return;
-  written = s["persist"];
-  std::error_code error;
-  const std::filesystem::path path(progress);
-  if (path.has_parent_path())
-    std::filesystem::create_directories(path.parent_path(), error);
-  std::ofstream out(progress + ".tmp");
-  out << dump(written) << '\n';
-  out.close();
-  if (out.good())
-    std::filesystem::rename(progress + ".tmp", path, error);
-  if (!out.good() || error)
-    std::cerr << "não foi possível gravar o progresso em " << progress << '\n';
-}
-void Game::tick(const J &i) {
-  auto *l = vm.get();
-  s["sound"] = 0;
-  s.removeMember("sounds");
-  int f = s["frame"].asInt();
-  if (lua_gethook(l))
-    limitInstructions(l, lua_gethook(l), instructionLimit);
-  lua_getglobal(l, "step");
-  check(lua_isfunction(l, -1),
-        "game.lua precisa definir function step(s, input)");
-  push(l, s);
-  push(l, i);
-  call(l, 2, 1, "Lua step error");
-  check(lua_istable(l, -1),
-        "step(s, input) precisa devolver o estado: faltou `return s`?");
-  s = read(l);
-  lua_pop(l, 1);
-  s["frame"] = f + 1;
-  validate();
-  writeProgress();
-  for (const auto &entity : s["entities"]) {
-    if (!entity.isMember("physics"))
-      continue;
-    check(s.get("dimension", 2).asInt() == 2, "physics requires 2D");
-#ifdef ADAM_BOX2D
-    stepBoxes(s["entities"]);
-    break;
-#else
-    throw std::runtime_error("enable ADAM_BOX2D to use physics");
-#endif
+  auto now = s.value("persist", J());
+  if (now == written)
+    return;
+  written = std::move(now);
+  try {
+    if (progress.has_parent_path())
+      fs::create_directories(progress.parent_path());
+    writeFile(progress, dump(written) + "\n");
+  } catch (const std::exception &e) {
+    std::cerr << "progresso não gravado: " << e.what() << '\n';
   }
 }
 } // namespace adam

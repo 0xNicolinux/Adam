@@ -1,9 +1,0 @@
-{
-  "title":"GRID / 02", "frame":0, "turn":0, "status":"REACH GOLD",
-  "labels":[{"field":"status","x":396,"y":96,"color":"ffffff"}],
-  "entities":[
-    {"id":"goal","x":600,"y":270,"w":48,"h":48,"color":"ffbb33"},
-    {"id":"wall","x":480,"y":270,"w":40,"h":40,"color":"aa7799"},
-    {"id":"player","x":360,"y":270,"w":40,"h":40,"color":"44ddcc"}
-  ]
-}
