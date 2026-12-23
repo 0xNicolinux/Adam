@@ -1,0 +1,52 @@
+{
+ "versao": 1,
+ "pedido": "crie um jogo no estilo do top gear usando sprites, texturas e etc CCO",
+ "respostas": {
+  "estilo": {
+   "resposta": "Pixel art moderna: pixels com mais cores, luz de fim de tarde, camadas de fundo e partículas",
+   "origem": "usuario"
+  },
+  "direcao_de_arte": {
+   "resposta": "Quatro lugares com hora e tempo próprios: vale de pinheiros de dia, serra ao pôr do sol, passo de montanha com chuva e avenida de néon à noite",
+   "origem": "delegado",
+   "fala": "Dia, noite e chuva, Você decide",
+   "justificativa": "O usuário pediu dia, noite e chuva e deixou os lugares comigo; cada pista recebe um desses climas, com os cenários CC0 em pixel art que melhor os mostram"
+  },
+  "inspiracoes": {
+   "resposta": "Top Gear (SNES): visão de trás, nitro, combustível e boxes, largada em grade, pontos por posição, quatro carros com atributos diferentes",
+   "origem": "usuario"
+  },
+  "escopo": {
+   "resposta": "Campeonato pequeno: 4 pistas com pontuação, escolha de carro e recordes",
+   "origem": "usuario"
+  },
+  "plataforma_controles": {
+   "resposta": "Só teclado",
+   "origem": "usuario"
+  },
+  "assets": {
+   "resposta": "Sprites, texturas, sons, música e fonte CC0",
+   "origem": "usuario"
+  }
+ },
+ "referencias": [
+  {
+   "titulo": "West Coast in Eight Minutes, HUD",
+   "link": "https://opengame.io/gui?set=west-coast-in-eight-minutes&screen=hud",
+   "credito": "OpenGame Game UI Database (License 1.1, telas geradas por IA)",
+   "uso": "cantos do painel e barra de velocidade em blocos"
+  },
+  {
+   "titulo": "Pink Slip Panorama, garagem",
+   "link": "https://opengame.io/gui?set=pink-slip-panorama&screen=garage",
+   "credito": "OpenGame Game UI Database (License 1.1, telas geradas por IA)",
+   "uso": "carro na plataforma sobre piso xadrez e barras de atributos"
+  },
+  {
+   "titulo": "Machglass League, resultados",
+   "link": "https://opengame.io/gui?set=machglass-league&screen=results",
+   "credito": "OpenGame Game UI Database (License 1.1, telas geradas por IA)",
+   "uso": "lugar em destaque ao lado da lista"
+  }
+ ]
+}

@@ -1,0 +1,2047 @@
+{"steps": 40, "input": {}}
+{"steps": 2, "input": {"start": true}}
+{"steps": 30, "input": {}}
+{"steps": 2, "input": {"start": true}}
+{"steps": 50, "input": {}}
+{"steps": 2, "input": {"start": true}}
+{"steps": 150, "input": {}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"right": true}}
+{"steps": 4, "input": {"right": true, "down": true}}
+{"steps": 4, "input": {"right": true, "down": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "action": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"down": true}}
+{"steps": 4, "input": {"down": true}}
+{"steps": 4, "input": {"down": true}}
+{"steps": 4, "input": {"down": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "action": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true, "action": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"left": true}}
+{"steps": 4, "input": {"left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"down": true}}
+{"steps": 4, "input": {"down": true}}
+{"steps": 4, "input": {"down": true}}
+{"steps": 4, "input": {"down": true}}
+{"steps": 4, "input": {"down": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"left": true}}
+{"steps": 4, "input": {"left": true}}
+{"steps": 4, "input": {"left": true}}
+{"steps": 4, "input": {"left": true}}
+{"steps": 4, "input": {"left": true}}
+{"steps": 4, "input": {"left": true}}
+{"steps": 4, "input": {"left": true}}
+{"steps": 4, "input": {"left": true}}
+{"steps": 4, "input": {"left": true}}
+{"steps": 4, "input": {"left": true}}
+{"steps": 4, "input": {"left": true}}
+{"steps": 4, "input": {"left": true}}
+{"steps": 4, "input": {"left": true}}
+{"steps": 4, "input": {"left": true}}
+{"steps": 4, "input": {"left": true}}
+{"steps": 4, "input": {"left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "left": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true, "right": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 4, "input": {"up": true}}
+{"steps": 60, "input": {}}
+{"steps": 300, "input": {}}
+{"steps": 2, "input": {"start": true}}
+{"steps": 60, "input": {}}

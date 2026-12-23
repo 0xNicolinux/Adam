@@ -12,6 +12,7 @@ file(GLOB templates RELATIVE ${PROJECT_SOURCE_DIR}/templates ${PROJECT_SOURCE_DI
 foreach(template ${templates})
   adam_test(modelo_${template} modelos.py $<TARGET_FILE:adam> ${template})
 endforeach()
+adam_test(demo ../tools/adam.py check demo/quinta-marcha --exe $<TARGET_FILE:adam>)
 adam_test(links links.py)
 find_program(ADAM_FFMPEG ffmpeg)
 if(ADAM_FFMPEG)
