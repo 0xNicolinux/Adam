@@ -197,17 +197,25 @@ void Game::keepProgress(const fs::path &path) {
         s["persist"][key] = value;
   written = s.value("persist", J());
 }
-// Falha de disco avisa, mas não derruba a partida.
+void Game::prefer(const std::string &key, const J &value) {
+  if (s.value("persist", J()).is_object())
+    s["persist"]["settings"][key] = value;
+}
+// Falha de disco avisa e tenta de novo dali a pouco, mas não derruba a partida.
 void Game::writeProgress() {
   if (progress.empty())
     return;
   auto now = s.value("persist", J());
   if (now == written)
     return;
-  written = std::move(now);
+  if (retry > frame())
+    return;
   try {
-    writeSafe(progress, written);
+    writeSafe(progress, now);
+    written = std::move(now);
+    retry = 0;
   } catch (const std::exception &e) {
+    retry = frame() + 300;
     std::cerr << "progresso não gravado: " << e.what() << '\n';
   }
 }

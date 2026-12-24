@@ -63,6 +63,7 @@ private:
   void windowLoop();
   void judge(float ms, const J &settings, float target); // mede o ritmo e, no automático, baixa o detalhe
   void meter();
+  void stopped(const std::string &what); // guarda o erro e escolhe o que mostrar
   fs::path levelFile() const;
   void hotkey(SDL_Keycode key, bool &quit);
 };

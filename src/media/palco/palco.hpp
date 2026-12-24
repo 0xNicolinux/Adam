@@ -47,6 +47,8 @@ public:
     float saturation = 1, contrast = 1, sharpen = .5f, shutter = .5f;
     Vec3 shadowTint{1, 1, 1}, lightTint{1, 1, 1};
     float focusNear = 0, blur = 0;
+    Vec3 sight; // quem a câmera segue; as malhas na frente se abrem num raio sightWide
+    float sightWide = 0;
     float shadowNear = 60, shadowFar = 340, shadowAt = 40;
     float quality = 1; // fração da resolução em que a cena é calculada
   };

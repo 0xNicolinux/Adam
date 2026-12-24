@@ -69,6 +69,9 @@ def pack(game, exe, out):
     windows = data[:2] == b"MZ"
     if windows:
         data = without_console(data)
+    elif b"libSDL3.so" in data:
+        print("aviso: este executável usa a SDL instalada neste computador e pode não abrir em outros. Para "
+              "distribuir, compile num sistema mais antigo, com as bibliotecas embutidas.", file=sys.stderr)
     files = [p for p in sorted(game.glob("*.lua")) + sorted((game / "assets").rglob("*")) if p.is_file()]
     notices = list(licenses(exe, windows))
     part = out.with_name(out.name + ".parte")  # só ganha o nome final quando está inteiro

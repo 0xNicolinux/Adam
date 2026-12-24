@@ -177,7 +177,7 @@ local function rows(s, o)
     add("meter", "Mostrar a taxa de quadros", yes(set.meter))
     if (s.screen or {}).stage then
       local v = set.video or {}
-      local name = "Automática"
+      local name = adam.auto_level and "Automática: " .. levels[adam.auto_level()][2] or "Automática"
       for _, l in ipairs(levels) do if l[1] == v.preset then name = l[2] end end
       add("preset", "Predefinição gráfica", custom(v) and "Personalizada" or name)
       add("details", "Ajustar os gráficos")
@@ -185,12 +185,13 @@ local function rows(s, o)
     add("back", "Voltar")
   elseif s.options.page == "video" then
     local v = set.video or {}
-    local now, auto = adam.video(v), (v.preset or "auto") == "auto"
+    local auto = (v.preset or "auto") == "auto"
+    local now = adam.video(v, auto and adam.auto_level and adam.auto_level() or nil)
     for _, d in ipairs(details) do
       local k, value = d[1]
-      if auto and v[k] == nil then value = "Automático"
-      elseif d[3] then value = (d[3][find(d[3], now[k])] or {nil, tostring(now[k])})[2]
+      if d[3] then value = (d[3][find(d[3], now[k])] or {nil, tostring(now[k])})[2]
       else value = yes(now[k]) end
+      if auto and v[k] == nil then value = value .. " (auto)" end
       add(k, d[2], value)
     end
     add("back", "Voltar")

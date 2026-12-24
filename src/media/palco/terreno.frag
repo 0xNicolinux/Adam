@@ -8,6 +8,7 @@ layout(set = 2, binding = 4) uniform sampler2DShadow sunMap;
 layout(set = 2, binding = 5) uniform sampler2D aoMap;
 layout(set = 2, binding = 6) uniform sampler2D noiseMap;
 #include "luz.glsl"
+#include "recorte.glsl"
 layout(location = 0) in vec3 rel;
 layout(location = 1) in vec3 nor;
 layout(location = 2) in vec4 wa;
@@ -37,6 +38,7 @@ void sampleLayer(float layer, float size, vec3 world, vec3 n, out vec4 c, out ve
 }
 void main() {
   if (F.misc.y > 0.5 && rel.y + F.eye.y < F.water.x - 0.02) discard;
+  if (P.part.z > 0.5 && openAt(rel, gl_FragCoord.xy)) discard;
   vec3 world = rel + F.eye.xyz, n = normalize(nor), v = -normalize(rel);
   vec4 ws[2] = vec4[](wa, wb);
   vec4 ls[2] = vec4[](P.layA, P.layB), ss_[2] = vec4[](P.sizA, P.sizB);

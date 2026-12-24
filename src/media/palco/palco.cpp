@@ -37,7 +37,7 @@ Mat4 moved(Mat4 m, Vec3 t) { // m * translação
 struct FrameData { // igual ao bloco Frame de comum.glsl
   Mat4 vp, vpNow, vpOld, sunNear, sunFar;
   Vec4 eye, right, ahead, lens, size, sun, sunColor, env, fog, fogColor, wind, water, waterDeep,
-      waterClear, cloud, cloudColor, bounce, detail, misc, sh[9];
+      waterClear, cloud, cloudColor, bounce, detail, misc, sight, sh[9];
 };
 struct Vertex {
   float x, y, z;
@@ -210,6 +210,8 @@ struct Stage::Impl {
     float layers[8]{}, size[8]{};
     float x0 = 0, x1 = 0;
     bool wide = false; // índices de 32 bits
+    bool rock = false; // malha, que pode se abrir na frente de quem a câmera segue
+    bool kept = false; // veio de um arquivo: demora mais a sair da placa
     unsigned long used = 0;
   };
   // Chão pronto para subir: tudo o que dá para fazer fora do quadro.
@@ -387,12 +389,18 @@ struct Stage::Impl {
     check(t, SDL_GetError());
     return t;
   }
+  // Copia para a memória de envio; sem memória, avisa em vez de escrever no vazio.
+  void copy(SDL_GPUTransferBuffer *b, const void *data, size_t size, bool cycle = false) {
+    check(b, SDL_GetError());
+    auto *to = SDL_MapGPUTransferBuffer(gpu, b, cycle);
+    check(to, std::string("a placa de vídeo ficou sem memória: ") + SDL_GetError());
+    std::memcpy(to, data, size);
+    SDL_UnmapGPUTransferBuffer(gpu, b);
+  }
   void upload(SDL_GPUTexture *t, const void *data, int pixel, int tw, int th, int layer = 0, bool mips = false, int deep = 1) {
     SDL_GPUTransferBufferCreateInfo info{SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, Uint32(tw * th * deep * pixel), 0};
     auto *b = SDL_CreateGPUTransferBuffer(gpu, &info);
-    check(b, SDL_GetError());
-    std::memcpy(SDL_MapGPUTransferBuffer(gpu, b, false), data, info.size);
-    SDL_UnmapGPUTransferBuffer(gpu, b);
+    copy(b, data, info.size);
     auto *cmd = SDL_AcquireGPUCommandBuffer(gpu);
     auto *pass = SDL_BeginGPUCopyPass(cmd);
     const SDL_GPUTextureTransferInfo from{b, 0, Uint32(tw), Uint32(th)};
@@ -414,8 +422,7 @@ struct Stage::Impl {
   void send(SDL_GPUBuffer *b, Uint32 where, const void *data, Uint32 size) {
     const SDL_GPUTransferBufferCreateInfo up{SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, size, 0};
     auto *t = SDL_CreateGPUTransferBuffer(gpu, &up);
-    std::memcpy(SDL_MapGPUTransferBuffer(gpu, t, false), data, size);
-    SDL_UnmapGPUTransferBuffer(gpu, t);
+    copy(t, data, size);
     auto *cmd = SDL_AcquireGPUCommandBuffer(gpu);
     auto *pass = SDL_BeginGPUCopyPass(cmd);
     const SDL_GPUTransferBufferLocation from{t, 0};
@@ -436,8 +443,7 @@ struct Stage::Impl {
     }
     if (!size)
       return;
-    std::memcpy(SDL_MapGPUTransferBuffer(gpu, f.transfer, true), data, size);
-    SDL_UnmapGPUTransferBuffer(gpu, f.transfer);
+    copy(f.transfer, data, size, true);
     const SDL_GPUTransferBufferLocation from{f.transfer, 0};
     const SDL_GPUBufferRegion to{f.buffer, 0, size};
     SDL_UploadToGPUBuffer(pass, &from, &to, true);
@@ -543,9 +549,7 @@ struct Stage::Impl {
       return upload(t, p.data.data(), 4, p.w, p.h, layer, true);
     const SDL_GPUTransferBufferCreateInfo info{SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, Uint32(p.data.size()), 0};
     auto *b = SDL_CreateGPUTransferBuffer(gpu, &info);
-    check(b, SDL_GetError());
-    std::memcpy(SDL_MapGPUTransferBuffer(gpu, b, false), p.data.data(), p.data.size());
-    SDL_UnmapGPUTransferBuffer(gpu, b);
+    copy(b, p.data.data(), p.data.size());
     auto *cmd = SDL_AcquireGPUCommandBuffer(gpu);
     auto *pass = SDL_BeginGPUCopyPass(cmd);
     Uint32 at = 0;
@@ -752,7 +756,7 @@ struct Stage::Impl {
   static const std::map<std::string, Recipe> &recipes() {
     static const auto all = [] {
       const Part sheet{"cartao.vert", 0, 3, 2}, grid{"terreno.vert", 0, 0, 2}, screen{"tela.vert"};
-      const Part figure{"cartao.frag", 9, 2, 1}, soil{"terreno.frag", 7, 0, 2}, sky{"ceu.frag", 5, 0, 2}, none{"nada.frag"};
+      const Part figure{"cartao.frag", 9, 2, 1}, soil{"terreno.frag", 7, 0, 2}, sky{"ceu.frag", 5, 0, 2}, none{"nada.frag"}, ajar{"aberto.frag", 0, 0, 1};
       Shape_ scene{{hdr, hdr}, true}, mirror{{hdr}, true}, deep{{}, true, true};
       auto with = [](Shape_ s, auto change) { return change(s), s; };
       auto mesh = [](Shape_ &s) { s.mesh = s.write = true; };
@@ -768,6 +772,7 @@ struct Stage::Impl {
           {"terreno sombra", {grid, none, with(sun, mesh)}},
           {"cartao sombra", {sheet, {"cartao_sombra.frag", 3, 2, 1}, sun}},
           {"terreno fundo", {grid, none, with(deep, mesh)}},
+          {"terreno aberto", {grid, ajar, with(deep, mesh)}},
           {"cartao fundo", {sheet, {"cartao_fundo.frag", 3, 2, 1}, deep}}};
       auto full = [&](const char *name, SDL_GPUTextureFormat to, int samplers, int uniforms, bool blend = false) {
         m[name] = {screen, {std::string(name) + ".frag", samplers, 0, uniforms}, {{to}, false, false, blend}};
@@ -978,6 +983,7 @@ struct Stage::Impl {
     constexpr float taps[]{0, 4, 8, 12}, puffs[]{28, 28, 48, 80, 128}, twist[]{14, 14, 20, 28, 36};
     f.detail = {float(mapSide), taps[much.shadows], puffs[much.clouds], twist[much.clouds]};
     f.misc = {float(index), 0, s.exposure, s.sunDisc};
+    f.sight = {s.sight.x - s.eye.x, s.sight.y - s.eye.y, s.sight.z - s.eye.z, s.sightWide};
     // Gira os harmônicos de cada céu em torno do eixo vertical e mistura os dois.
     auto addSky = [&](const Sky &k, float yaw, float power) {
       const float a = yaw * 2 * pi, c = std::cos(a), n = std::sin(a), c2 = std::cos(2 * a), n2 = std::sin(2 * a);
@@ -1143,18 +1149,23 @@ struct Stage::Impl {
   static Block readBlock(const fs::path &file, const std::string &name);
   static Mesh readSolid(const fs::path &file, const std::string &name);
   bool askBlock(const std::string &name);
+  void plant(Stage &stage, const std::string &name); // o bloco lido vira chão e plantas na placa
   bool askSolid(const std::string &name);
+  void raise(const std::string &name); // a malha lida vai para a placa
   void settle(const std::string &key, const Mesh &g); // manda para a placa
 
   // --- Passadas
   SDL_GPUTextureSamplerBinding skyOf(const std::string &name) { return {name.empty() ? black : sky(name).map, around}; }
-  void land(SDL_GPUCommandBuffer *cmd, SDL_GPURenderPass *pass, float mode, bool shade) {
+  // only: só o chão (0), só as malhas (1) ou tudo (-1).
+  void land(SDL_GPUCommandBuffer *cmd, SDL_GPURenderPass *pass, float mode, bool shade, int only = -1) {
     for (const auto &key : groundKeys) {
       const auto &l = lands.at(key);
+      if (only >= 0 && l.rock != (only == 1))
+        continue;
       const Vec4 v{0, mode, 0, 0};
       SDL_PushGPUVertexUniformData(cmd, 1, &v, sizeof v);
       if (shade) {
-        Vec4 p[5]{v, {l.layers[0], l.layers[1], l.layers[2], l.layers[3]}, {l.layers[4], l.layers[5], l.layers[6], l.layers[7]},
+        Vec4 p[5]{{0, mode, l.rock ? 1.f : 0.f, 0}, {l.layers[0], l.layers[1], l.layers[2], l.layers[3]}, {l.layers[4], l.layers[5], l.layers[6], l.layers[7]},
                   {l.size[0], l.size[1], l.size[2], l.size[3]}, {l.size[4], l.size[5], l.size[6], l.size[7]}};
         SDL_PushGPUFragmentUniformData(cmd, 1, p, sizeof p);
       }
@@ -1280,7 +1291,11 @@ struct Stage::Impl {
       uniforms(cmd, f);
       if (!groundKeys.empty()) {
         SDL_BindGPUGraphicsPipeline(pass, pipe("terreno fundo"));
-        land(cmd, pass, 0, false);
+        land(cmd, pass, 0, false, set.sightWide > 0 ? 0 : -1);
+        if (set.sightWide > 0) {
+          SDL_BindGPUGraphicsPipeline(pass, pipe("terreno aberto"));
+          land(cmd, pass, 0, false, 1);
+        }
       }
       SDL_BindGPUGraphicsPipeline(pass, pipe("cartao fundo"));
       figures(cmd, pass, first, 0, 0); // a fumaça fica de fora: ela nunca cobre o que está atrás
@@ -1365,14 +1380,16 @@ struct Stage::Impl {
     SDL_EndGPURenderPass(pass);
   }
   void clean() {
+    // Ler de novo um chão de arquivo custa quadros; o que o jogo monta por conta própria sai logo.
     std::erase_if(lands, [&](auto &e) {
-      if (e.second.used + 240 > count)
+      if (e.second.used + (e.second.kept ? 3600 : 240) > count)
         return false;
       SDL_ReleaseGPUBuffer(gpu, e.second.vertices), SDL_ReleaseGPUBuffer(gpu, e.second.indices);
       return true;
     });
     std::erase_if(batches, [&](auto &e) {
-      if (e.second.used + 240 > count)
+      const auto below = lands.find(e.first); // as plantas de um bloco duram o mesmo que o chão dele
+      if (e.second.used + 240 > count || (below != lands.end() && below->second.kept))
         return false;
       if (e.second.slot >= 0)
         taken.erase(Uint32(e.second.slot));
@@ -1480,7 +1497,13 @@ void Stage::preload(const std::string &name, bool ground) {
   else if (m.askSky(name)) {
     if (here(m.skyComing))
       m.room = 0, m.sky(name);
-  } else if (!m.askSolid(name))
+  } else if (m.askSolid(name)) {
+    if (here(m.solidComing))
+      m.room = 0, m.raise(name);
+  } else if (m.askBlock(name)) {
+    if (here(m.blockComing) && !m.open)
+      m.room = 0, m.plant(*this, name);
+  } else
     m.ready(m.sheet(name));
 }
 // Da grade de alturas aos triângulos. Não toca na placa: pode rodar em outra linha de execução.
@@ -1635,28 +1658,7 @@ void Stage::chunk(const std::string &name) {
   auto &m = *my;
   if (!m.lands.contains(name) || !m.batches.contains(name)) {
     check(m.askBlock(name), "bloco não encontrado em assets/: " + name + ".bloco");
-    const auto got = m.blockComing.at(name).get();
-    m.blockComing.erase(name);
-    if (!m.lands.contains(name))
-      m.settle(name, got.mesh);
-    std::vector<const Figure *> figures;
-    for (const auto &id : got.ids) {
-      const auto cut = id.find(':');
-      check(cut != std::string::npos, "bloco " + name + ": figura sem mapa: " + id);
-      figures.push_back(&figure(id.substr(0, cut), id.substr(cut + 1)));
-    }
-    openBatch(name);
-    m.open->wild = true;
-    for (const auto &c : got.plants) {
-      Card k{};
-      k.at = {c.x, c.y, c.z, c.shape ? float(c.shape % 16 - 8) * .011f : 0};
-      k.rect = {c.scale, float(c.flip), c.shape ? 1 + float(c.shape / 16 - 8) * .045f : 0, 0};
-      k.tint = {c.r, c.g, c.b, 1};
-      k.kind = {c.wind, 0, 0, 0};
-      k.stripe.w = c.through;
-      card(*figures[c.id], k);
-    }
-    closeBatch();
+    m.plant(*this, name);
   }
   m.lands.at(name).used = m.count;
   m.groundKeys.push_back(name);
@@ -1666,13 +1668,45 @@ void Stage::chunk(const std::string &name) {
   if (digits < name.size() && name.size() - digits < 9)
     m.askBlock(name.substr(0, digits) + std::to_string(std::stoi(name.substr(digits)) + 1));
 }
+void Stage::Impl::plant(Stage &stage, const std::string &name) {
+  const auto got = blockComing.at(name).get();
+  blockComing.erase(name);
+  if (!lands.contains(name))
+    settle(name, got.mesh);
+  lands.at(name).kept = true, lands.at(name).used = count;
+  if (batches.contains(name))
+    return;
+  std::vector<const Figure *> figures_;
+  for (const auto &id : got.ids) {
+    const auto cut = id.find(':');
+    check(cut != std::string::npos, "bloco " + name + ": figura sem mapa: " + id);
+    figures_.push_back(&stage.figure(id.substr(0, cut), id.substr(cut + 1)));
+  }
+  stage.openBatch(name);
+  open->wild = true;
+  for (const auto &c : got.plants) {
+    Card k{};
+    k.at = {c.x, c.y, c.z, c.shape ? float(c.shape % 16 - 8) * .011f : 0};
+    k.rect = {c.scale, float(c.flip), c.shape ? 1 + float(c.shape / 16 - 8) * .045f : 0, 0};
+    k.tint = {c.r, c.g, c.b, 1};
+    k.kind = {c.wind, 0, 0, 0};
+    k.stripe.w = c.through;
+    stage.card(*figures_[c.id], k);
+  }
+  stage.closeBatch();
+}
+void Stage::Impl::raise(const std::string &name) {
+  const auto got = solidComing.at(name).get();
+  solidComing.erase(name);
+  settle(name, got);
+  auto &l = lands.at(name);
+  l.rock = l.kept = true, l.used = count;
+}
 void Stage::solid(const std::string &name) {
   auto &m = *my;
   if (!m.lands.contains(name)) {
     check(m.askSolid(name), "malha não encontrada em assets/: " + name + ".malha");
-    const auto got = m.solidComing.at(name).get();
-    m.solidComing.erase(name);
-    m.settle(name, got);
+    m.raise(name);
   }
   m.lands.at(name).used = m.count;
   m.groundKeys.push_back(name);

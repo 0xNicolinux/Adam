@@ -99,6 +99,11 @@ with game(SCENE) as folder:
     wall, empty = picture(folder, draws(3, 'solid("muro")')), picture(folder, draws(3, ""))
     assert sum(abs(p - q) for p, q in zip(wall(160, 86), empty(160, 86))) > 40, (wall(160, 86), empty(160, 86))
     assert max(abs(p - q) for p, q in zip(wall(20, 86), empty(20, 86))) <= 3, "a malha saiu do lugar"
+    # Com sight, o muro se abre na frente de quem a câmera segue. preload no quadro anterior não muda a imagem.
+    def seen(sight):
+        return draws(3, 'solid("muro")').replace("camera={", "camera={" + sight, 1)
+    opened, far = (picture(folder, seen(f"sight={{x=0, y=3, z=-30, r={r}}},")) for r in (4, 0))
+    assert bytes(far.data) == bytes(wall.data) != bytes(opened.data)
     (a / "muro.malha").write_bytes(solid[:-8])
     write(folder, draw=draws(3, 'solid("muro")'))
     adam(folder, "--headless", "--frames", "1", "--shot", folder / "a.bmp", fail="malha cortada: muro")

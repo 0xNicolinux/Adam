@@ -78,6 +78,9 @@ struct StageCommands {
       s.speed = {field(l, t, "vx", 0.f), field(l, t, "vy", 0.f), field(l, t, "vz", 0.f)};
       s.yaw = field(l, t, "yaw", 0.f), s.pitch = field(l, t, "pitch", 0.f), s.roll = field(l, t, "roll", 0.f);
       s.focal = std::clamp(field(l, t, "focal", 540.f), 20.f, 20000.f);
+      part(l, t, "sight", [&](int q) {
+        s.sight = {field(l, q, "x", 0.f), field(l, q, "y", 0.f), field(l, q, "z", 0.f)}, s.sightWide = field(l, q, "r", 4.f);
+      });
       s.focusNear = field(l, t, "focus", 0.f), s.blur = field(l, t, "blur", 0.f);
       s.shutter = std::clamp(field(l, t, "shutter", .5f), 0.f, 1.f);
     });
@@ -304,14 +307,23 @@ struct StageCommands {
     on(l).chunk(str(l, 1, 200));
     return 0;
   }
+  // adam.auto_level(): o nível a que o automático chegou, para o menu de opções
+  static int level(lua_State *l) {
+    lua_pushinteger(l, self(l).level);
+    return 1;
+  }
   // solid(nome): um .malha de assets/, com a matéria do chão
   static int solid(lua_State *l) {
     on(l).solid(str(l, 1, 200));
     return 0;
   }
-  // preload(nome [,"terrain"]): começa a ler uma folha, um céu ou uma camada de chão antes da hora
+  // preload(nome [,"terrain"|"image"]): começa a ler um arquivo do palco ou uma imagem comum antes da hora
   static int preload(lua_State *l) {
-    on(l).preload(str(l, 1, 200), !lua_isnoneornil(l, 2) && str(l, 2, 20) == "terrain");
+    const std::string kind = lua_isnoneornil(l, 2) ? "" : std::string(str(l, 2, 20));
+    if (kind == "image")
+      self(l).prefetch(std::string(str(l, 1, 200)));
+    else
+      on(l).preload(str(l, 1, 200), kind == "terrain");
     return 0;
   }
 };
@@ -331,6 +343,10 @@ void bindStage(lua_State *l, Canvas &canvas) {
   lua_pushglobaltable(l);
   lua_pushlightuserdata(l, &canvas);
   luaL_setfuncs(l, commands, 1);
-  lua_pop(l, 1);
+  lua_getglobal(l, "adam");
+  lua_pushlightuserdata(l, &canvas);
+  lua_pushcclosure(l, guard<StageCommands::level>, 1);
+  lua_setfield(l, -2, "auto_level");
+  lua_pop(l, 2);
 }
 } // namespace adam

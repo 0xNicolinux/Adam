@@ -1,6 +1,8 @@
 #include "player.hpp"
 #include "clock.hpp"
 #include <algorithm>
+#include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <iostream>
 
@@ -51,9 +53,13 @@ Player::~Player() {
 }
 void Player::openWindow() {
   check(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD), SDL_GetError());
-  // Telas pequenas (pixel art) abrem ampliadas por um número inteiro.
-  const int by = std::max(1, std::min(1280 / screen.w, 720 / screen.h));
-  window = SDL_CreateWindow(game.title().c_str(), screen.w * by, screen.h * by,
+  // Abre em até 80% da área livre do monitor; pixel art, ampliada por um número inteiro.
+  SDL_Rect room{0, 0, 1600, 900};
+  SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &room);
+  float by = .8f * std::min(float(room.w) / float(screen.w), float(room.h) / float(screen.h));
+  if (screen.pixel)
+    by = std::max(1.f, std::floor(by));
+  window = SDL_CreateWindow(game.title().c_str(), std::max(64, int(float(screen.w) * by)), std::max(36, int(float(screen.h) * by)),
                             SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
   check(window, SDL_GetError());
   renderer = screen.stage ? stageRenderer(window) : SDL_CreateRenderer(window, nullptr);
@@ -112,6 +118,11 @@ Canvas &Player::picture() {
       if (window)
         if (int saved = 0; std::ifstream(levelFile()) >> saved)
           canvas->level = std::clamp(saved, 1, 4);
+      // O computador pode ter mudado, ou só estava ocupado naquele dia: uma semana depois, tenta um acima.
+      std::error_code none;
+      const auto since = canvas->level < 4 ? fs::last_write_time(levelFile(), none) : fs::file_time_type::max();
+      if (canvas->level < 4 && !none && fs::file_time_type::clock::now() - since > std::chrono::days(7))
+        std::ofstream(levelFile()) << ++canvas->level;
       const auto start = SDL_GetTicksNS();
       canvas->prepare([&](float done) {
         if (!window || SDL_GetTicksNS() - start < 150'000'000)
@@ -316,9 +327,9 @@ void Player::run() {
     std::cout << dump(game.state()) << std::endl;
 }
 void Player::hotkey(SDL_Keycode key, bool &quit) {
-  if (key == SDLK_ESCAPE && game.state().value("escape", J()) == "pause")
+  if (key == SDLK_ESCAPE && error.empty() && game.state().value("escape", J()) == "pause")
     return; // o jogo recebe como pause e fecha com s.quit
-  if (options.released && key != SDLK_ESCAPE && key != SDLK_F11 && key != SDLK_F12)
+  if (options.released && key != SDLK_ESCAPE && key != SDLK_F11)
     return;
   switch (key) {
   case SDLK_ESCAPE:
@@ -338,7 +349,11 @@ void Player::hotkey(SDL_Keycode key, bool &quit) {
     error.clear();
     break;
   case SDLK_F11:
-    SDL_SetWindowFullscreen(window, !(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN));
+    if (const bool full = !(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN); true) {
+      SDL_SetWindowFullscreen(window, full);
+      if (!record.is_open() && options.replay.empty()) // o menu de opções do jogo acompanha a tecla
+        game.prefer("fullscreen", full);
+    }
     break;
   case SDLK_F12:
     shot("adam-captura.png");
@@ -352,6 +367,22 @@ static Uint64 screenPeriod(SDL_Window *window) {
   const auto *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
   const double rate = mode && mode->refresh_rate >= 20 ? double(mode->refresh_rate) : 60;
   return Uint64(1e9 / rate);
+}
+// Quem joga recebe um aviso e a saída; quem desenvolve, o erro inteiro e a tecla de recarregar.
+void Player::stopped(const std::string &what) {
+  error = what;
+  audio->silence();
+  if (!options.released)
+    return;
+  error = "Algo deu errado e o jogo não consegue continuar. O que você já tinha conquistado está guardado.\n\n"
+          "Aperte Esc para sair e abra o jogo de novo.";
+  auto path = game.progressPath();
+  if (path.empty())
+    return;
+  std::error_code none;
+  fs::create_directories(path.parent_path(), none);
+  std::ofstream(path.replace_extension(".erro.txt")) << what << '\n';
+  error += "\n\nSe acontecer outra vez, envie este arquivo a quem fez o jogo:\n" + textOf(path);
 }
 // Onde fica o nível a que o automático chegou neste computador.
 fs::path Player::levelFile() const {
@@ -435,8 +466,7 @@ void Player::windowLoop() {
       return true;
     } catch (const std::exception &e) {
       std::cerr << what << ": " << e.what() << '\n';
-      error = e.what();
-      audio->silence();
+      stopped(e.what());
       return false;
     }
   };
@@ -455,6 +485,13 @@ void Player::windowLoop() {
         canvas->forget();
       if (e.type == SDL_EVENT_RENDER_DEVICE_RESET && canvas)
         attempt("desenho", [&] { canvas->reload(game.state()); });
+      if (e.type == SDL_EVENT_RENDER_DEVICE_LOST) { // sem a placa não há nem como desenhar o aviso
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, game.title().c_str(),
+                                 "A placa de vídeo parou de responder e o jogo precisa fechar. Seu progresso está guardado.", window);
+        quit = true;
+      }
+      if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && options.released && !error.empty())
+        quit = true;
       if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat)
         attempt("atalho", [&] { hotkey(e.key.key, quit); });
     }
@@ -499,6 +536,12 @@ void Player::windowLoop() {
         }
       });
     const auto ruled = SDL_GetTicksNS();
+    if (!quit && (SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED)) { // ninguém vê: as regras seguem, a placa descansa
+      previous = began;
+      recent.clear();
+      SDL_Delay(15);
+      continue;
+    }
     if (error.empty())
       attempt("desenho", [&] {
         // Um save carregado ou uma recarga não têm passo anterior.
@@ -512,7 +555,7 @@ void Player::windowLoop() {
       });
     if (!error.empty()) {
       if (canvas)
-        canvas->message("O jogo parou", error + "\n\nCorrija o arquivo e aperte F5.");
+        canvas->message("O jogo parou", options.released ? error : error + "\n\nCorrija o arquivo e aperte F5.");
       else
         fail("não há como desenhar: " + error);
     }

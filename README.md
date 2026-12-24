@@ -56,7 +56,7 @@ build/adam ../adam-jogos/meu-jogo                              # abre a janela
 
 Modelos: basico, platformer, chefe, shooter, tactics, narrativa, cartas e torres. Os seus jogos ficam fora deste repositório, cada um na sua pasta; `adam.py new` recusa criar dentro dele.
 
-Na janela: Esc sai, F5 recarrega regras, desenho e arte, F6 salva, F9 volta ao save, F11 alterna a tela cheia e F12 captura.
+Na janela: Esc sai, F5 recarrega regras, desenho e arte, F6 salva, F9 volta ao save, F11 alterna a tela cheia e F12 captura. Num jogo empacotado só valem Esc e F11, e uma falha mostra um aviso para quem joga e grava os detalhes em `.erro.txt`, ao lado do progresso.
 
 Para entregar o jogo pronto a outra pessoa:
 

@@ -267,7 +267,7 @@ if escolhido == "opcoes" then s.options = {} end                -- abre
 | save(s, vaga, info) · load(s, vaga) | guarda · devolve o estado inteiro. `s.persist.slots[vaga]` tem a `info`, para listar; load devolve false se a vaga não existe |
 | rumble(s, grave, agudo, segundos) | vibra o controle |
 
-Com o palco, o menu ganha a **predefinição gráfica**: `s.persist.settings.video = {preset="media"}`. Os nomes são `minima`, `baixa`, `media`, `alta`, `ultra` e `auto`, o padrão. `auto` começa em Alta e desce um nível quando a janela não chega a 50 quadros por segundo; o nível fica guardado ao lado do progresso. Qualquer campo ao lado de `preset` vale mais que ela: `scale` (0.3 a 2, resolução interna), `shadows` (0 a 3), `clouds` (1 a 4), `water` (0 a 2), `foliage` (0 a 2), `textures` (0 a 2, só para folhas `.bc7`) `aa` (antisserrilhado: 0 desligado, 1 rápido, 2 SMAA, 3 temporal, 4 temporal + SMAA), `sharp` (nitidez, 0 a 2) e `ao`, `blur`, `bloom`, `rays` e `grain` (true ou false). `aa` guardado como true ou false em saves antigos vale 3 ou 0. Sem escolha, a captura usa Alta.
+Com o palco, o menu ganha a **predefinição gráfica**: `s.persist.settings.video = {preset="media"}`. Os nomes são `minima`, `baixa`, `media`, `alta`, `ultra` e `auto`, o padrão. `auto` começa em Alta e desce um nível quando a janela não chega a 50 quadros por segundo; o nível fica guardado ao lado do progresso, e depois de uma semana a engine tenta um acima. O menu mostra o nível em uso; em `draw.lua`, `adam.auto_level()` devolve o número dele, de 1 a 5. Qualquer campo ao lado de `preset` vale mais que ela: `scale` (0.3 a 2, resolução interna), `shadows` (0 a 3), `clouds` (1 a 4), `water` (0 a 2), `foliage` (0 a 2), `textures` (0 a 2, só para folhas `.bc7`) `aa` (antisserrilhado: 0 desligado, 1 rápido, 2 SMAA, 3 temporal, 4 temporal + SMAA), `sharp` (nitidez, 0 a 2) e `ao`, `blur`, `bloom`, `rays` e `grain` (true ou false). `aa` guardado como true ou false em saves antigos vale 3 ou 0. Sem escolha, a captura usa Alta.
 
 O progresso e cada vaga mantêm a versão anterior em `.bak`, usada se o arquivo estragar. Para o Steam Cloud, aponte `%APPDATA%/adam/saves` e `~/.local/share/adam/saves`. No Steam Deck, o texto precisa ficar com pelo menos 9 pixels em 1280 × 800: na tela de 960 × 540, use 12 ou mais.
 
@@ -358,7 +358,7 @@ Cena de 2D com profundidade, iluminada na placa de vídeo: figuras viradas para 
 | Opção | Campos |
 |---|---|
 | time | segundos, para vento, ondas e nuvens |
-| camera | x, y, z, vx, vy, vz (por segundo), yaw, pitch, roll, focal (na unidade da tela), focus, blur, shutter |
+| camera | x, y, z, vx, vy, vz (por segundo), yaw, pitch, roll, focal (na unidade da tela), focus, blur, shutter, `sight={x=,y=,z=,r=}` (quem a câmera segue: as malhas de `solid` que passam na frente se abrem num círculo de raio `r` em volta dele) |
 | sun | dir={x,y,z}, color, power, size, disc, clouds (sombra das nuvens), halo, near, far, at (alcance das sombras) |
 | sky | a, b (panoramas .hdr de assets/), mix, power, yaw_a, yaw_b, bounce |
 | fog · wind | density, drop, start, max, tint · x, z, power |
@@ -377,7 +377,7 @@ Cena de 2D com profundidade, iluminada na placa de vídeo: figuras viradas para 
 | chunk(nome) | `nome.bloco` de assets/: chão e figuras prontos, no formato lido por `Stage::chunk` |
 | vortex(x,y,z,altura,raio,cor [,opções]) | redemoinho ou tromba-d’água: coluna de fumaça com volume, traçada por dentro e iluminada pelo sol; figuras e chão a cortam de verdade. Opções: `top` (raio no alto), `skirt` (raio da saia de poeira, 0 tira), `lean_x`, `lean_z` (inclinação), `spin` (voltas por segundo), `density` (por unidade), `alpha`, `seed`, `vx`, `vz` |
 | solid(nome) | `nome.malha` de assets/: malha livre com as camadas de chão, para arcos, cavernas e pedras que a figura atravessa de verdade. O formato está em `Stage::solid` |
-| preload(nome [,"terrain"]) | começa a ler, sem travar o quadro, uma folha, um céu (`nome.hdr`), uma malha (`nome.malha`) ou, com `"terrain"`, uma camada de chão. Repetido a cada quadro, também termina de enviá-los à placa. O bloco seguinte de `chunk` é lido sozinho |
+| preload(nome [,tipo]) | começa a ler, sem travar o quadro, uma folha, um céu (`nome.hdr`), uma malha (`nome.malha`) ou um bloco (`nome.bloco`); com `"terrain"`, uma camada de chão, e com `"image"`, uma imagem de `image()`, com ou sem palco. Repetido a cada quadro, também envia à placa o que já chegou, um por quadro. O bloco seguinte de `chunk` é lido sozinho |
 
 Cada entrada do mapa é `[folha, x, y, w, h, âncora x, âncora y, pixels por unidade, fundo]`. A folha é `folha.png` (cor), `folha_n.png` (normal em RG, profundidade em B, faixa em A) e `folha_m.png` (oclusão, rugosidade, metal, pintura); só a cor é obrigatória. Camadas de chão são `nome.png` e `nome_n.png` de 1024 × 1024.
 

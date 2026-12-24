@@ -3,6 +3,8 @@
 #include "core/script.hpp"
 #include "palco/palco.hpp"
 #include "shapes.hpp"
+#include <chrono>
+#include <future>
 #include <functional>
 #include <optional>
 
@@ -93,6 +95,8 @@ private:
   Pose pose;
   int depth = 0;
   size_t loaded = 0; // bytes de imagens
+  std::map<std::string, std::future<SurfacePtr>> coming; // imagens lidas antes da hora
+  bool sent = false; // já subiu uma delas neste quadro
   bool caching = false;
   int layers = 0; // dentro de quantos layer/light
   std::map<int, std::vector<Image>> spare;
@@ -108,6 +112,8 @@ private:
   // shape devolve só a silhueta, em branco; swaps troca cores exatas (0xRRGGBB).
   const Image &image(const std::string &name, bool shape = false,
                      const std::vector<std::pair<Uint32, Uint32>> &swaps = {});
+  // Lê sem travar o quadro e sobe para a placa uma por quadro.
+  void prefetch(const std::string &name);
   // Alvos de desenho do tamanho da tela divididos por 2^level, reaproveitados entre quadros.
   Image borrow(int level);
   void giveBack(Image &&image, int level);

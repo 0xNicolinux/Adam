@@ -89,6 +89,7 @@ void Canvas::begin() {
   SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
   SDL_RenderClear(r);
   ++count;
+  sent = false;
   unloadIdle();
   // Textos que mudam (placar, relógio) não acumulam texturas.
   if (now->texts.size() > 256)
@@ -157,6 +158,7 @@ void Canvas::reload(const J &state) {
   const auto before = loaded;
   loaded = 0;
   stage.reset(); // os assets podem ter mudado
+  coming.clear();
   try {
     now = open();
     draw(state);
@@ -238,9 +240,15 @@ const Canvas::Image &Canvas::image(const std::string &name, bool shape,
     found->second.used = count;
     return found->second;
   }
-  const auto file = findAsset(folder / "assets", name, {".png", ".jpg", ".jpeg"});
-  check(!file.empty(), "imagem não encontrada em assets/: " + name);
-  const auto surface = loadImage(file);
+  SurfacePtr surface;
+  if (const auto it = coming.find(name); it != coming.end()) {
+    surface = it->second.get();
+    coming.erase(it);
+  } else {
+    const auto file = findAsset(folder / "assets", name, {".png", ".jpg", ".jpeg"});
+    check(!file.empty(), "imagem não encontrada em assets/: " + name);
+    surface = loadImage(file);
+  }
   if (!swaps.empty())
     for (int y = 0; y < surface->h; ++y) {
       auto *p = static_cast<Uint8 *>(surface->pixels) + y * surface->pitch;
@@ -265,6 +273,21 @@ const Canvas::Image &Canvas::image(const std::string &name, bool shape,
   added.used = count;
   loaded += size_t(added.w * added.h) * 4;
   return added;
+}
+void Canvas::prefetch(const std::string &name) {
+  if (const auto found = now->images.find(name); found != now->images.end()) {
+    found->second.used = count;
+    return;
+  }
+  const auto it = coming.find(name);
+  if (it == coming.end()) {
+    if (coming.size() >= 4) // poucas de cada vez: não disputa o processador com o jogo
+      return;
+    const auto file = findAsset(folder / "assets", name, {".png", ".jpg", ".jpeg"});
+    check(!file.empty(), "imagem não encontrada em assets/: " + name);
+    coming[name] = std::async(std::launch::async, [file] { return loadImage(file); });
+  } else if (!sent && it->second.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+    sent = true, image(name);
 }
 void Canvas::mesh(const Mesh &m) {
   if (m.index.empty())
