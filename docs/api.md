@@ -351,7 +351,7 @@ vignette(0.4)
 
 ### Palco
 
-Cena de 2D com profundidade, iluminada na placa de vídeo: figuras viradas para a câmera, com mapas de relevo e material, sobre um chão em grade, com sombra, água, nuvens, névoa e acabamento de cinema. A jogabilidade continua no plano `z = 0`. Precisa de `"screen": {"stage": true}` e de uma placa com Vulkan, também na captura sem janela; os outros jogos seguem desenhando pela CPU. Há um exemplo curto em [tests/palco.py](../tests/palco.py).
+Cena de 2D com profundidade, iluminada na placa de vídeo: figuras viradas para a câmera, com mapas de relevo e material, sobre um chão em grade, com sombra, água, nuvens, névoa e acabamento de cinema. A jogabilidade continua no plano `z = 0`. Precisa de `"screen": {"stage": true}`. Há um exemplo curto em [tests/palco.py](../tests/palco.py).
 
 `stage(opções, fn)` desenha a cena no lugar da tela inteira; o que vier depois, como o HUD, fica por cima. x é para a frente, y para cima e z para a câmera. Cor aceita `0xRRGGBB` ou `{r,g,b}` linear, que pode passar de 1.
 
