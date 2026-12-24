@@ -1,6 +1,6 @@
 # Plano da Adam 3.0
 
-**Situação: proposta, à espera de aprovação.** Nenhum código da 3.0 foi escrito.
+**Situação: plano fechado em 23 de dezembro de 2026.** Nenhum código da 3.0 foi escrito. A execução começa pela etapa 0, quando o Nícolas pedir.
 
 A 3.0 é uma engine nova: 2D, 2.5D e 3D na mesma cena, com um renderizador, uma física e um jeito só de guardar o estado. A prova é um jogo de surf 3D com cara de filme de animação, e depois o Beyond the Horizon portado.
 
@@ -149,7 +149,7 @@ Cor pela espessura da parede (azul fundo a turquesa, com o sol por trás) → es
 
 ### Blender
 
-O MCP oficial do Blender serve para modelar e olhar junto. O resultado que vale é sempre um **script versionado** que refaz a peça sem janela. Assim a arte se repete e se corrige. O MCP executa código gerado por IA sem proteção; o ideal é um usuário do sistema sem senhas nem dados pessoais. Ele ainda não está conectado aqui, e não consegui abrir a página oficial para confirmar a instalação.
+O MCP oficial do Blender serve para modelar e olhar junto. O resultado que vale é sempre um **script versionado** que refaz a peça sem janela. Assim a arte se repete e se corrige. O MCP executa código gerado por IA sem proteção e, por decisão do Nícolas, roda no usuário dele. Por isso: ligado só durante a modelagem, com o trabalho salvo antes, e sem scripts nem arquivos `.blend` de terceiros. Ele ainda não está conectado aqui, e não consegui abrir a página oficial para confirmar a instalação.
 
 ## Assets, som e interface
 
@@ -212,9 +212,11 @@ As etapas 1, 2 e 3 não dependem umas das outras. O jogo de surf começa pelo br
 
 **Patente:** ondas que quebram a partir de simulação de águas rasas são de uma [patente da NVIDIA](https://patents.google.com/patent/US8204725), listada como ativa até 2030. Pelo resumo que li, as reivindicações exigem essa simulação, que não usamos. Isso não é parecer jurídico.
 
-## Decisões que são suas
+## Decisões do Nícolas
 
-1. **Script:** Luau, com o porte de todo o Lua, ou ficar em Lua. Recomendo Luau.
-2. **Código antigo:** apagar `src/` já no início da branch. Recomendo sim; a 2.0 fica na `main`.
-3. **Câmera do surf:** de lado e solta, como você escolheu, ou atrás e ao lado, que mostra melhor o tubo e o cabelo. Recomendo decidir com a onda em cinza, na etapa 4.
-4. **Blender:** instalar o MCP oficial no seu usuário ou em um separado. Recomendo separado.
+| Assunto | Decisão |
+|---|---|
+| Script | Luau, com o porte de todo o Lua atual |
+| Código da 2.0 | `src/` é apagado no início da branch; a 2.0 fica na `main` |
+| Câmera do surf | Comparar "de lado, solta" e "atrás e ao lado" na etapa 4, com a onda em cinza |
+| Blender | MCP oficial no usuário dele, não em um separado |
