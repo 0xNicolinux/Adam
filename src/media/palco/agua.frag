@@ -6,6 +6,7 @@ layout(set = 2, binding = 2) uniform sampler2D skyA;
 layout(set = 2, binding = 3) uniform sampler2D skyB;
 layout(set = 2, binding = 4) uniform sampler2DShadow sunMap;
 layout(set = 2, binding = 5) uniform sampler2D noiseMap;
+layout(set = 2, binding = 6) uniform sampler2D sunRaw;
 #include "luz.glsl"
 #include "ondas.glsl"
 layout(location = 0) in vec3 rel;
@@ -49,7 +50,7 @@ void main() {
   float through = max((bed - d) * dist / d, 0.0);
   float deep = min(through, 60.0);
   vec3 absorb = exp(-F.waterClear.rgb * deep);
-  float shade = shadowMap(sunMap, rel, vec3(0, 1, 0), 0.3, gl_FragCoord.xy) * cloudShade(noiseMap, rel + F.eye.xyz);
+  float shade = shadowMap(sunMap, sunRaw, rel, vec3(0, 1, 0), 0.3, gl_FragCoord.xy) * cloudShade(noiseMap, rel + F.eye.xyz);
   vec3 light = F.sunColor.rgb * max(F.sun.y, 0.05) * shade / PI + skyDiffuse(vec3(0, 1, 0));
   vec3 body = F.waterDeep.rgb * light * (1.0 - absorb);
   // Luz que atravessa a crista da onda.

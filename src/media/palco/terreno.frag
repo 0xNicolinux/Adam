@@ -7,6 +7,7 @@ layout(set = 2, binding = 3) uniform sampler2D skyB;
 layout(set = 2, binding = 4) uniform sampler2DShadow sunMap;
 layout(set = 2, binding = 5) uniform sampler2D aoMap;
 layout(set = 2, binding = 6) uniform sampler2D noiseMap;
+layout(set = 2, binding = 7) uniform sampler2D sunRaw;
 #include "luz.glsl"
 #include "recorte.glsl"
 layout(location = 0) in vec3 rel;
@@ -66,7 +67,7 @@ void main() {
   vec2 xy = (m.rg * 2.0 - 1.0) * mix(1.0, 0.35, smoothstep(30.0, 300.0, length(rel)));
   vec3 t = normalize(vec3(n.y, -n.x, 0) + vec3(1e-4, 0, 0)), b = cross(t, n);
   vec3 nn = normalize(t * xy.x + b * -xy.y + n * sqrt(max(1.0 - dot(xy, xy), 0.05)));
-  float rough = m.b, ao = m.a;
+  float rough = calmRough(nn, m.b), ao = m.a;
   // Margem: areia encharcada escurece e espelha.
   float shore = F.water.w * smoothstep(1.1, 0.0, world.y - F.water.x + (macro - 0.5) * 0.8);
   float wet = max(shore, F.bounce.w * sat(n.y));
@@ -74,7 +75,7 @@ void main() {
   rough = mix(rough, 0.16, wet * 0.75);
   nn = normalize(mix(nn, n, wet * 0.5));
   vec2 ss = F.misc.y > 0.5 ? vec2(1) : texelFetch(aoMap, ivec2(gl_FragCoord.xy), 0).rg;
-  float shade = shadowMap(sunMap, rel, n, 0.25, gl_FragCoord.xy) * ss.g * cloudShade(noiseMap, world);
+  float shade = shadowMap(sunMap, sunRaw, rel, n, 0.25, gl_FragCoord.xy) * ss.g * cloudShade(noiseMap, world);
   float nv = sat(dot(nn, v));
   ao *= ss.r * exp2(fill * 2.0);
   vec3 col = sunLight(nn, v, albedo, vec3(0.04), rough, 0.0) * shade;

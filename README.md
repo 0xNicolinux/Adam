@@ -31,7 +31,7 @@ O jogo é um projeto à parte e não está neste repositório. Ele e as imagens 
 - Um jogo é uma pasta: `scene.json` (estado inicial), `game.lua` (regras), `draw.lua` (desenho) e `assets/`.
 - As regras avançam 60 vezes por segundo e tudo o que importa mora numa tabela `s`. Por isso qualquer partida pode ser salva, repetida e comparada quadro a quadro.
 - A mesma partida, com as mesmas entradas, dá sempre o mesmo resultado. O Lua é fechado: sem arquivos, relógio ou sorteio fora do estado.
-- O executável que abre a janela é o mesmo que joga sem ela. Só o palco, a cena iluminada do Beyond the Horizon, precisa de placa de vídeo.
+- O executável que abre a janela é o mesmo que joga sem ela. Desenhar, com ou sem janela, pede uma placa de vídeo com Vulkan; as regras rodam em qualquer máquina.
 
 ## Compilar
 

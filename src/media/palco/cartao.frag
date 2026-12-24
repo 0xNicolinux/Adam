@@ -11,8 +11,9 @@ layout(set = 2, binding = 5) uniform sampler2DShadow sunMap;
 layout(set = 2, binding = 6) uniform sampler2D aoMap;
 layout(set = 2, binding = 7) uniform sampler2D noiseMap;
 layout(set = 2, binding = 8) uniform sampler2D depthMap;
-layout(std430, set = 2, binding = 9) readonly buffer Loose { Card loose[]; };
-layout(std430, set = 2, binding = 10) readonly buffer Stock { Card stock[]; };
+layout(set = 2, binding = 9) uniform sampler2D sunRaw;
+layout(std430, set = 2, binding = 10) readonly buffer Loose { Card loose[]; };
+layout(std430, set = 2, binding = 11) readonly buffer Stock { Card stock[]; };
 #include "luz.glsl"
 layout(location = 0) out vec4 color;
 layout(location = 1) out vec4 motion;
@@ -180,7 +181,11 @@ void main() {
   vec4 nm = plain ? vec4(0.5, 0.5, 0.5, 0) : texture(normalMap, uv);
 #ifdef MINI
   if (k.kind.w > 0.3) discard; // fumaça e figuras de borda macia
+#ifdef DEPTH
+  float a = texture(colorMap, uv, F.jitter.z - 1.0).a * k.tint.a; // o mesmo recorte da passada de cor
+#else
   float a = texture(colorMap, uv).a * k.tint.a;
+#endif
   if (a < 0.5) discard;
 #ifdef DEPTH
   gl_FragDepth = gl_FragCoord.z;
@@ -200,7 +205,7 @@ void main() {
     if (q.a < 0.003) discard;
     vec3 lit = fogged(skyA, skyB, q.rgb / q.a, dir * mid);
     color = vec4(lit * q.a, q.a) * k.tint.a;
-    motion.a = q.a * k.tint.a * 0.6;
+    motion.z = 1.0, motion.a = q.a * k.tint.a * 0.6;
     return;
   }
   if (plain) {
@@ -220,6 +225,7 @@ void main() {
       color = vec4(col * a * k.tint.a * k.kind.z * soft, 0);
       // Só cobre o movimento do fundo se disse o próprio; senão a chama seria arrastada com a paisagem.
       bool moves = k.kind.w > 1.5 ? k.kind.x != 0.0 || k.kind.y != 0.0 : k.vel.x != 0.0 || k.vel.y != 0.0;
+      motion.z = 1.0;
       motion.a = moves ? sat(a * k.tint.a * k.kind.z * 1.5) : 0.0;
       return;
     }
@@ -229,19 +235,22 @@ void main() {
     a = smoothstep(0.02, 0.95, a * 2.3 - puffy * 1.75) * k.tint.a * soft;
     vec3 n = normalize(F.right.xyz * (q.x + (puffy - 0.5)) + vec3(0, 1, 0) * (q.y + (puffy - 0.5)) - F.ahead.xyz * 0.6);
     float wrap = sat(dot(n, F.sun.xyz) * 0.6 + 0.4);
-    float shade = shadowMap(sunMap, rel, vec3(0), 0.0, gl_FragCoord.xy);
+    float shade = shadowMap(sunMap, sunRaw, rel, vec3(0), 0.0, gl_FragCoord.xy);
     col *= mix(1.18, 0.62, smoothstep(0.3, 0.75, puffy));
     vec3 lit = col * (F.sunColor.rgb * (wrap + pow(sat(dot(-v, F.sun.xyz)), 6.0) * 1.5) * shade / PI + skyDiffuse(n));
     lit = fogged(skyA, skyB, lit, rel);
     color = vec4(lit * a, a);
-    motion.a = a * 0.5;
+    motion.z = 1.0, motion.a = a * 0.5;
     return;
   }
-  vec4 tex = texture(colorMap, uv, -1.0);
+  vec4 tex = texture(colorMap, uv, F.jitter.z - 1.0);
   float a = tex.a * k.tint.a;
   if (a < 0.004) discard;
   vec3 albedo = tex.rgb / max(tex.a, 1e-3);
-  vec4 mat = texture(matMap, uv, -0.8); // oclusão, rugosidade, metal, pintura base
+  // De meio opaco em diante a passada de profundidade já escondeu o que está atrás: misturar traria o preto do alvo
+  // vazio, um pontilhado escuro em cada folha. Abaixo disso a borda segue macia.
+  if (F.misc.y < 0.5 && k.kind.w <= 0.3) a = sat(a * 2.0);
+  vec4 mat = texture(matMap, uv, F.jitter.z - 0.8); // oclusão, rugosidade, metal, pintura base
   float paint = mat.a, line = nm.a;
   vec3 bare = albedo; // a superfície sem a tinta
   // A pintura multiplica o cinza da superfície, então arranhões e sujeira continuam por cima.
@@ -274,6 +283,7 @@ void main() {
   if (k.uv.x > k.uv.z) xy.x = -xy.x;
   xy = vec2(xy.x * turn.x - xy.y * turn.y, xy.x * turn.y + xy.y * turn.x);
   vec3 n = normalize(F.right.xyz * xy.x + vec3(0, xy.y, 0) - F.ahead.xyz * sqrt(max(1.0 - dot(xy, xy), 0.03)));
+  rough = calmRough(n, rough);
   // Molhado na chuva: mais escuro e mais liso.
   float wet = F.bounce.w * sat(n.y * 0.6 + 0.5);
   albedo *= 1.0 - 0.35 * wet;
@@ -283,7 +293,7 @@ void main() {
   vec2 ss = F.misc.y > 0.5 ? vec2(1) : texelFetch(aoMap, ivec2(gl_FragCoord.xy), 0).rg;
   // Na sombra a figura gira para o sol: sem afastar o ponto, ela escureceria a própria metade.
   float away = k.kind.y > 0.01 ? k.kind.y * 0.6 : abs(k.rect.z) * 0.5;
-  float shade = shadowMap(sunMap, p + F.sun.xyz * away, n, 0.12, gl_FragCoord.xy) * ss.g;
+  float shade = shadowMap(sunMap, sunRaw, p + F.sun.xyz * away, n, 0.12, gl_FragCoord.xy) * ss.g;
   shade *= cloudShade(noiseMap, p + F.eye.xyz) * mix(1.0, sat(mat.r * 1.6), 0.6);
   float ao = mat.r * ss.r;
   float nv = sat(dot(n, v));

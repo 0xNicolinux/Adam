@@ -12,7 +12,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
 EXE = sys.argv[1] if len(sys.argv) > 1 else None
+NO_BOARD = "precisa de uma placa de vídeo com Vulkan"
 KEEP = "function step(s, input) return s end"
+
+
+def needs_board(text):
+    """Numa máquina sem Vulkan, encerra o teste como pulado. Com ADAM_VULKAN=1, a falta dele é falha."""
+    if NO_BOARD in text and os.environ.get("ADAM_VULKAN") != "1":
+        print("sem placa com Vulkan: teste pulado")
+        sys.exit(77)
 
 
 @contextmanager
@@ -38,6 +46,7 @@ def adam(*args, lines=None, fail=None, code=0):
     """Executa a engine. Com lines, devolve as respostas; com fail, exige a mensagem."""
     data = None if lines is None else "".join(json.dumps(x) + "\n" for x in lines)
     done = subprocess.run([EXE, *map(str, args)], input=data, capture_output=True, encoding="utf8", timeout=60)
+    needs_board(done.stderr + done.stdout)
     if fail:
         assert done.returncode and fail in done.stderr + done.stdout, (fail, done.stderr, done.stdout)
         return None

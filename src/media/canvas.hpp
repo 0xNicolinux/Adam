@@ -2,6 +2,7 @@
 #include "assets.hpp"
 #include "core/script.hpp"
 #include "palco/palco.hpp"
+#include "placa.hpp"
 #include "shapes.hpp"
 #include <chrono>
 #include <future>
@@ -49,12 +50,10 @@ private:
   friend struct Effects;
   friend struct StageCommands;
   enum class Blend { normal, add, multiply };
-  struct TextureFree {
-    void operator()(SDL_Texture *t) const { SDL_DestroyTexture(t); }
-  };
   struct Image {
-    std::unique_ptr<SDL_Texture, TextureFree> texture;
+    Board::Texture texture;
     float w = 0, h = 0;
+    float fullW = 0, fullH = 0; // a textura, quando maior que a imagem (textos)
     unsigned long used = 0;
   };
   // Posição, giro (graus) e escala acumulados por transform e camera.
@@ -82,7 +81,8 @@ private:
   SDL_Renderer *r;
   fs::path folder;
   Screen screen;
-  bool software;
+  std::unique_ptr<Board> board;
+  Image sheet; // onde o 2D é desenhado, com mais bits que a tela; pixel art e palco vão direto
   std::unique_ptr<Loaded> now;
   std::unique_ptr<Stage> stage;
   J video;          // s.persist.settings.video do quadro
@@ -99,7 +99,10 @@ private:
   bool sent = false; // já subiu uma delas neste quadro
   bool caching = false;
   int layers = 0; // dentro de quantos layer/light
-  std::map<int, std::vector<Image>> spare;
+  std::map<std::pair<int, Board::Kind>, std::vector<Image>> spare;
+  std::map<std::pair<int, int>, std::vector<Image>> oldTexts; // texturas de textos que saíram, por tamanho
+  Image write(SDL_Surface *surface); // como upload, numa textura reaproveitada
+  void dropTexts(bool all);
   std::optional<SDL_Rect> clip;
   Blend mode = Blend::normal;
 
@@ -109,17 +112,19 @@ private:
   float detail() const { return scale * pose.zoom; }
   float fringe() const { return screen.pixel ? 0 : 1 / detail(); }
   Image upload(SDL_Surface *surface) const;
+  void deliver(SDL_Texture *before); // da folha para a tela
   // shape devolve só a silhueta, em branco; swaps troca cores exatas (0xRRGGBB).
   const Image &image(const std::string &name, bool shape = false,
                      const std::vector<std::pair<Uint32, Uint32>> &swaps = {});
   // Lê sem travar o quadro e sobe para a placa uma por quadro.
   void prefetch(const std::string &name);
   // Alvos de desenho do tamanho da tela divididos por 2^level, reaproveitados entre quadros.
-  Image borrow(int level);
-  void giveBack(Image &&image, int level);
+  Image borrow(int level, Board::Kind kind = Board::Kind::thin);
+  void giveBack(Image &&image, int level, Board::Kind kind = Board::Kind::thin);
   const Image &soft(bool edge); // disco macio (luz) ou borda macia (vinheta)
   void mesh(const Mesh &mesh);
   void quad(const Image &image, Quad quad);
+  void tilted(const Image &image, const Quad &quad);
   // Escala em que o texto é rasterizado, para não borrar dentro de transform.
   float textScale() const;
   void text(float x, float y, const std::string &str, SDL_FColor color, TextStyle style,

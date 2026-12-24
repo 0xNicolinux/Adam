@@ -9,7 +9,7 @@ Objetivo: dar à Adam o que falta para jogos 2D com acabamento de indie grande, 
 | Estilo | Pixel art e alta resolução com o mesmo cuidado: o Quinta Marcha usa uma, o Beyond the Horizon usa a outra |
 | Arte | Modelos 3D transformados em imagens, em pixel art ou alta resolução, e pacotes CC0 |
 | Jogo final | Recriar o Beyond the Horizon inteiro, fora deste repositório. Substituiu o jogo de chefes |
-| Verificação | CPU, com todos os núcleos. A janela continua usando a placa de vídeo |
+| Verificação | Era na CPU; desde a etapa 12, captura e janela usam a mesma placa e os mesmos shaders |
 | Ritmo | Etapas em sequência, um commit local em cada. Sem pausas: o briefing do jogo já foi respondido |
 | Compatibilidade | Pode mudar. A demo e os modelos são atualizados junto, com tabela do que mudou |
 | Steam | Só deixar preparado, sem a parte que exige conta |
@@ -144,6 +144,16 @@ Jogo de lançar um avião com catapulta, feito em 3D para navegador, recriado em
 - [x] Jogos fora do repositório; o README só mostra capturas.
 
 **Feito, falta a prova em outros computadores.** O pacote do Windows abriu no Wine com clique duplo; ainda não foi aberto num Windows de verdade, nem em placas NVIDIA e Intel.
+
+### 12. Qualidade de imagem
+
+- [x] Palco separado em arquivos por assunto.
+- [x] Temporal novo: história no tamanho da tela, menos rastro e borrão, e recomposição do detalhe abaixo de 100%. Rápido refeito.
+- [x] Sombra que amolece com a distância, brilho sem cintilar e folhagem sem franja escura.
+- [x] Folhas e texturas sobem para a placa fora do quadro e são reaproveitadas.
+- [x] 2D comum na placa, com imagens reduzidas, desfoque, luz e degradês melhores (veja [arquitetura.md](arquitetura.md)).
+
+**Feito, falta a prova em outros computadores.** Medido só numa RX 9060 XT.
 
 ## Fora do plano
 

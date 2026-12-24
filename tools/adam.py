@@ -202,7 +202,7 @@ def first_frame(folder, exe, out):
     try:
         play(exe, folder, "--frames", start, "--shot", out / "primeiro.png")
     except ValueError as error:
-        if "Vulkan" in str(error):
+        if "precisa de uma placa de vídeo com Vulkan" in str(error):
             return "sem placa com Vulkan"
         raise ValueError(f"ao abrir, o desenho antes do primeiro passo falhou: {error}") from None
     return "ok"

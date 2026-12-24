@@ -2,16 +2,16 @@
 #include "commands.hpp"
 #include <numbers>
 
-// Efeitos prontos. Usam só as misturas que a SDL tem na placa e na CPU, então a captura sem
-// janela mostra o mesmo que a janela; por isso não há shaders livres.
+// Efeitos prontos. A captura sem janela passa pelos mesmos shaders da janela (src/media/tela).
 namespace adam {
 struct Effects {
   // Desenha a função do índice i num alvo próprio, com a posição e o recorte atuais.
-  static Canvas::Image paint(lua_State *l, int i, SDL_FColor clear, Canvas::Blend mode) {
+  static Canvas::Image paint(lua_State *l, int i, SDL_FColor clear, Canvas::Blend mode,
+                             Board::Kind kind = Board::Kind::thin) {
     auto &c = self(l);
     luaL_checktype(l, i, LUA_TFUNCTION);
     check(c.layers < 8, "layer: mais de 8 níveis");
-    auto target = c.borrow(0);
+    auto target = c.borrow(0, kind);
     struct Undo {
       Canvas &c;
       SDL_Texture *before;
@@ -47,24 +47,43 @@ struct Effects {
     const SDL_FRect all{0, 0, to.w, to.h};
     SDL_RenderTexture(c.r, from, nullptr, &all);
   }
-  // Reduz à metade várias vezes e volta: barato, e macio porque cada passo é filtrado.
-  static void blur(Canvas &c, Canvas::Image &image, float radius) {
+  // Gaussiano de verdade: um raio que cresce aos poucos não dá saltos. Os grandes são feitos numa cópia reduzida,
+  // com o que a redução e a ampliação já borram descontado da conta.
+  static bool blur(Canvas &c, Canvas::Image &image, float radius) {
     const float pixels = radius * c.scale;
     if (pixels < .5f)
-      return;
+      return false;
+    constexpr auto light = Board::Kind::light;
     auto *before = SDL_GetRenderTarget(c.r);
-    const int levels = std::clamp(int(std::lround(std::log2(pixels + 1))), 1, 6);
+    const float sigma = .55f * pixels;
+    const int level = std::clamp(int(std::floor(std::log2(sigma / 2))), 0, 7);
     std::vector<Canvas::Image> chain;
-    for (int n = 1; n <= levels; ++n) {
-      chain.push_back(c.borrow(n));
+    c.board->use("limita");
+    for (int n = 1; n <= level; ++n) {
+      chain.push_back(c.borrow(n, light));
       copy(c, n == 1 ? image.texture.get() : chain[size_t(n - 2)].texture.get(), chain.back());
     }
-    for (int n = levels - 1; n >= 1; --n)
-      copy(c, chain[size_t(n)].texture.get(), chain[size_t(n - 1)]);
-    copy(c, chain[0].texture.get(), image);
-    for (int n = 1; n <= levels; ++n)
-      c.giveBack(std::move(chain[size_t(n - 1)]), n);
+    const float area = float(1 << (2 * level));
+    const float left = level ? sigma * sigma / area - (1 - 1 / area) / 12 - 1.f / 3 : sigma * sigma;
+    auto wide = c.borrow(level, light), tall = c.borrow(level, light);
+    c.board->blur(1, 0, std::sqrt(left));
+    copy(c, level ? chain.back().texture.get() : image.texture.get(), wide);
+    c.board->blur(0, 1, std::sqrt(left));
+    copy(c, wide.texture.get(), tall);
+    c.giveBack(std::move(image), 0);
+    if (level) {
+      image = c.borrow(0, light);
+      c.board->use("amplia");
+      copy(c, tall.texture.get(), image);
+      c.giveBack(std::move(tall), level, light);
+    } else
+      image = std::move(tall);
+    c.giveBack(std::move(wide), level, light);
+    for (int n = 1; n <= level; ++n)
+      c.giveBack(std::move(chain[size_t(n - 1)]), n, light);
+    c.board->off();
     SDL_SetRenderTarget(c.r, before);
+    return true;
   }
   // layer({blur, alpha, tint, blend, x, y, wave={size, length, time}, mirror}, função)
   static int layer(lua_State *l) {
@@ -88,7 +107,7 @@ struct Effects {
     lua_pop(l, 1);
 
     auto image = paint(l, 2, {0, 0, 0, 0}, Canvas::Blend::normal);
-    blur(c, image, radius);
+    const auto kind = blur(c, image, radius) ? Board::Kind::light : Board::Kind::thin;
     auto *t = image.texture.get();
     constexpr SDL_BlendMode modes[] = {SDL_BLENDMODE_BLEND_PREMULTIPLIED,
                                        SDL_BLENDMODE_ADD_PREMULTIPLIED, SDL_BLENDMODE_MUL};
@@ -97,6 +116,8 @@ struct Effects {
     SDL_SetTextureColorModFloat(t, color.r * color.a, color.g * color.a, color.b * color.a);
     SDL_SetTextureAlphaModFloat(t, color.a);
     const float w = float(c.screen.w), h = float(c.screen.h);
+    if (kind == Board::Kind::light)
+      c.board->use("limita");
     if (size == 0 && !mirrored) {
       const SDL_FRect to{dx, dy, w, h};
       SDL_RenderTexture(c.r, t, nullptr, &to);
@@ -120,21 +141,24 @@ struct Effects {
           SDL_RenderTexture(c.r, t, &source, &to);
       }
     }
-    c.giveBack(std::move(image), 0);
+    c.board->off();
+    c.giveBack(std::move(image), 0, kind);
     return 0;
   }
   // light(ambiente, função): escurece tudo o que já foi desenhado, menos onde a função põe luz
   static int light(lua_State *l) {
     auto &c = self(l);
-    auto image = paint(l, 2, rgb(l, 1, 1), Canvas::Blend::add);
+    auto image = paint(l, 2, rgb(l, 1, 1), Canvas::Blend::add, Board::Kind::light);
     auto *t = image.texture.get();
     SDL_SetTextureBlendMode(t, SDL_BLENDMODE_MUL);
     SDL_SetTextureScaleMode(t, SDL_SCALEMODE_NEAREST);
     SDL_SetTextureColorModFloat(t, 1, 1, 1);
     SDL_SetTextureAlphaModFloat(t, 1);
     const SDL_FRect all{0, 0, float(c.screen.w), float(c.screen.h)};
+    c.board->use("limita");
     SDL_RenderTexture(c.r, t, nullptr, &all);
-    c.giveBack(std::move(image), 0);
+    c.board->off();
+    c.giveBack(std::move(image), 0, Board::Kind::light);
     return 0;
   }
   // glow(x,y,raio, cor [,alfa [,altura]]): disco macio, na mistura atual

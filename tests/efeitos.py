@@ -1,6 +1,9 @@
 """Luz, camadas, malha, paleta, profundidade e partículas, medidas em pixels."""
 
+import random
 import shutil
+import struct
+import zlib
 
 from support import FIXTURES, Picture, adam, agent, game, picture, write
 
@@ -78,6 +81,41 @@ with game() as folder:
     assert len(s["fx"]["particles"]) == 5 and "angle" in s["fx"]["particles"][0]
     assert not {"drag", "spin", "angle", "total"} & set(s["simples"]["particles"][1])
     Picture(shot).near(300, 300, (128, 0, 128), 14)
+
+    # Imagem bem reduzida vira a média do desenho, igual em qualquer posição; o recorte de uma folha não puxa o vizinho.
+    def png(name, w, h, at):
+        def part(kind, data):
+            return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+        rows = b"".join(b"\0" + b"".join(bytes(at(x, y)) for x in range(w)) for y in range(h))
+        (folder / "assets" / name).write_bytes(b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+                                               + part(b"IDAT", zlib.compress(rows)) + part(b"IEND", b""))
+    dice = random.Random(1)
+    png("chuvisco.png", 256, 256, lambda x, y: (dice.choice((0, 255)),) * 3)
+    png("folha.png", 256, 128, lambda x, y: (255, 0, 0) if x < 128 else (0, 0, 255))
+    p = picture(folder, draws("""image("chuvisco",100.3,100.7,32,32) image("folha",300,100,16,16,{src={0,0,128,128}})
+      image("folha",400,100,16,16,{src={128,0,128,128}}) image("chuvisco",500,100,32,32,{filter="nearest"})"""))
+    soft = [v[0] for v in p.colors(103, 103, 130, 130)]
+    assert min(soft) > 70 and max(soft) < 185, (min(soft), max(soft))
+    assert p.colors(301, 101, 315, 115) == {(255, 0, 0)} and p.colors(401, 101, 415, 115) == {(0, 0, 255)}
+    assert p.colors(501, 101, 531, 131) == {(0, 0, 0), (255, 255, 255)}, "nearest não mistura"
+
+    # Girada, a beirada da imagem é suave; o miolo fica cheio.
+    p = picture(folder, draws('image("branco",100,100,100,100,{angle=12,tint=0xffffff})'))
+    edge = [p(x, y)[0] for x in range(80, 220) for y in range(80, 220)]
+    assert p(150, 150) == (255, 255, 255) and sum(0 < v < 255 for v in edge) > 200
+
+    # Um degradê fraco não mostra faixas (a mesma linha varia), e uma cor lisa sai exata.
+    p = picture(folder, draws("gradient(0,0,960,270,0x101010,0x181818,0) box(0,270,960,270,0x7f4021)"))
+    assert any(len({p(x, y) for y in range(50, 90)}) > 1 for x in range(100, 220)) and p.colors(0, 300, 960, 330) == {(127, 64, 33)}
+
+    # O desfoque cresce sem saltos e conserva a luz.
+    widths = []
+    for radius in (3, 6, 6.5, 12, 13, 40):
+        p = picture(folder, draws(f"layer({{blur={radius}}}, function() box(440,0,80,540,0xffffff) end)"))
+        row = [p(x, 270)[0] / 255 for x in range(960)]
+        assert abs(sum(row) - 80) < 1.5, (radius, sum(row))
+        widths.append((sum(v * (x - 479.5) ** 2 for x, v in enumerate(row)) / sum(row) - 80 ** 2 / 12) ** .5)
+    assert all(a < b for a, b in zip(widths, widths[1:])) and all(abs(w / r - .55) < .06 for w, r in zip(widths, (3, 6, 6.5, 12, 13, 40))), widths
 
     for code, message in [("layer({blend='x'},function() end)", "multiply"), ("layer({})", "function"),
                           ("mesh('branco',{0,0,1,1,2,2},2)", "grade"), ("image('branco',0,0,1,1,{palette={1}})", "palette"),

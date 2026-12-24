@@ -136,7 +136,7 @@ local details = {
   {"textures", "Texturas", {{0, "Baixas"}, {1, "Médias"}, {2, "Altas"}}, "Baixas ocupam bem menos memória de vídeo. Não mudam a velocidade se ela já for suficiente."},
   {"ao", "Sombra de contato", nil, "Escurece os cantos e o encontro das coisas com o chão."},
   {"aa", "Antisserrilhado", {{0, "Desligado"}, {1, "Rápido"}, {2, "SMAA"}, {3, "Temporal"}, {4, "Temporal + SMAA"}},
-    "Rápido e SMAA limpam a borda de cada quadro, sem rastro. Temporal junta os quadros vizinhos e tira também o chiado. Com SMAA, limpa ainda o que acaba de aparecer."},
+    "Rápido e SMAA limpam a borda de cada quadro, sem rastro. Temporal junta os quadros vizinhos, tira o chiado e, abaixo de 100% de resolução, devolve o detalhe. Com SMAA, limpa ainda o que acaba de aparecer."},
   {"sharp", "Nitidez", {{0, "Suave"}, {1, "Normal"}, {2, "Forte"}}, "Realça o contorno depois de suavizar. Forte ajuda se a imagem parecer embaçada."},
   {"blur", "Desfoque de movimento", nil, "Borra o que passa depressa, como numa câmera."},
   {"bloom", "Brilho", nil, "Um halo em volta das luzes fortes."},

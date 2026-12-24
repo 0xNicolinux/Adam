@@ -56,7 +56,7 @@ Canvas::Loaded::Loaded(const fs::path &folder)
 
 Canvas::Canvas(SDL_Renderer *renderer, fs::path where, Screen size)
     : r(renderer), folder(std::move(where)), screen(size),
-      software(std::string(SDL_GetRendererName(renderer)) == SDL_SOFTWARE_RENDERER) {
+      board(std::make_unique<Board>(renderer)) {
   now = open();
 }
 std::unique_ptr<Canvas::Loaded> Canvas::open() {
@@ -74,7 +74,7 @@ void Canvas::begin() {
     x = area.w / float(screen.w), y = area.h / float(screen.h);
   if (const float next = std::min(x, y); next > 0 && next != scale) {
     scale = next; // a janela mudou de tamanho: refaz no detalhe novo
-    now->texts.clear();
+    dropTexts(true);
     now->backdrops.clear();
     spare.clear();
   }
@@ -93,7 +93,7 @@ void Canvas::begin() {
   unloadIdle();
   // Textos que mudam (placar, relógio) não acumulam texturas.
   if (now->texts.size() > 256)
-    std::erase_if(now->texts, [&](const auto &e) { return e.second.used + 1 < count; });
+    dropTexts(false);
 }
 // Acima de 256 MB de imagens, solta as que não aparecem há 10 s, das mais antigas para as mais
 // novas. Se voltarem, são lidas de novo.
@@ -121,14 +121,38 @@ void Canvas::draw(const J &state) {
     now->backdrops.clear(); // podem ter texto
   }
   check(fs::exists(folder / "draw.lua"), "falta draw.lua em " + textOf(folder));
+  auto *before = SDL_GetRenderTarget(r);
   begin();
+  if (!screen.pixel && !screen.stage) {
+    int w = 0, h = 0;
+    SDL_GetCurrentRenderOutputSize(r, &w, &h);
+    if (sheet.w != float(w) || sheet.h != float(h))
+      sheet.texture = board->target(w, h, Board::Kind::page), sheet.w = float(w), sheet.h = float(h);
+    check(SDL_SetRenderTarget(r, sheet.texture.get()), SDL_GetError());
+    SDL_SetRenderLogicalPresentation(r, screen.w, screen.h, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+    SDL_SetRenderClipRect(r, nullptr);
+    SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
+    SDL_RenderClear(r);
+  }
   try {
     now->lua.call("draw", {&state}, 0);
   } catch (...) {
-    SDL_SetRenderTarget(r, nullptr);
+    board->off();
+    SDL_SetRenderTarget(r, before);
     SDL_SetRenderClipRect(r, nullptr);
     throw;
   }
+  if (SDL_GetRenderTarget(r) != before)
+    deliver(before);
+}
+void Canvas::deliver(SDL_Texture *before) {
+  check(SDL_SetRenderTarget(r, before), SDL_GetError());
+  SDL_SetRenderLogicalPresentation(r, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
+  SDL_SetTextureBlendMode(sheet.texture.get(), SDL_BLENDMODE_NONE);
+  board->use("entrega");
+  SDL_RenderTexture(r, sheet.texture.get(), nullptr, nullptr);
+  board->off();
+  SDL_SetRenderLogicalPresentation(r, screen.w, screen.h, SDL_LOGICAL_PRESENTATION_LETTERBOX);
 }
 Stage &Canvas::theStage() {
   if (!stage)
@@ -152,6 +176,7 @@ void Canvas::waiting(const std::string &title, float done) {
 void Canvas::forget() {
   now->backdrops.clear();
   spare.clear();
+  sheet = {};
 }
 void Canvas::reload(const J &state) {
   auto old = std::move(now);
@@ -185,14 +210,43 @@ void Canvas::message(const std::string &title, const std::string &body) {
 
 Canvas::Image Canvas::upload(SDL_Surface *surface) const {
   Image out;
-  out.texture.reset(SDL_CreateTextureFromSurface(r, surface));
-  check(out.texture != nullptr, SDL_GetError());
+  check(surface->format == SDL_PIXELFORMAT_RGBA32 && surface->pitch == surface->w * 4, "imagem fora do formato esperado");
+  out.texture = board->image(surface->pixels, surface->w, surface->h, true);
   out.w = float(surface->w);
   out.h = float(surface->h);
   return out;
 }
-Canvas::Image Canvas::borrow(int level) {
-  auto &pool = spare[level];
+// Um placar cria um texto novo a cada quadro. Apagar e criar texturas fura a memória da placa, e a SDL a recompacta
+// no meio do jogo, com engasgos de 3 a 8 ms: por isso as que saem voltam para uma reserva, em tamanhos redondos.
+void Canvas::dropTexts(bool all) {
+  for (auto it = now->texts.begin(); it != now->texts.end();)
+    if (all || it->second.used + 1 < count) {
+      auto &pool = oldTexts[{int(it->second.fullW), int(it->second.fullH)}];
+      if (pool.size() < 64)
+        pool.push_back(std::move(it->second));
+      it = now->texts.erase(it);
+    } else
+      ++it;
+}
+Canvas::Image Canvas::write(SDL_Surface *surface) {
+  // Um pixel vazio de folga na direita e embaixo: a filtragem nunca alcança o texto anterior.
+  const int w = (surface->w + 1 + 63) / 64 * 64, h = (surface->h + 1 + 31) / 32 * 32;
+  Image out;
+  if (auto &pool = oldTexts[{w, h}]; !pool.empty())
+    out = std::move(pool.back()), pool.pop_back();
+  else {
+    out.texture.reset(SDL_CreateTexture(r, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, w, h));
+    check(out.texture != nullptr, SDL_GetError());
+  }
+  std::vector<Uint8> clean(size_t(w) * size_t(h) * 4);
+  for (int y = 0; y < surface->h; ++y)
+    std::copy_n(static_cast<const Uint8 *>(surface->pixels) + y * surface->pitch, surface->w * 4, clean.data() + size_t(y) * size_t(w) * 4);
+  check(SDL_UpdateTexture(out.texture.get(), nullptr, clean.data(), w * 4), SDL_GetError());
+  out.w = float(surface->w), out.h = float(surface->h), out.fullW = float(w), out.fullH = float(h);
+  return out;
+}
+Canvas::Image Canvas::borrow(int level, Board::Kind kind) {
+  auto &pool = spare[{level, kind}];
   if (!pool.empty()) {
     auto image = std::move(pool.back());
     pool.pop_back();
@@ -201,13 +255,11 @@ Canvas::Image Canvas::borrow(int level) {
   Image image;
   image.w = std::max(1.f, std::ceil(std::round(float(screen.w) * scale) / float(1 << level)));
   image.h = std::max(1.f, std::ceil(std::round(float(screen.h) * scale) / float(1 << level)));
-  image.texture.reset(SDL_CreateTexture(r, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET,
-                                        int(image.w), int(image.h)));
-  check(image.texture != nullptr, SDL_GetError());
+  image.texture = board->target(int(image.w), int(image.h), kind);
   return image;
 }
-void Canvas::giveBack(Image &&image, int level) {
-  spare[level].push_back(std::move(image));
+void Canvas::giveBack(Image &&image, int level, Board::Kind kind) {
+  spare[{level, kind}].push_back(std::move(image));
 }
 const Canvas::Image &Canvas::soft(bool edge) {
   const std::string key = edge ? "\x1fvinheta" : "\x1fluz";
@@ -216,18 +268,19 @@ const Canvas::Image &Canvas::soft(bool edge) {
     return found->second;
   }
   constexpr int size = 256;
-  const SurfacePtr surface(SDL_CreateSurface(size, size, SDL_PIXELFORMAT_RGBA32));
-  check(surface != nullptr, SDL_GetError());
-  for (int y = 0; y < size; ++y) {
-    auto *p = static_cast<Uint8 *>(surface->pixels) + y * surface->pitch;
+  std::vector<Uint16> pixels(size_t(size) * size * 4); // 16 bits: ampliado, um disco de 8 mostraria anéis
+  auto *p = pixels.data();
+  for (int y = 0; y < size; ++y)
     for (int x = 0; x < size; ++x, p += 4) {
       const float dx = (float(x) + .5f) / (size / 2) - 1, dy = (float(y) + .5f) / (size / 2) - 1;
       const float d = dx * dx + dy * dy;
       const float in = std::max(0.f, 1 - d), out = std::clamp((d - .35f) / 1.65f, 0.f, 1.f);
-      p[0] = p[1] = p[2] = p[3] = Uint8(std::lround((edge ? out : in * in) * 255));
+      p[0] = p[1] = p[2] = p[3] = Uint16(std::lround((edge ? out : in * in) * 65535));
     }
-  }
-  auto &added = now->images.emplace(key, upload(surface.get())).first->second;
+  Image made;
+  made.texture = board->image(pixels.data(), size, size, false, true);
+  made.w = made.h = float(size);
+  auto &added = now->images.emplace(key, std::move(made)).first->second;
   added.used = count;
   return added;
 }
@@ -320,16 +373,11 @@ void Canvas::mesh(const Mesh &m) {
       return;
     }
   }
-  // O renderizador por software da SDL 3.4 troca qualquer mistura por BLEND quando dois
-  // triângulos formam um retângulo de uma cor só. Uma diferença invisível entre vértices
-  // vizinhos impede que ele os reconheça.
-  if (software && mode != Blend::normal)
-    for (size_t n = 1; n < vertices.size(); n += 2)
-      vertices[n].color.a -= 1e-4f;
   SDL_RenderGeometry(r, nullptr, vertices.data(), int(vertices.size()), m.index.data(),
                      int(m.index.size()));
 }
 void Canvas::quad(const Image &img, Quad q) {
+  const float own = std::remainder(q.angle, 90.f);
   if (depth) {
     auto &a = q.area;
     const auto center = pose.apply({a.x + a.w / 2, a.y + a.h / 2});
@@ -347,27 +395,45 @@ void Canvas::quad(const Image &img, Quad q) {
   SDL_SetTextureScaleMode(t, q.nearest ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR);
   SDL_SetTextureColorModFloat(t, c.r, c.g, c.b);
   SDL_SetTextureAlphaModFloat(t, c.a);
-  if (q.area.w > 2 * float(screen.w) || q.area.h > 2 * float(screen.h)) {
-    // O desenho por software monta a imagem inteira já ampliada: um capim rente à câmera pediria
-    // gigabytes. Em triângulos, só o pedaço que aparece é calculado.
-    const Pose at = Pose{}.then(q.area.x + q.area.w / 2, q.area.y + q.area.h / 2, q.angle, 1);
-    SDL_Vertex v[4];
-    for (int n = 0; n < 4; ++n) {
-      const bool right = n == 1 || n == 2, low = n > 1;
-      v[n].position = at.apply({(right ? .5f : -.5f) * q.area.w, (low ? .5f : -.5f) * q.area.h});
-      v[n].color = c;
-      v[n].tex_coord = {(q.source.x + (right != q.flip ? q.source.w : 0)) / img.w,
-                        (q.source.y + (low ? q.source.h : 0)) / img.h};
-    }
-    constexpr int index[] = {0, 1, 2, 0, 2, 3};
-    SDL_SetTextureColorModFloat(t, 1, 1, 1);
-    SDL_SetTextureAlphaModFloat(t, 1);
-    SDL_RenderGeometry(r, t, v, 4, index, 6);
-  } else if (q.flip || q.angle != 0)
+  const bool smaller = !q.nearest && img.texture.get_deleter().own &&
+                       (q.source.w > q.area.w * scale * 1.001f || q.source.h > q.area.h * scale * 1.001f);
+  if (smaller)
+    board->reduce(q.source);
+  // Girada, uma imagem opaca até a beirada mostraria degraus: ganha uma borda que some em um pixel. Só o giro da
+  // própria imagem conta; sob uma câmera girada, a borda abriria frestas entre os ladrilhos de um mapa.
+  if (std::abs(own) > .01f && !q.nearest && mode != Blend::multiply)
+    tilted(img, q);
+  else if (q.flip || q.angle != 0)
     SDL_RenderTextureRotated(r, t, &q.source, &q.area, double(q.angle), nullptr,
                              q.flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
   else
     SDL_RenderTexture(r, t, &q.source, &q.area);
+  if (smaller)
+    board->off();
+}
+void Canvas::tilted(const Image &img, const Quad &q) {
+  const Pose at = Pose{}.then(q.area.x + q.area.w / 2, q.area.y + q.area.h / 2, q.angle, 1);
+  const float w = q.area.w / 2, h = q.area.h / 2, edge = std::min({.5f / scale, w, h});
+  const float fullW = std::max(img.w, img.fullW), fullH = std::max(img.h, img.fullH);
+  SDL_Vertex v[8]; // 0 a 3 por dentro, cheios; 4 a 7 por fora, transparentes
+  for (int n = 0; n < 8; ++n) {
+    const float x = (n % 4 == 1 || n % 4 == 2) ? 1.f : -1.f, y = n % 4 > 1 ? 1.f : -1.f, out = n < 4 ? -edge : edge;
+    const float px = x * (w + out), py = y * (h + out);
+    const float u = std::clamp((q.flip ? -px : px) / (2 * w) + .5f, 0.f, 1.f), d = std::clamp(py / (2 * h) + .5f, 0.f, 1.f);
+    v[n].position = at.apply({px, py});
+    v[n].color = n < 4 ? SDL_FColor{1, 1, 1, 1} : SDL_FColor{0, 0, 0, 0};
+    v[n].tex_coord = {(q.source.x + u * q.source.w) / fullW, (q.source.y + d * q.source.h) / fullH};
+  }
+  constexpr int index[] = {0, 1, 2, 0, 2, 3, 0, 4, 5, 0, 5, 1, 1, 5, 6, 1, 6, 2, 2, 6, 7, 2, 7, 3, 3, 7, 4, 3, 4, 0};
+  SDL_FColor tint;
+  auto *t = img.texture.get();
+  SDL_GetTextureColorModFloat(t, &tint.r, &tint.g, &tint.b);
+  SDL_GetTextureAlphaModFloat(t, &tint.a);
+  SDL_SetTextureColorModFloat(t, 1, 1, 1);
+  SDL_SetTextureAlphaModFloat(t, 1);
+  for (int n = 0; n < 4; ++n)
+    v[n].color = tint;
+  SDL_RenderGeometry(r, t, v, 8, index, 30);
 }
 float Canvas::textScale() const {
   // Degraus de meia oitava: um zoom animado não rasteriza de novo a cada quadro.
@@ -386,7 +452,7 @@ void Canvas::text(float x, float y, const std::string &str, SDL_FColor color,
     const auto surface = now->fonts.render(style, str);
     if (!surface)
       return;
-    found = now->texts.emplace(key, upload(surface.get())).first;
+    found = now->texts.emplace(key, write(surface.get())).first;
   }
   auto &img = found->second;
   img.used = count;

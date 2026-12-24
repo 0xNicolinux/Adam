@@ -13,7 +13,7 @@ struct Options {
   int frames = -1, scale = 1;
 };
 
-// Uma partida: regras, tela, som e as fitas de entrada. Sem janela, desenha na CPU e só
+// Uma partida: regras, tela, som e as fitas de entrada. Sem janela, desenha numa textura e só
 // quando alguém pede uma captura.
 class Player {
 public:
@@ -31,10 +31,10 @@ private:
   Game game;
   Screen screen;
   SDL_Window *window = nullptr;
-  SDL_Surface *surface = nullptr;
   SDL_Renderer *renderer = nullptr;
-  SDL_GPUDevice *gpu = nullptr; // só com o palco
-  SDL_Texture *page = nullptr;  // onde o palco desenha sem janela
+  SDL_GPUDevice *gpu = nullptr;
+  int profiled = -1; // último quadro desenhado pelo profile
+  SDL_Texture *page = nullptr;  // onde desenha sem janela
   std::unique_ptr<Canvas> canvas;
   std::unique_ptr<Audio> audio;
   std::ofstream record, trace, digest, times;
@@ -50,8 +50,8 @@ private:
   std::string error; // mostrado na janela até recarregar
 
   void openWindow();
-  void openSurface();
-  SDL_Renderer *stageRenderer(SDL_Window *where);
+  void openPage();
+  SDL_Renderer *openRenderer();
   Canvas &picture(); // cria a tela na primeira captura
   void step(const J &input);
   void observe(const J &input); // trace e digest

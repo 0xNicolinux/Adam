@@ -80,7 +80,7 @@ Ou comando a comando, com `--agent`. Cada linha responde uma linha; chaves podem
 | get | responde só esses campos: `["entities.hero.x","score"]` |
 | load, save, shot | caminhos de arquivo |
 | reload | relê regras, desenho e arte, sem perder o estado |
-| profile | mede regras e desenho em ms, por quadro, no renderizador por software |
+| profile | mede regras e desenho em ms, por quadro, na placa de vídeo |
 
 Sem `until`, `get` ou `profile`, a resposta é o estado completo. Um comando errado responde `{"error":...}` e a sessão continua; o código de saída final é 1. Caminhos aceitam o `id` da entidade ou a posição, a partir de 1.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compila os shaders do palco (src/media/palco/*.vert e *.frag) para spv/.
+"""Compila os shaders do palco (src/media/palco) e do 2D (src/media/tela, com o prefixo tela_) para palco/spv/.
 
 Precisa do glslc (pacote shaderc). Os .spv ficam no repositório para que compilar a engine não
 dependa dele. Use --check para conferir se estão em dia.
@@ -19,6 +19,7 @@ def main() -> int:
     check = "--check" in sys.argv
     jobs = [(p.name, p.name, []) for p in sorted(HERE.glob("*.vert")) + sorted(HERE.glob("*.frag"))]
     jobs += VARIANTS
+    jobs += [(f"../tela/{p.name}", f"tela_{p.name}", []) for p in sorted((HERE.parent / "tela").glob("*.frag"))]
     (HERE / "spv").mkdir(exist_ok=True)
 
     def build(job):

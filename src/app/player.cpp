@@ -47,7 +47,6 @@ Player::~Player() {
   SDL_DestroyRenderer(renderer);
   if (gpu)
     SDL_DestroyGPUDevice(gpu);
-  SDL_DestroySurface(surface);
   SDL_DestroyWindow(window);
   SDL_Quit();
 }
@@ -62,56 +61,46 @@ void Player::openWindow() {
   window = SDL_CreateWindow(game.title().c_str(), std::max(64, int(float(screen.w) * by)), std::max(36, int(float(screen.h) * by)),
                             SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
   check(window, SDL_GetError());
-  renderer = screen.stage ? stageRenderer(window) : SDL_CreateRenderer(window, nullptr);
-  check(renderer, SDL_GetError());
+  renderer = openRenderer();
   SDL_SetRenderVSync(renderer, 1);
   SDL_SetRenderLogicalPresentation(renderer, screen.w, screen.h,
                                    screen.pixel ? SDL_LOGICAL_PRESENTATION_INTEGER_SCALE
                                                 : SDL_LOGICAL_PRESENTATION_LETTERBOX);
 }
-// O palco usa a placa. Os shaders são SPIR-V, então o caminho é sempre o Vulkan.
-SDL_Renderer *Player::stageRenderer(SDL_Window *where) {
+// Os shaders são SPIR-V, então o caminho é sempre o Vulkan.
+SDL_Renderer *Player::openRenderer() {
   auto *device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, false, "vulkan");
-  check(device, std::string("este jogo precisa de uma placa de vídeo com Vulkan: ") + SDL_GetError());
+  check(device, std::string("a Adam precisa de uma placa de vídeo com Vulkan e driver em dia: ") + SDL_GetError());
   gpu = device;
   // O vsync precisa valer desde a criação: ligado depois, há compositor que não o respeita em tela cheia.
   const auto props = SDL_CreateProperties();
   SDL_SetStringProperty(props, SDL_PROP_RENDERER_CREATE_NAME_STRING, SDL_GPU_RENDERER);
   SDL_SetPointerProperty(props, SDL_PROP_RENDERER_CREATE_GPU_DEVICE_POINTER, device);
-  if (where) {
-    SDL_SetPointerProperty(props, SDL_PROP_RENDERER_CREATE_WINDOW_POINTER, where);
+  if (window) {
+    SDL_SetPointerProperty(props, SDL_PROP_RENDERER_CREATE_WINDOW_POINTER, window);
     SDL_SetNumberProperty(props, SDL_PROP_RENDERER_CREATE_PRESENT_VSYNC_NUMBER, 1);
   }
-  auto *made = where ? SDL_CreateRendererWithProperties(props) : SDL_CreateGPURenderer(device, nullptr);
+  auto *made = window ? SDL_CreateRendererWithProperties(props) : SDL_CreateGPURenderer(device, nullptr);
   SDL_DestroyProperties(props);
-  if (made && where) // regras e placa trabalham ao mesmo tempo, em quadros vizinhos
+  check(made, SDL_GetError());
+  if (window) // regras e placa trabalham ao mesmo tempo, em quadros vizinhos
     SDL_SetGPUAllowedFramesInFlight(device, 2);
   return made;
 }
-void Player::openSurface() {
-  if (screen.stage) {
-    SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
-    check(SDL_Init(SDL_INIT_VIDEO), SDL_GetError());
-    renderer = stageRenderer(nullptr);
-    check(renderer, SDL_GetError());
-    page = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET,
-                             screen.w * options.scale, screen.h * options.scale);
-    check(page && SDL_SetRenderTarget(renderer, page), SDL_GetError());
-    SDL_SetRenderLogicalPresentation(renderer, screen.w, screen.h, SDL_LOGICAL_PRESENTATION_LETTERBOX);
-    return;
-  }
-  surface = SDL_CreateSurface(screen.w * options.scale, screen.h * options.scale,
-                              SDL_PIXELFORMAT_RGBA32);
-  check(surface, SDL_GetError());
-  renderer = SDL_CreateSoftwareRenderer(surface);
-  check(renderer, SDL_GetError());
-  SDL_SetRenderLogicalPresentation(renderer, screen.w, screen.h,
-                                   SDL_LOGICAL_PRESENTATION_LETTERBOX);
+// Sem janela, desenha na mesma placa e pelo mesmo caminho, numa textura.
+void Player::openPage() {
+  SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
+  check(SDL_Init(SDL_INIT_VIDEO), SDL_GetError());
+  renderer = openRenderer();
+  page = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET,
+                           screen.w * options.scale, screen.h * options.scale);
+  check(page && SDL_SetRenderTarget(renderer, page), SDL_GetError());
+  SDL_SetRenderLogicalPresentation(renderer, screen.w, screen.h, SDL_LOGICAL_PRESENTATION_LETTERBOX);
 }
 Canvas &Player::picture() {
   if (!canvas) {
     if (!renderer)
-      openSurface();
+      openPage();
     canvas = std::make_unique<Canvas>(renderer, pathOf(options.folder), screen);
     canvas->live = window != nullptr || options.live;
     if (screen.stage && canvas->live) {
@@ -168,7 +157,9 @@ void Player::observe(const J &input) {
     digest << '{' << sums << "}\n";
 }
 void Player::shot(const std::string &path) {
-  picture().draw(game.state());
+  // Ao vivo, o quadro que acabou de ser desenhado já serve: repetir o mesmo estado mentiria sobre o movimento.
+  if (auto &view = picture(); !view.live || profiled != game.frame())
+    view.draw(game.state());
   auto *pixels = SDL_RenderReadPixels(renderer, nullptr);
   check(pixels, SDL_GetError());
   const bool ok = path.ends_with(".bmp") ? SDL_SaveBMP(pixels, path.c_str())
@@ -194,6 +185,7 @@ J Player::profile(int steps, const J &input) {
     step(input);
     const auto b = SDL_GetTicksNS();
     view.draw(game.state());
+    profiled = game.frame();
     SDL_RenderPresent(renderer); // só isto envia os comandos à placa; sem enviar, a memória dela cresce até cair
     const auto c = SDL_GetTicksNS();
     rules += double(b - a) * 1e-6;

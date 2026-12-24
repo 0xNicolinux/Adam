@@ -6,7 +6,7 @@ Revisão de dezembro de 2026, feita para a reescrita 1.0.
 
 A decisão saiu destes requisitos, que não são os de um estúdio com editor:
 
-1. Jogar e capturar **sem janela e sem GPU**, com o mesmo executável que abre a janela.
+1. Jogar e capturar **sem janela**, com o mesmo executável, a mesma placa e os mesmos shaders da janela. As regras rodam sem placa nenhuma.
 2. Repetir uma partida com resultado idêntico, em lote e mais rápido que o tempo real.
 3. Ser operada por texto: arquivos pequenos, erros com arquivo e linha, nada que dependa de editor.
 4. Usar bibliotecas conhecidas, bem documentadas e com licença permissiva.
@@ -15,7 +15,7 @@ A decisão saiu destes requisitos, que não são os de um estúdio com editor:
 
 | Peça | Versão | Licença | Por quê |
 |---|---|---|---|
-| [SDL3](https://github.com/libsdl-org/SDL) | 3.4 | Zlib | janela, controle, som e um renderizador por software com a mesma API do da GPU |
+| [SDL3](https://github.com/libsdl-org/SDL) | 3.4 | Zlib | janela, controle, som e o desenho na placa por Vulkan (SDL_GPU) |
 | [SDL3_ttf](https://github.com/libsdl-org/SDL_ttf) + [FreeType](https://freetype.org) | 3.2 · 2.13.3 | Zlib · FTL | texto com acentos e fontes do jogo |
 | [SDL3_mixer](https://github.com/libsdl-org/SDL_mixer) | 3.2 | Zlib | WAV, OGG, MP3, FLAC, e mistura em memória para testar som |
 | [Lua](https://www.lua.org) | 5.4.9 | MIT | regras pequenas, em linguagem que agentes conhecem bem, e fácil de fechar |
@@ -42,7 +42,8 @@ Versões e SHA-256 ficam em [cmake/dependencias.cmake](../cmake/dependencias.cma
 
 ## Limites aceitos
 
-- **Sem shaders do jogo.** A SDL 3.4 permite shaders no desenho 2D ([SDL_CreateGPURenderState](https://wiki.libsdl.org/SDL3/SDL_CreateGPURenderState)), só na GPU. A captura sem janela ficaria diferente do jogo, e a captura é o que o agente enxerga. A exceção é o palco, opcional: seus shaders vêm prontos, em SPIR-V, e a captura usa a mesma placa e o mesmo caminho da janela. Em troca, esses jogos exigem Vulkan e não capturam numa máquina sem placa.
+- **Exige Vulkan.** Desde dezembro de 2026, todo desenho passa pela placa; antes, a captura usava um renderizador por software, que entortava círculos e cantos pequenos. Numa máquina sem placa, o driver lavapipe da [Mesa](https://docs.mesa3d.org/drivers/llvmpipe.html) serve: o 2D fica rápido, o palco leva segundos por quadro. Sem Vulkan nenhum, as regras, o replay e os testes delas continuam funcionando.
+- **Sem shaders do jogo.** Os da engine vêm prontos, em SPIR-V. Um jogo que trouxesse os seus precisaria de um compilador e de testes em cada placa.
 - **AgX.** O mapeamento de tons do palco usa o ajuste polinomial de Benjamin Wrensch (MIT).
 - **Copiar o estado custa.** A cada passo o estado passa de Lua para JSON e volta. Serve a centenas de entidades, não a dezenas de milhares.
 - **Mesma plataforma.** O replay é idêntico na mesma compilação. Entre sistemas, funções como `math.sin` podem divergir no último dígito.

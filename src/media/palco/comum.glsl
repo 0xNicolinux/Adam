@@ -30,6 +30,7 @@ layout(std140, UNI, binding = 0) uniform Frame {
   vec4 detail; // lado do mapa de sombra, amostras dele (0 = sem sombra), passos das nuvens e do redemoinho
   vec4 misc;   // quadro, 1 = passada do reflexo, exposição, brilho próprio
   vec4 sight;  // o que a câmera segue, relativo a ela, e o raio em volta em que as malhas se abrem (0 = não abrem)
+  vec4 jitter; // tremido em pixels (y para baixo), ajuste do nível das texturas, passos da busca de penumbra (0 = sombra simples)
   vec4 sh[9];
 } F;
 

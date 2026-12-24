@@ -260,22 +260,22 @@ struct Commands {
       Canvas::Image image;
       image.w = std::round(float(c.screen.w) * c.scale);
       image.h = std::round(float(c.screen.h) * c.scale);
-      image.texture.reset(SDL_CreateTexture(c.r, SDL_PIXELFORMAT_RGBA32,
-                                            SDL_TEXTUREACCESS_TARGET, int(image.w),
-                                            int(image.h)));
-      check(image.texture && SDL_SetRenderTarget(c.r, image.texture.get()), SDL_GetError());
+      image.texture = c.board->target(int(image.w), int(image.h), Board::Kind::page);
+      auto *before = SDL_GetRenderTarget(c.r);
+      check(SDL_SetRenderTarget(c.r, image.texture.get()), SDL_GetError());
       SDL_SetRenderScale(c.r, c.scale, c.scale);
       SDL_SetRenderDrawColor(c.r, 0, 0, 0, 255);
       SDL_RenderClear(c.r);
       struct Undo {
         Canvas &c;
         Canvas::Blend mode;
+        SDL_Texture *before;
         ~Undo() {
           c.caching = false;
           c.mode = mode;
-          SDL_SetRenderTarget(c.r, nullptr);
+          SDL_SetRenderTarget(c.r, before);
         }
-      } const undo{c, c.mode};
+      } const undo{c, c.mode, before};
       c.caching = true;
       c.mode = Canvas::Blend::normal;
       lua_pushvalue(l, 2);

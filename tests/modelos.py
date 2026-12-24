@@ -6,14 +6,15 @@ import sys
 import tempfile
 from pathlib import Path
 
-from support import EXE, ROOT
+from support import EXE, ROOT, needs_board
 
 TEMPLATE = sys.argv[2]
 
 
 def tool(*args, ok=True):
     done = subprocess.run([sys.executable, "tools/adam.py", *map(str, args)], cwd=ROOT, capture_output=True,
-                          encoding="utf8", timeout=60)
+                          encoding="utf8", timeout=200)
+    needs_board(done.stderr + done.stdout)
     assert (done.returncode == 0) == ok, done
     return done.stdout + done.stderr
 

@@ -41,7 +41,7 @@ add_custom_command(OUTPUT ${fonts_header}
   DEPENDS ${fonts}/embed.cmake ${fonts}/NotoSans-Regular.ttf ${fonts}/NotoSans-Bold.ttf
     ${fonts}/Arrows.ttf)
 
-# --- Shaders do palco, já compilados em media/palco/spv (veja tools/shaders.py).
+# --- Shaders do palco e da tela, já compilados em media/palco/spv (veja tools/shaders.py).
 set(palco ${CMAKE_CURRENT_SOURCE_DIR}/media/palco)
 set(smaa ${CMAKE_CURRENT_SOURCE_DIR}/third_party/smaa/tabelas.bin)
 file(GLOB spv CONFIGURE_DEPENDS ${palco}/spv/*.spv)
@@ -50,8 +50,10 @@ add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/shaders.hpp
     -P ${palco}/embed.cmake
   DEPENDS ${palco}/embed.cmake ${smaa} ${spv})
 
-add_library(adam_media STATIC media/assets.cpp media/shapes.cpp media/canvas.cpp
+add_library(adam_media STATIC media/assets.cpp media/shapes.cpp media/canvas.cpp media/placa.cpp
   media/commands.cpp media/effects.cpp media/audio.cpp media/input.cpp media/palco/palco.cpp
+  media/palco/recursos.cpp media/palco/acervo.cpp media/palco/ruido.cpp media/palco/pipelines.cpp
+  media/palco/quadro.cpp media/palco/figuras.cpp media/palco/chao.cpp media/palco/passadas.cpp
   media/palco/comandos.cpp ${fonts_header} ${CMAKE_CURRENT_BINARY_DIR}/shaders.hpp)
 target_include_directories(adam_media PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(adam_media PUBLIC adam_core SDL3::SDL3

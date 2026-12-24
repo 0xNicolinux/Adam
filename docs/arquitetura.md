@@ -32,13 +32,20 @@ Na janela, `Clock` decide quantos passos cabem no tempo que passou, e um atraso 
 
 O Lua é compilado como C++: um erro vira exceção, os destrutores rodam e nenhuma função precisa de cuidado especial para falhar. `adam::fail` e `adam::check` são o caminho normal de erro, em português, com o arquivo e a linha do jogo.
 
-## Desenho por software e por GPU
+## Desenho na placa
 
-Os dois usam a mesma API da SDL. Um desvio importa: na SDL 3.4, o renderizador por software troca a mistura de cores quando dois triângulos formam um retângulo de uma cor só. O contorno está em `Canvas::mesh`, e tests/desenho.py mede cada forma em cada mistura.
+Janela e captura seguem o mesmo caminho: `Player` abre um dispositivo Vulkan e o `SDL_Renderer` sobre ele; sem janela, o destino é uma textura. `Board` (`src/media/placa.cpp`) acrescenta o que a SDL não faz, com os shaders de `src/media/tela`:
+
+- `reduz`: imagem desenhada menor que o arquivo lê cópias já reduzidas, sem cintilar e sem puxar o vizinho da folha.
+- `gauss` e `amplia`: desfoque gaussiano de `layer`, em 16 bits, com raio contínuo.
+- `limita`: a luz de `light` soma em 16 bits e para em 1 só no fim.
+- `entrega`: o quadro inteiro é desenhado em 10 bits e sai em 8 com um pontilhado que desfaz as faixas. Pixel art e palco vão direto para a tela.
+
+Uma imagem girada pelo próprio `angle` ganha uma borda de um pixel que some aos poucos (`Canvas::tilted`). A de uma câmera girada não, porque abriria frestas entre ladrilhos.
 
 ## Palco
 
-`src/media/palco` é a cena iluminada na placa (SDL_GPU, Vulkan), ligada por `screen.stage`. `Stage` recebe chão, figuras e fumaça, roda as passadas e devolve uma textura, que o `Canvas` desenha como qualquer outra. Os shaders ficam ao lado e, compilados, em `spv/`: depois de mudar um, rode `python3 tools/shaders.py`. As imagens entram em PNG ou em `.bc7`, feito por `src/folhas` e [tools/folhas.py](../tools/folhas.py). Fumaça e riscos próximos entram depois das nuvens, que são calculadas em meia resolução e ampliadas pela profundidade. Sem janela, cada captura soma 16 amostras do mesmo instante; na janela, a história entre quadros faz esse papel.
+`src/media/palco` é a cena iluminada na placa (SDL_GPU, Vulkan), ligada por `screen.stage`. `Stage` recebe chão, figuras e fumaça, roda as passadas e devolve uma textura, que o `Canvas` desenha como qualquer outra. `interno.hpp` guarda o que os arquivos dividem: `recursos` (texturas e envios), `acervo` (folhas e malhas), `ruido`, `pipelines`, `quadro` (câmera e luz), `figuras`, `chao` e `passadas`. Os shaders ficam ao lado e, compilados, em `spv/`: depois de mudar um, rode `python3 tools/shaders.py`. As imagens entram em PNG ou em `.bc7`, feito por `src/folhas` e [tools/folhas.py](../tools/folhas.py). Fumaça e riscos próximos entram depois das nuvens, que são calculadas em meia resolução e ampliadas pela profundidade. Sem janela, cada captura soma 16 amostras do mesmo instante; na janela, a história entre quadros faz esse papel. Com a resolução interna abaixo de 100%, a história é guardada no tamanho da tela e o temporal recompõe o detalhe (`temporal.frag`); nos outros modos, `ajusta.frag` amplia.
 
 ## Acrescentar algo
 

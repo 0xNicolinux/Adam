@@ -26,7 +26,7 @@ void main() {
   float d = 1e9;
   vec2 at = uv;
   for (int y = -1; y <= 1; ++y) for (int x = -1; x <= 1; ++x) {
-    vec2 q = uv + vec2(x, y) * F.size.zw;
+    vec2 q = uv + vec2(x, y) / vec2(textureSize(depthMap, 0));
     float n = textureLod(depthMap, q, 0.0).r;
     if (n < d) { d = n; at = q; }
   }

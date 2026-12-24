@@ -7,7 +7,7 @@ import subprocess
 import sys
 import zlib
 
-from support import EXE, ROOT, adam, agent, game, picture, write
+from support import EXE, ROOT, adam, agent, game, needs_board, picture, write
 
 SCENE = {"screen": {"w": 320, "h": 180, "stage": True}}
 CARD = {"bloco": ["quadro", 0, 0, 32, 32, 16, 32, 8, 0]}
@@ -43,9 +43,7 @@ with game(SCENE) as folder:
     write(folder, draw="function draw(s) stage({}, function() end) end")
     probe = subprocess.run([EXE, str(folder), "--headless", "--frames", "1", "--shot", str(folder / "a.bmp")],
                            capture_output=True, encoding="utf8", timeout=60)
-    if probe.returncode and "Vulkan" in probe.stderr:
-        print("sem placa com Vulkan: teste pulado")
-        sys.exit(77)
+    needs_board(probe.stderr)
     assert probe.returncode == 0, probe.stderr
 
     a = folder / "assets"
@@ -138,6 +136,13 @@ with game(SCENE) as folder:
     assert all(steps(m) < steps(modes[0]) - 40 for m in modes[1:]), [steps(m) for m in modes]
     assert all(abs(p - q) <= 6 for m in modes[1:] for x, y in ((160, 88), (290, 120)) for p, q in zip(m(x, y), modes[0](x, y)))
     assert tilted(aa=False).data == modes[0].data and tilted(aa=True).data == modes[3].data
+    # Menos pixels por dentro: a saída tem o mesmo tamanho, as cores ficam e o temporal devolve a borda que falta.
+    small = {n: tilted(aa=n, scale=0.5) for n in (0, 1, 3, 4)}
+    assert all((m.w, m.h) == (modes[0].w, modes[0].h) for m in small.values())
+    assert all(abs(p - q) <= 8 for m in small.values() for x, y in ((160, 88), (290, 120)) for p, q in zip(m(x, y), modes[0](x, y)))
+    def distance(shot):
+        return sum(abs(p - q) for x in range(120, 200) for y in range(66, 104) for p, q in zip(shot(x, y), modes[3](x, y)))
+    assert distance(small[3]) < distance(small[0]) * 0.8, [distance(m) for m in small.values()]
     assert tilted(aa=3, sharp=2).data != modes[3].data
     write(folder, scene=SCENE)
 

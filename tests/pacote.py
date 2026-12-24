@@ -9,7 +9,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from support import EXE, ROOT
+from support import EXE, ROOT, needs_board
 
 with tempfile.TemporaryDirectory() as tmp:
     tmp = Path(tmp)
@@ -30,7 +30,10 @@ with tempfile.TemporaryDirectory() as tmp:
         n.split("/", 1)[1] for n in names}
     assert not any("smoke" in n or "/arte/" in n for n in names)
     # sem dizer a pasta do jogo, e a partir de outra pasta
-    subprocess.run([program, "--headless", "--frames", "120", "--shot", tmp / "foto.png"], cwd=tmp, check=True, timeout=60)
+    done = subprocess.run([program, "--headless", "--frames", "120", "--shot", tmp / "foto.png"], cwd=tmp, capture_output=True,
+                          encoding="utf8", timeout=60)
+    needs_board(done.stderr)
+    assert done.returncode == 0, done.stderr
     assert (tmp / "foto.png").stat().st_size > 1_000
     assert not list(tmp.glob("*.parte")), "sobrou o arquivo provisório"
     # sem a pasta jogo, o aviso de sempre

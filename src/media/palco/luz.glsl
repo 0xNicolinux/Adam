@@ -56,21 +56,48 @@ float cloudShade(sampler2D noise, vec3 world) {
   float n = texture(noise, p / 1500.0).r * 0.65 + texture(noise, p / 520.0).g * 0.35;
   return 1.0 - F.sunColor.w * smoothstep(0.46, 0.62, n);
 }
-float shadowMap(sampler2DShadow map, vec3 rel, vec3 n, float bias, vec2 px) {
-  int taps = int(F.detail.y);
-  if (taps == 0) return 1.0;
-  vec4 q = F.sunNear * vec4(rel + n * bias, 1);
-  float half_ = 0.0;
-  float soft = 1.6;
-  if (max(abs(q.x), abs(q.y)) > 0.96) { q = F.sunFar * vec4(rel + n * bias * 3.0, 1); half_ = 0.5; soft = 1.0; }
-  if (max(abs(q.x), abs(q.y)) > 0.98 || q.z < 0.0 || q.z > 1.0) return 1.0;
-  vec2 uv = vec2(q.x * 0.25 + 0.25 + half_, 0.5 - q.y * 0.5);
-  float t = ign(px) * 6.2831853, s = 0.0;
-  vec2 texel = vec2(0.5, 1.0) / F.detail.x * soft;
-  for (int i = 0; i < taps; ++i) { // disco de Vogel
-    float r = sqrt((float(i) + 0.5) / float(taps)) * 2.2, a = float(i) * 2.399963 + t;
-    s += texture(map, vec3(uv + vec2(cos(a), sin(a)) * r * texel, q.z - 0.0004));
+// Relevo menor que um pixel faz o brilho do sol cintilar: o que a normal varia entre vizinhos volta como rugosidade
+// (Tokuyoshi e Kaplanyan).
+float calmRough(vec3 n, float rough) {
+  vec3 x = dFdx(n), y = dFdy(n);
+  float a = rough * rough;
+  return sqrt(sqrt(sat(a * a + min(0.5 * (dot(x, x) + dot(y, y)), 0.18))));
+}
+// Uma faixa do mapa. half_: 0 perto, 0,5 longe. q: ponto no espaço do sol. tall: unidades de mundo entre z 0 e 1; wide: meia largura.
+float shadowPart(sampler2DShadow map, sampler2D raw, vec3 q, float half_, float soft, float t, float tall, float wide) {
+  vec2 uv = vec2(q.x * 0.25 + 0.25 + half_, 0.5 - q.y * 0.5), texel = vec2(0.5, 1.0) / F.detail.x, r = texel * soft * 2.2;
+  int taps = int(F.detail.y), look = int(F.jitter.w);
+  vec2 lo = vec2(half_, 0) + texel, hi = vec2(half_ + 0.5, 1) - texel; // sem ler a faixa vizinha
+  if (look > 0) {
+    // Penumbra: quem está longe do que faz a sombra recebe um contorno mais largo, na medida do disco do sol.
+    float sun = max(F.sun.w, 0.0047) * 1.6;
+    vec2 world = vec2(0.25, 0.5) / wide; // mundo → mapa
+    vec2 search = max(world * sun * 45.0, r);
+    float sum = 0.0, n = 0.0;
+    for (int i = 0; i < look; ++i) {
+      float k = sqrt((float(i) + 0.5) / float(look)), a = float(i) * 2.399963 + t;
+      float z = textureLod(raw, clamp(uv + vec2(cos(a), sin(a)) * k * search, lo, hi), 0.0).r;
+      if (z < q.z - 0.0004) { sum += z; n += 1.0; }
+    }
+    if (n < 0.5) return 1.0;
+    r = clamp(world * sun * (q.z - sum / n) * tall, texel * soft * 1.4, search);
   }
-  s /= float(taps);
-  return half_ > 0.0 ? mix(s, 1.0, smoothstep(0.8, 0.98, max(abs(q.x), abs(q.y)))) : s;
+  float s = 0.0;
+  for (int i = 0; i < taps; ++i) { // disco de Vogel
+    float k = sqrt((float(i) + 0.5) / float(taps)), a = float(i) * 2.399963 + t;
+    s += texture(map, vec3(clamp(uv + vec2(cos(a), sin(a)) * k * r, lo, hi), q.z - 0.0004));
+  }
+  return s / float(taps);
+}
+float shadowMap(sampler2DShadow map, sampler2D raw, vec3 rel, vec3 n, float bias, vec2 px) {
+  if (F.detail.y < 0.5) return 1.0;
+  float t = ign(px) * 6.2831853;
+  vec4 a = F.sunNear * vec4(rel + n * bias, 1), b = F.sunFar * vec4(rel + n * bias * 3.0, 1);
+  // As faixas se trocam aos poucos, com o sorteio de cada pixel: não há linha no chão.
+  float edge = max(abs(a.x), abs(a.y));
+  vec2 wide = 1.0 / vec2(length(vec3(F.sunNear[0].x, F.sunNear[1].x, F.sunNear[2].x)), length(vec3(F.sunFar[0].x, F.sunFar[1].x, F.sunFar[2].x)));
+  if (edge < 0.97 - 0.14 * fract(t * 1.7) && a.z > 0.0 && a.z < 1.0) return shadowPart(map, raw, a.xyz, 0.0, 1.6, t, wide.x * 8.0 + 400.0, wide.x);
+  float out_ = max(abs(b.x), abs(b.y));
+  if (out_ > 0.98 || b.z < 0.0 || b.z > 1.0) return 1.0;
+  return mix(shadowPart(map, raw, b.xyz, 0.5, 1.0, t, wide.y * 8.0 + 400.0, wide.y), 1.0, smoothstep(0.8, 0.98, out_));
 }
