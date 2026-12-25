@@ -13,6 +13,9 @@ jobs:
       # O clang-cl usa a biblioteca padrão e o SDK do Visual Studio: o vcvars64 diz onde estão.
       - run: |
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          rem O Clang do Visual Studio combina com a biblioteca dele; o outro da máquina é antigo demais.
+          set "PATH=%VSINSTALLDIR%VC\Tools\Llvm\x64\bin;%PATH%"
+          clang-cl --version || exit /b 1
           cmake --preset windows || exit /b 1
           cmake --build build/windows || exit /b 1
           ctest --test-dir build/windows --output-on-failure --no-tests=error

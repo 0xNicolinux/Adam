@@ -1,15 +1,30 @@
 #pragma once
+#include <cstdint>
+#include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 
 #include "base/error.hpp"
 
 namespace adam {
 
-enum class Action { help, version };
+enum class Action { help, version, headless };
+
+struct Options {
+  Action action = Action::help;
+  std::string game;                    // pasta do jogo
+  std::string tape;                    // partida gravada
+  std::string load;                    // foto de onde continuar
+  std::string save;                    // foto do último passo
+  std::string photos;                  // pasta que recebe uma foto por passo
+  std::optional<std::uint64_t> steps;  // quadro em que parar; sem ele, o fim da fita
+  std::uint64_t seed = 1;
+  bool hashes = false;
+};
 
 // Lê os argumentos da linha de comando, sem o nome do programa.
-[[nodiscard]] Result<Action> parseOptions(std::span<const std::string_view> args);
+[[nodiscard]] Result<Options> parseOptions(std::span<const std::string_view> args);
 
 [[nodiscard]] std::string_view helpText();
 

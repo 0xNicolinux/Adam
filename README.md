@@ -2,7 +2,7 @@
 
 # Adam
 
-> **Esta é a branch da 3.0, em reescrita.** O programa ainda não abre jogos. Para usar a Adam hoje, vá à [branch `main`](https://github.com/0xNicolinux/Adam/tree/main), com a 2.0. O que muda e em que ordem está no [plano da 3.0](docs/plano-3.0.md). O restante desta página descreve a 2.0, menos a seção Compilar.
+> **Esta é a branch da 3.0, em reescrita.** O programa já roda as regras de um jogo, mas ainda não desenha. Para usar a Adam hoje, vá à [branch `main`](https://github.com/0xNicolinux/Adam/tree/main), com a 2.0. O que muda e em que ordem está no [plano da 3.0](docs/plano-3.0.md). O restante desta página descreve a 2.0, menos a seção Compilar.
 
 Engine de jogos 2D feita para agentes. Um agente cria o jogo, joga sem abrir janela, confere o resultado e entrega capturas para uma pessoa avaliar.
 

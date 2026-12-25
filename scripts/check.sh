@@ -31,6 +31,7 @@ for name; do
 done
 mapfile -t units < <(printf '%s\n' "${code[@]}" | grep '\.cpp$')
 tidy() { printf '%s\0' "${units[@]}" | xargs -0 -P "$jobs" -n 1 clang-tidy --quiet -p "build/$1"; }
-run "clang-tidy" tidy "$1"
+# O último preset é o que compila mais arquivos: só o "memoria" tem o fuzzing.
+run "clang-tidy" tidy "${!#}"
 if [ ${#failed[@]} -gt 0 ]; then printf 'FALHOU: %s\n' "${failed[@]}"; exit 1; fi
 echo "Tudo passou."

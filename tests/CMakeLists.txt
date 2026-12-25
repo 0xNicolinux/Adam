@@ -7,10 +7,30 @@ adam_test(regras regras.py)
 adam_test(links links.py)
 adam_test(programa programa.py $<TARGET_FILE:adam> ${PROJECT_VERSION})
 
-add_executable(unidade unidade/main.cpp unidade/error.cpp)
+# Com os sanitizers cada processo é bem mais lento: uma foto a cada 40 quadros. O modo dev faz todas.
+adam_test(estado estado.py $<TARGET_FILE:adam> $<IF:$<BOOL:${ADAM_SANITIZE}>,40,1>)
+
+include_directories(${CMAKE_CURRENT_SOURCE_DIR})
+add_executable(unidade unidade/main.cpp unidade/error.cpp unidade/world.cpp)
 target_include_directories(unidade SYSTEM PRIVATE ${doctest_SOURCE_DIR}/doctest)
-target_link_libraries(unidade PRIVATE adam_base adam_avisos)
+target_link_libraries(unidade PRIVATE adam_estado adam_avisos)
 add_test(NAME unidade COMMAND unidade)
+
+add_executable(medida_estado EXCLUDE_FROM_ALL medidas/estado.cpp)
+target_link_libraries(medida_estado PRIVATE adam_jogo adam_avisos)
+
+# Cada leitor de arquivo recebe entradas estragadas. O sorteio é fixo, para a falha se repetir.
+if(ADAM_SANITIZE)
+  foreach(reader photo_reader:estado tape_reader:jogo)
+    string(REPLACE ":" ";" reader ${reader})
+    list(GET reader 0 name)
+    list(GET reader 1 module)
+    add_executable(fuzz_${name} fuzz/${name}.cpp)
+    target_link_libraries(fuzz_${name} PRIVATE adam_${module} adam_avisos)
+    target_link_options(fuzz_${name} PRIVATE -fsanitize=fuzzer)
+    add_test(NAME fuzz_${name} COMMAND fuzz_${name} -seed=1 -runs=100000 -max_len=600 -max_total_time=30)
+  endforeach()
+endif()
 
 # Erros plantados: cada barreira precisa reprovar o seu, com a mensagem certa.
 add_library(plantado_aviso OBJECT EXCLUDE_FROM_ALL plantado/aviso.cpp)

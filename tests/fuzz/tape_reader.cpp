@@ -1,0 +1,13 @@
+#include "jogo/tape_reader.hpp"
+
+#include <cstddef>
+#include <cstdint>
+#include <string_view>
+
+extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
+  if (const auto tape = adam::Tape::read("fita", {reinterpret_cast<const char*>(data), size})) {
+    (void)tape->at(0);
+    (void)tape->at(tape->steps());
+  }
+  return 0;
+}

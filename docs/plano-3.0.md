@@ -1,6 +1,6 @@
 # Plano da Adam 3.0
 
-**Situação: em execução desde 25 de dezembro de 2026.** Etapa 0 feita no Linux; falta vê-la passar no GitHub.
+**Situação: em execução desde 25 de dezembro de 2026.** Etapas 0 e 1 feitas.
 
 A 3.0 é uma engine nova: 2D, 2.5D e 3D na mesma cena, com um renderizador, uma física e um jeito só de guardar o estado. A prova é um jogo de surf 3D com cara de filme de animação, e depois o Beyond the Horizon portado.
 
@@ -43,6 +43,7 @@ Base: a auditoria da 2.0 e nove pesquisas de dezembro de 2026. Os pontos marcado
 | Física | [Jolt](https://github.com/jrouwe/JoltPhysics) | 5.7.0 ✔ | MIT ✔ |
 | Animação | [ozz-animation](https://github.com/guillaumeblanc/ozz-animation) | 0.17.0 ✔ | MIT ✔ |
 | Script | [Luau](https://github.com/luau-lang/luau) e [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp) | 0.751 · 1.71.0 ✔ | MIT ✔ |
+| Fitas e protocolo do agente | [nlohmann/json](https://github.com/nlohmann/json) | 3.12.0 | MIT |
 | Tarefas em paralelo | [enkiTS](https://github.com/dougbinks/enkiTS) | 1.12 ✔ | Zlib ✔ |
 | Som | [miniaudio](https://github.com/mackron/miniaudio), com mixagem própria | 0.11.26 ✔ | domínio público ou MIT-0 |
 | Interface | [RmlUi](https://github.com/mikke89/RmlUi), com desenho próprio | 6.3 ✔ | MIT ✔ |
@@ -197,6 +198,8 @@ Cada etapa termina com algo que roda. As três primeiras são provas: se uma fal
 | 10 | **Lançamento:** guia de mudanças, pacotes, documentação, skills | tudo passa nos dois sistemas, e nada da 2.0 resta na árvore |
 
 As etapas 1, 2 e 3 não dependem umas das outras. O jogo de surf começa pelo briefing, antes da etapa 4, e fica fora deste repositório.
+
+**Etapa 1, resultado:** uma foto de cada um dos 601 quadros do jogo de prova, aberta em outro processo, continua idêntica. Mover 5.000 objetos custa 0,42 ms; regras que tocam mais campos passam de 0,5 ms (0,91 ms com 7 acessos por objeto). Detalhes e pendências em [estado.md](decisoes/estado.md).
 
 ## Riscos
 

@@ -3,19 +3,28 @@
 #include <string_view>
 #include <vector>
 
+#include "app/headless.hpp"
 #include "app/options.hpp"
+#include "base/error.hpp"
 
 namespace {
 
+int fail(const adam::Error& error, int code) {
+  std::fprintf(stderr, "erro: %s\n", error.text().c_str());
+  return code;
+}
+
 int run(int argc, char** argv) {
   const std::vector<std::string_view> args(argv + (argc > 0 ? 1 : 0), argv + argc);
-  const auto action = adam::parseOptions(args);
-  if (!action) {
-    std::fprintf(stderr, "erro: %s\n", action.error().text().c_str());
-    return 2;
+  const auto options = adam::parseOptions(args);
+  if (!options) return fail(options.error(), 2);
+  if (options->action == adam::Action::headless) {
+    const auto done = adam::runHeadless(*options);
+    return done ? 0 : fail(done.error(), 1);
   }
-  const std::string_view text =
-      *action == adam::Action::version ? std::string_view("adam " ADAM_VERSION "\n") : adam::helpText();
+  const std::string_view text = options->action == adam::Action::version
+                                    ? std::string_view("adam " ADAM_VERSION "\n")
+                                    : adam::helpText();
   std::fwrite(text.data(), 1, text.size(), stdout);
   return 0;
 }
