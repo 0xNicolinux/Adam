@@ -77,9 +77,9 @@ def erro_include(modulo, tipo, alvo, camadas):
 
 def confere_includes(raiz, camadas):
     for path in arquivos(raiz, "src"):
-        rel = path.relative_to(raiz)
-        modulo = rel.parts[1]
-        if len(rel.parts) < 3 or modulo not in camadas["modulos"]:
+        partes = path.relative_to(raiz).parts
+        rel, modulo = "/".join(partes), partes[1]
+        if len(partes) < 3 or modulo not in camadas["modulos"]:
             yield f"{rel}: fora de um módulo de camadas.toml"
             continue
         conteudo = texto(path)
@@ -151,10 +151,10 @@ def confere_pares(raiz):
     """Todo leitor de arquivo tem fuzzing; toda passada de imagem tem referência."""
     for path in sorted((raiz / "src").rglob("*_reader.cpp")):
         if not (raiz / "tests/fuzz" / path.name).exists():
-            yield f"{path.relative_to(raiz)}: leitor sem tests/fuzz/{path.name}"
+            yield f"{path.relative_to(raiz).as_posix()}: leitor sem tests/fuzz/{path.name}"
     for path in sorted((raiz / "src/render/passes").glob("*.cpp")):
         if not (raiz / f"tests/imagens/{path.stem}.png").exists():
-            yield f"{path.relative_to(raiz)}: passada sem tests/imagens/{path.stem}.png"
+            yield f"{path.relative_to(raiz).as_posix()}: passada sem tests/imagens/{path.stem}.png"
 
 
 def confere_commits(raiz, desde):
