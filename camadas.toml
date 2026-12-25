@@ -23,6 +23,10 @@ app = ["base", "plataforma", "estado", "jogo", "som", "gpu", "render", "interfac
 "volk.h" = ["gpu"]
 "vk_mem_alloc.h" = ["gpu"]
 "VkBootstrap.h" = ["gpu"]
+"lua.h" = ["script"]
+"lualib.h" = ["script"]
+"luacode.h" = ["script"]
+"nlohmann/" = ["jogo"]
 
 [limites]
 linhas_por_arquivo = 600
