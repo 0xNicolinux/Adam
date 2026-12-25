@@ -49,7 +49,7 @@ class Estado(unittest.TestCase):
 
     def jogo(self, regras=None, componentes=None):
         """Cópia do jogo de prova, com um dos arquivos trocado."""
-        pasta = self.pasta / "jogo"
+        pasta = self.pasta / "jogo da maré"
         shutil.copytree(JOGO, pasta, dirs_exist_ok=True)
         for nome, texto in (("game.luau", regras), ("components.luau", componentes)):
             if texto is not None:
@@ -121,11 +121,11 @@ class Estado(unittest.TestCase):
                 self.assertIn(trecho, r.stderr)
 
     def test_objeto_destruido(self):
-        self.jogo('return { step = function()\nif frame() == 0 then state.best = spawn("boat")\n'
+        jogo = self.jogo('return { step = function()\nif frame() == 0 then state.best = spawn("boat")\n'
                   'elseif frame() == 1 then state.best:destroy() state.best.hp = 9 state.score = #each("boat")\n'
                   'elseif frame() == 2 then assert(not state.best:alive()) assert(state.score == 0)\n'
                   'else state.best.hp = 1 end end }')
-        r = roda(self.pasta / "jogo", "--steps", 4)
+        r = roda(jogo, "--steps", 4)
         self.assertIn("game.luau:5: este objeto já foi destruído", r.stderr)
 
     def test_componentes_errados(self):

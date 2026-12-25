@@ -12,5 +12,9 @@ endfunction()
 # adam_programa(nome arquivo módulo) cria um executável a partir de um módulo.
 function(adam_programa nome arquivo modulo)
   add_executable(${nome} ${arquivo})
+  if(WIN32)
+    # Faz o Windows entregar os argumentos em UTF-8: sem isso, pasta com acento não abre.
+    target_sources(${nome} PRIVATE ${PROJECT_SOURCE_DIR}/cmake/utf8.manifest)
+  endif()
   target_link_libraries(${nome} PRIVATE adam_${modulo} adam_avisos)
 endfunction()
