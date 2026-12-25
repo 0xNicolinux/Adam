@@ -11,6 +11,22 @@
 
 namespace adam {
 
+namespace {
+
+VkPipelineColorBlendAttachmentState blending(bool mix) {
+  return {.blendEnable = mix ? VK_TRUE : VK_FALSE,
+          .srcColorBlendFactor = VK_BLEND_FACTOR_ONE,  // a cor já vem multiplicada pelo alfa
+          .dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
+          .colorBlendOp = VK_BLEND_OP_ADD,
+          .srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE,
+          .dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
+          .alphaBlendOp = VK_BLEND_OP_ADD,
+          .colorWriteMask = flags(VK_COLOR_COMPONENT_R_BIT, VK_COLOR_COMPONENT_G_BIT,
+                                  VK_COLOR_COMPONENT_B_BIT, VK_COLOR_COMPONENT_A_BIT)};
+}
+
+}  // namespace
+
 VkPipeline makePipeline(const Device& device, const PipelineSpec& spec) {
   // Só existe durante a criação.
   const VkShaderModuleCreateInfo moduleInfo{.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
@@ -48,15 +64,13 @@ VkPipeline makePipeline(const Device& device, const PipelineSpec& spec) {
   const VkPipelineDepthStencilStateCreateInfo depth{
       .sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
       .depthTestEnable = spec.depth ? VK_TRUE : VK_FALSE,
-      .depthWriteEnable = spec.depth ? VK_TRUE : VK_FALSE,
+      .depthWriteEnable = spec.depth && !spec.blend ? VK_TRUE : VK_FALSE,
       .depthCompareOp = VK_COMPARE_OP_GREATER_OR_EQUAL};
-  const VkPipelineColorBlendAttachmentState opaque{
-      .colorWriteMask = flags(VK_COLOR_COMPONENT_R_BIT, VK_COLOR_COMPONENT_G_BIT, VK_COLOR_COMPONENT_B_BIT,
-                              VK_COLOR_COMPONENT_A_BIT)};
+  const VkPipelineColorBlendAttachmentState paint = blending(spec.blend);
   const VkPipelineColorBlendStateCreateInfo blend{
       .sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
       .attachmentCount = spec.color ? 1U : 0U,
-      .pAttachments = &opaque};
+      .pAttachments = &paint};
   const std::array<VkDynamicState, 2> changing = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR};
   const VkPipelineDynamicStateCreateInfo dynamic{
       .sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,

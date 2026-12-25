@@ -1,21 +1,26 @@
 #include "jogo/game.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <format>
 #include <memory>
 #include <span>
+#include <string>
 #include <utility>
 #include <vector>
 
 #include "base/error.hpp"
 #include "estado/schema.hpp"
 #include "estado/visual.hpp"
+#include "estado/wave.hpp"
 #include "estado/world.hpp"
 #include "fisica/components.hpp"
 #include "fisica/physics.hpp"
 #include "script/components.hpp"
 #include "script/script.hpp"
+#include "script/tables.hpp"
 
 namespace adam {
 
@@ -38,7 +43,17 @@ Result<Schema> readSchema(const GameSource& source) {
 Result<Game> Game::create(const GameSource& source, World world, unsigned threads) {
   Game game;
   game.world_ = std::make_unique<World>(std::move(world));
-  auto script = Script::open(*game.world_, "game.luau", source.rules);
+  if (source.wave) {
+    auto shape = readWaveShape("wave.luau", *source.wave);
+    if (!shape) return std::unexpected(std::move(shape).error());
+    game.wave_ = std::make_unique<const WaveShape>(*std::move(shape));
+  }
+  if (source.controls) {
+    auto controls = readControls("controls.luau", *source.controls);
+    if (!controls) return std::unexpected(std::move(controls).error());
+    game.controls_ = *std::move(controls);
+  }
+  auto script = Script::open(*game.world_, game.wave_.get(), "game.luau", source.rules);
   if (!script) return std::unexpected(std::move(script).error());
   game.script_ = *std::move(script);
   game.physics_ = std::make_unique<Physics>(*game.world_, threads);
@@ -70,6 +85,26 @@ Result<Game> Game::open(const GameSource& source, std::span<const std::byte> pho
   if (!game) return game;
   if (auto done = game->physics_->restore(memory); !done) return std::unexpected(std::move(done).error());
   return game;
+}
+
+Result<void> Game::checkControls(const KeyTest& known) const {
+  for (const auto& [action, keys] : controls_) {
+    for (const std::string& key : keys) {
+      if (!known(key)) {
+        return std::unexpected(
+            Error{std::format("{}: não conheço a tecla {}", action, key), "controls.luau"});
+      }
+    }
+  }
+  return {};
+}
+
+Input Game::input(const KeyTest& held) const {
+  Input input;
+  for (const auto& [action, keys] : controls_) {
+    if (std::ranges::any_of(keys, held)) input[action] = true;
+  }
+  return input;
 }
 
 Result<void> Game::step(const Input& input) {

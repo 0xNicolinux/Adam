@@ -1,10 +1,12 @@
 #include "render/scene.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <expected>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "base/error.hpp"
@@ -30,6 +32,9 @@ class Reader {
   }
   [[nodiscard]] float number(EntityId id, std::string_view name) const {
     return static_cast<float>(world_.read<double>(id, field(name)));
+  }
+  [[nodiscard]] bool flag(EntityId id, std::string_view name) const {
+    return world_.read<bool>(id, field(name));
   }
   [[nodiscard]] std::string text(EntityId id, std::string_view name) const {
     return std::string(world_.text(world_.read<TextId>(id, field(name))));
@@ -68,7 +73,11 @@ Result<Scene> readScene(const World& world) {
                .sunLight = read.vector(state, "sunLight"),
                .skyLight = read.vector(state, "skyLight"),
                .groundLight = read.vector(state, "groundLight"),
-               .backdrop = read.vector(state, "backdrop")};
+               .backdrop = read.vector(state, "backdrop"),
+               .zenith = read.vector(state, "zenith"),
+               .dome = read.flag(state, "dome"),
+               .clouds = read.number(state, "clouds")};
+  scene.seconds = static_cast<double>(world.frame()) / 60;
   if (length(scene.sky.sunFrom) == 0) return std::unexpected(Error{"céu: sunFrom não pode ser zero"});
 
   std::vector<EntityId> found;
@@ -88,6 +97,33 @@ Result<Scene> readScene(const World& world) {
     scene.lamps.push_back({.at = read.vector(id, "at"),
                            .light = read.vector(id, "light") * read.number(id, "power"),
                            .reach = read.number(id, "reach")});
+  }
+  world.each(read.mask("wake"), found);
+  for (const EntityId id : found) {
+    const Vec3 mark = read.vector(id, "mark");
+    scene.wakes.push_back({.trail = read.number(id, "trail"),
+                           .x = mark.x,
+                           .skin = mark.y,
+                           .breadth = read.number(id, "breadth"),
+                           .strength = read.number(id, "froth"),
+                           .time = read.number(id, "wakeTime")});
+  }
+  std::ranges::stable_sort(scene.wakes, {}, [](const WakePoint& p) { return std::pair(p.trail, p.time); });
+  world.each(read.mask("wave"), found);
+  if (found.size() > 1) return std::unexpected(Error{"por enquanto só cabe uma onda por vez"});
+  for (const EntityId id : found) {
+    scene.sea = {.at = read.vector(id, "at"),
+                 .age = read.number(id, "waveAge"),
+                 .peel = read.number(id, "peel"),
+                 .travel = read.number(id, "travel"),
+                 .aging = read.number(id, "aging"),
+                 .clarity = read.number(id, "clarity"),
+                 .seabed = read.number(id, "seabed"),
+                 .deep = read.vector(id, "deepWater"),
+                 .shallow = read.vector(id, "shallowWater")};
+    if (!(scene.sea->clarity > 0 && scene.sea->seabed > 0)) {
+      return std::unexpected(Error{"onda: clarity e seabed precisam ser maiores que zero"});
+    }
   }
   return scene;
 }

@@ -10,6 +10,7 @@
 #include "base/error.hpp"
 #include "base/image.hpp"
 #include "base/png.hpp"
+#include "estado/wave.hpp"
 #include "estado/world.hpp"
 #include "gpu/gpu.hpp"
 #include "plataforma/window.hpp"
@@ -17,14 +18,16 @@
 
 namespace adam {
 
-Result<Picture> Picture::open(const Options& options, const Window* window) {
+Result<Picture> Picture::open(const Options& options, const WaveShape* wave, const Window* window) {
   auto opened = Gpu::open({.window = window, .validate = options.validate});
   if (!opened) return std::unexpected(opened.error());
   auto gpu = std::make_unique<Gpu>(*std::move(opened));
   auto renderer = Renderer::open(
-      *gpu, [folder = pathOf(options.game)](const std::string& name) { return readAsset(folder, name); });
+      *gpu, [folder = pathOf(options.game)](const std::string& name) { return readAsset(folder, name); },
+      wave);
   if (!renderer) return std::unexpected(renderer.error());
   const Show show = options.show == "shadows"    ? Show::shadows
+                    : options.show == "shapes"   ? Show::shapes
                     : options.show == "surfaces" ? Show::surfaces
                                                  : Show::tones;
   return Picture(std::move(gpu), *std::move(renderer), show);

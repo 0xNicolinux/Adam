@@ -10,6 +10,7 @@
 #include <variant>
 
 #include "base/error.hpp"
+#include "estado/wave.hpp"
 #include "estado/world.hpp"
 #include "script/entity_api.hpp"
 #include "script/vm.hpp"
@@ -19,11 +20,13 @@ namespace {
 
 class LuauScript final : public Script {
  public:
-  explicit LuauScript(World& world) : context_{.world = world, .found = {}}, vm_(&context_) {}
+  LuauScript(World& world, const WaveShape* wave)
+      : context_{.world = world, .wave = wave, .found = {}}, vm_(&context_) {}
 
   Result<void> load(const std::string& file, std::string_view source) {
     lua_State* L = vm_.state();
     openEntityApi(L, context_.world);
+    openWaveApi(L);
     if (auto done = vm_.run(file, source, 1); !done) return done;
     if (!lua_istable(L, -1))
       return std::unexpected(Error{"o arquivo precisa terminar com return { step = ... }", file});
@@ -74,8 +77,9 @@ class LuauScript final : public Script {
 
 }  // namespace
 
-Result<std::unique_ptr<Script>> Script::open(World& world, const std::string& file, std::string_view source) {
-  auto script = std::make_unique<LuauScript>(world);
+Result<std::unique_ptr<Script>> Script::open(World& world, const WaveShape* wave, const std::string& file,
+                                             std::string_view source) {
+  auto script = std::make_unique<LuauScript>(world, wave);
   if (auto done = script->load(file, source); !done) return std::unexpected(std::move(done).error());
   return script;
 }

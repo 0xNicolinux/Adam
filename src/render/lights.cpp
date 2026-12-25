@@ -33,16 +33,20 @@ ShadowView shadowView(const Matrix& matrix, Rect tile, float texel) {
           .tile = tile};
 }
 
+Matrix sunMatrix(const Scene& scene, float radius) {
+  const Matrix camera = lookAt(scene.view.toward + scene.sky.sunFrom * (radius * 2), scene.view.toward);
+  return parallel(radius, radius, 0, radius * 4) * camera;
+}
+
 // O sol enxerga uma esfera que contém a cena, até um limite: além dele a sombra ficaria borrada.
-ShadowView sunView(const Scene& scene) {
+ShadowView sceneSunView(const Scene& scene) {
   constexpr float farthest = 30;
   float radius = 1;
   for (const Look& look : scene.looks) {
     radius = std::max(radius, length(look.at - scene.view.toward) + (length(look.scale) / 2));
   }
   radius = std::min(radius, farthest);
-  const Matrix camera = lookAt(scene.view.toward + scene.sky.sunFrom * (radius * 2), scene.view.toward);
-  return shadowView(parallel(radius, radius, 0, radius * 4) * camera, {.width = sunSize, .height = sunSize},
+  return shadowView(sunMatrix(scene, radius), {.width = sunSize, .height = sunSize},
                     2 * radius / static_cast<float>(sunSize));
 }
 
@@ -59,12 +63,19 @@ Rect lampTile(std::uint32_t index, std::uint32_t size) {
 
 }  // namespace
 
+ShadowViewData sunView(const Scene& scene, float radius, std::uint32_t size) {
+  // O segundo número do texel é quantos metros a profundidade de 0 a 1 cobre.
+  return {.matrix = sunMatrix(scene, radius),
+          .tile = {0, 0, 1, 1},
+          .texel = {2 * radius / static_cast<float>(size), radius * 4, 0, 0}};
+}
+
 Result<void> addLights(const Scene& scene, FrameInput& input) {
   if (scene.lamps.size() > maxLamps) {
     return std::unexpected(
         Error{std::format("{} lâmpadas; por enquanto o máximo é {}", scene.lamps.size(), maxLamps)});
   }
-  input.views.push_back(sunView(scene));
+  input.views.push_back(sceneSunView(scene));
   const std::uint32_t size = scene.lamps.size() <= 2 ? sunSize / 2 : sunSize / 4;
   const float zoom = 1 - (2 * border / static_cast<float>(size));
   constexpr std::array<Vec3, 6> faces = {

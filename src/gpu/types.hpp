@@ -33,6 +33,8 @@ struct PipelineSpec {
   const char* fragment;
   std::optional<Format> color;
   std::optional<Format> depth;
+  // Mistura com o que já está lá, na proporção do alfa, e não esconde o que vier depois.
+  bool blend = false;
 };
 
 }  // namespace adam

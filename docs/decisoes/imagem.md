@@ -49,4 +49,5 @@ Para ver sombras em movimento, com física: `build/dev/adam tests/jogos/vultos`.
 - Sem transparência parcial: cada ponto aparece inteiro ou some.
 - Só quatro formas prontas; malhas de arquivo chegam nas etapas 6 e 7.
 - O desenho mostra o último passo, sem interpolar. Em telas acima de 60 Hz o movimento ainda não fica mais liso.
+- A água e o céu aberto estão em [onda.md](onda.md).
 - No Windows, o GitHub só compila: lá não há Vulkan para testar.

@@ -63,7 +63,7 @@ Result<void> runHeadless(const Options& options) {
   // Só abre a placa de vídeo quem pediu imagem.
   std::optional<Picture> picture;
   if (!options.shot.empty() || !options.shots.empty()) {
-    auto opened = Picture::open(options, nullptr);
+    auto opened = Picture::open(options, session->game.wave(), nullptr);
     if (!opened) return std::unexpected(opened.error());
     picture = *std::move(opened);
   }

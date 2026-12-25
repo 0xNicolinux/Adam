@@ -40,9 +40,11 @@ Result<void> runWindow(const Options& options) {
   if (!session) return std::unexpected(session.error());
   const auto window = Window::open("Adam", options.size);
   if (!window) return std::unexpected(window.error());
-  auto picture = Picture::open(options, &*window);
+  if (auto done = session->game.checkControls(Window::isKey); !done) return done;
+  auto picture = Picture::open(options, session->game.wave(), &*window);
   if (!picture) return std::unexpected(picture.error());
 
+  const bool live = options.tape.empty();  // com fita, o teclado não interfere
   Clock clock;
   while (Window::poll()) {
     const Extent size = window->pixels();
@@ -55,7 +57,9 @@ Result<void> runWindow(const Options& options) {
     }
     if (last) return {};
     for (int left = session->end ? 1 : clock.steps(); left > 0; --left) {
-      if (auto done = step(*session); !done) return done;
+      auto done = live ? session->game.step(session->game.input(Window::held)) : step(*session);
+      Window::forgetTaps();
+      if (!done) return done;
     }
   }
   return {};

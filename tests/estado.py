@@ -12,7 +12,7 @@ FITA = JOGO / "fita.jsonl"
 QUADROS = 600
 # Resumo do último quadro. É o mesmo no Linux e no Windows; muda se as regras do jogo de prova
 # ou o formato da foto mudarem.
-RESUMO = "6875d184f0c1c220"
+RESUMO = "f957ec8ecb45dd9b"
 
 
 class Estado(ComPasta):

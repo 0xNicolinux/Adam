@@ -1,6 +1,8 @@
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include "base/image.hpp"
@@ -13,25 +15,19 @@
 
 namespace adam {
 
-GraphTexture addSurfaces(Graph& graph, PipelineId pipeline, const FrameInput& input, Extent size,
-                         GraphTexture atlas) {
+SceneTextures addSurfaces(Graph& graph, PipelineId pipeline, const FrameInput& input, Extent size,
+                          GraphTexture atlas, std::optional<GraphTexture> waterShadow) {
+  std::vector<GraphTexture> reads = {atlas};
+  if (waterShadow) reads.push_back(*waterShadow);
   const GraphTexture light = graph.texture("luz", size, Format::hdr);
   const GraphTexture depth = graph.texture("profundidade", size, Format::depth);
   const Vec3 back = input.backdrop;
   graph.pass({.name = "superfícies",
               .color = Target{.texture = light, .clear = std::array<float, 4>{back.x, back.y, back.z, 1}},
               .depth = Target{.texture = depth, .clear = std::array<float, 4>{}},
-              .reads = {atlas},
-              .draw = [&input, pipeline, atlas](Commands& commands) {
-                std::vector<ShadowViewData> views;
-                views.reserve(input.views.size());
-                for (const ShadowView& view : input.views) views.push_back(view.data);
-                FrameData frame = input.frame;
-                frame.views = commands.upload(std::as_bytes(std::span(views)));
-                frame.lamps = commands.upload(std::as_bytes(std::span(input.lamps)));
-                frame.lampCount = static_cast<std::uint32_t>(input.lamps.size());
-                frame.atlas = commands.texture(atlas).index;
-                ScenePush push{.view = commands.upload(std::as_bytes(std::span(&frame, 1)))};
+              .reads = std::move(reads),
+              .draw = [&input, pipeline, atlas, waterShadow](Commands& commands) {
+                ScenePush push{.view = uploadFrame(commands, input, atlas, waterShadow)};
                 const std::uint64_t instances = commands.upload(std::as_bytes(std::span(input.instances)));
                 commands.use(pipeline);
                 for (const Batch& batch : input.batches) {
@@ -41,7 +37,7 @@ GraphTexture addSurfaces(Graph& graph, PipelineId pipeline, const FrameInput& in
                   commands.drawIndexed(batch.indices, batch.indexCount, batch.count);
                 }
               }});
-  return light;
+  return {.light = light, .depth = depth};
 }
 
 }  // namespace adam

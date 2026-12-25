@@ -3,10 +3,13 @@
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_init.h>
+#include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_keycode.h>
+#include <SDL3/SDL_scancode.h>
 #include <SDL3/SDL_video.h>
 #include <SDL3/SDL_vulkan.h>
 
+#include <array>
 #include <bit>
 #include <cstdint>
 #include <expected>
@@ -24,6 +27,9 @@ namespace {
 std::unexpected<Error> failed(std::string_view what) {
   return std::unexpected(Error{std::format("{}: {}", what, SDL_GetError())});
 }
+
+// As teclas apertadas desde o último passo. Só existe uma janela, e o SDL também guarda o teclado assim.
+std::array<bool, SDL_SCANCODE_COUNT> taps{};
 
 }  // namespace
 
@@ -51,10 +57,22 @@ bool Window::poll() {
   SDL_Event event;
   while (SDL_PollEvent(&event)) {
     if (event.type == SDL_EVENT_QUIT) open = false;
+    if (event.type == SDL_EVENT_KEY_DOWN) taps.at(event.key.scancode) = true;
     if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE) open = false;
   }
   return open;
 }
+
+bool Window::isKey(const std::string& key) {
+  return SDL_GetScancodeFromName(key.c_str()) != SDL_SCANCODE_UNKNOWN;
+}
+
+bool Window::held(const std::string& key) {
+  const SDL_Scancode code = SDL_GetScancodeFromName(key.c_str());
+  return taps.at(code) || SDL_GetKeyboardState(nullptr)[code];
+}
+
+void Window::forgetTaps() { taps.fill(false); }
 
 Extent Window::pixels() const {
   int width = 0;

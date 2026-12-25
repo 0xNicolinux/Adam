@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <expected>
+#include <filesystem>
 #include <format>
 #include <optional>
 #include <span>
@@ -22,7 +23,14 @@ Result<Game> openGame(const Options& options) {
   if (!components) return std::unexpected(std::move(components).error());
   auto rules = readFile(folder / "game.luau", "game.luau");
   if (!rules) return std::unexpected(std::move(rules).error());
-  const GameSource source{.components = *std::move(components), .rules = *std::move(rules)};
+  GameSource source{.components = *std::move(components), .rules = *std::move(rules)};
+  for (const auto& [name, target] :
+       {std::pair{"wave.luau", &source.wave}, std::pair{"controls.luau", &source.controls}}) {
+    if (!std::filesystem::exists(folder / name)) continue;
+    auto text = readFile(folder / name, name);
+    if (!text) return std::unexpected(std::move(text).error());
+    *target = *std::move(text);
+  }
   const auto threads = static_cast<unsigned>(options.threads);
   if (options.load.empty()) return Game::start(source, options.seed, threads);
   const auto photo = readFile(pathOf(options.load), options.load);

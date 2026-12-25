@@ -6,6 +6,7 @@
 #include "app/options.hpp"
 #include "base/error.hpp"
 #include "base/image.hpp"
+#include "estado/wave.hpp"
 #include "estado/world.hpp"
 #include "gpu/gpu.hpp"
 #include "plataforma/window.hpp"
@@ -16,7 +17,8 @@ namespace adam {
 // A placa e o desenho de um jogo, com ou sem janela. A captura e a janela passam por aqui.
 class Picture {
  public:
-  static Result<Picture> open(const Options& options, const Window* window);
+  // A onda, se houver, precisa durar mais que o desenho.
+  static Result<Picture> open(const Options& options, const WaveShape* wave, const Window* window);
 
   Result<void> draw(const World& world, Extent size) { return renderer_.draw(world, size, show_); }
   // Desenha e grava o que foi mostrado.

@@ -18,6 +18,11 @@ class Window {
 
   // Lê o que aconteceu desde a última vez. Falso quando a pessoa pediu para fechar.
   [[nodiscard]] static bool poll();
+  // As teclas têm os nomes do SDL: "A", "Left", "Space". São os lugares do teclado americano.
+  [[nodiscard]] static bool isKey(const std::string& key);
+  // Apertada agora ou em algum momento desde forgetTaps().
+  [[nodiscard]] static bool held(const std::string& key);
+  static void forgetTaps();
   // Em pixels de verdade, já com a escala da tela. Zero quando está minimizada.
   [[nodiscard]] Extent pixels() const;
 

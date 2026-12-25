@@ -1,6 +1,6 @@
 # Plano da Adam 3.0
 
-**Situação: em execução desde 25 de dezembro de 2026.** Etapas 0 a 3 feitas.
+**Situação: em execução desde 25 de dezembro de 2026.** Etapas 0 a 4 feitas.
 
 A 3.0 é uma engine nova: 2D, 2.5D e 3D na mesma cena, com um renderizador, uma física e um jeito só de guardar o estado. A prova é um jogo de surf 3D com cara de filme de animação, e depois o Beyond the Horizon portado.
 
@@ -205,6 +205,8 @@ As etapas 1, 2 e 3 não dependem umas das outras. O jogo de surf começa pelo br
 
 **Etapa 3, resultado:** sprite, malhas e lâmpada dividem um shader só, com a mesma luz e sombra, e a mesma cena sai em 2D, 2.5D e 3D só trocando a câmera. A imagem lida da janela é idêntica, byte a byte, à da captura, sem nenhum aviso da validação. Isso foi conferido em uma janela no Hyprland e, nos testes, com a janela sem tela do SDL, na RX 9060 XT e no Vulkan por software. Detalhes e limites em [imagem.md](decisoes/imagem.md).
 
+**Etapa 4, resultado:** a onda é um corte desenhado no jogo e varrido ao longo da crista, com a mesma conta no processador e na placa. O tubo se forma e corre, a prancha entra e sai dele, e a partida se repete idêntica nos 657 quadros, com 1 e 8 threads e continuando de 26 fotos. O Nícolas aprovou a imagem e escolheu a câmera "atrás e ao lado" para jogar. Faltou conferir o teclado e a fluidez em uma janela de verdade. Detalhes e limites em [onda.md](decisoes/onda.md).
+
 ## Riscos
 
 | Risco | Como reduzir |
@@ -225,5 +227,5 @@ As etapas 1, 2 e 3 não dependem umas das outras. O jogo de surf começa pelo br
 |---|---|
 | Script | Luau, com o porte de todo o Lua atual |
 | Código da 2.0 | `src/` é apagado no início da branch; a 2.0 fica na `main` |
-| Câmera do surf | Comparar "de lado, solta" e "atrás e ao lado" na etapa 4, com a onda em cinza |
+| Câmera do surf | "Atrás e ao lado" para jogar, escolhida na etapa 4 depois de comparar com "de lado, solta" |
 | Blender | MCP oficial no usuário dele, não em um separado |

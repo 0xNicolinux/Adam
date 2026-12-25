@@ -6,6 +6,7 @@
 #include <variant>
 
 #include "base/error.hpp"
+#include "estado/wave.hpp"
 #include "estado/world.hpp"
 
 namespace adam {
@@ -17,8 +18,9 @@ using Input = std::map<std::string, std::variant<bool, double>, std::less<>>;
 // Elas mexem direto no mundo; nada do que o script guarda por conta própria entra no save.
 class Script {
  public:
-  // O mundo precisa durar mais que o script e não pode mudar de endereço.
-  static Result<std::unique_ptr<Script>> open(World& world, const std::string& file, std::string_view source);
+  // O mundo e a onda, se houver, precisam durar mais que o script e não podem mudar de endereço.
+  static Result<std::unique_ptr<Script>> open(World& world, const WaveShape* wave, const std::string& file,
+                                              std::string_view source);
   virtual ~Script() = default;
   Script(const Script&) = delete;
   Script& operator=(const Script&) = delete;

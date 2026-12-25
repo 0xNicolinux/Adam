@@ -27,13 +27,15 @@ static_assert(sizeof(void*) == sizeof(EntityId));
 // luaL_error e parentes lançam exceção: nada depois deles é executado.
 ScriptContext& context(lua_State* L) { return *static_cast<ScriptContext*>(Vm::owner(L)); }
 
-void pushEntity(lua_State* L, EntityId id) {
-  lua_pushlightuserdatatagged(L, std::bit_cast<void*>(id), entityTag);
-}
-
 EntityId entityAt(lua_State* L, int index) {
   if (lua_type(L, index) != LUA_TLIGHTUSERDATA) luaL_typeerror(L, index, "entity");
   return std::bit_cast<EntityId>(lua_tolightuserdatatagged(L, index, entityTag));
+}
+
+}  // namespace
+
+void pushEntity(lua_State* L, EntityId id) {
+  lua_pushlightuserdatatagged(L, std::bit_cast<void*>(id), entityTag);
 }
 
 EntityId aliveAt(lua_State* L, int index) {
@@ -42,6 +44,8 @@ EntityId aliveAt(lua_State* L, int index) {
   if (!context(L).world.alive(id)) luaL_error(L, "este objeto já foi destruído. Confira antes com :alive()");
   return id;
 }
+
+namespace {
 
 std::uint32_t componentAt(lua_State* L, int index) {
   const char* name = luaL_checkstring(L, index);

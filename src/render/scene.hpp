@@ -1,4 +1,5 @@
 #pragma once
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -24,8 +25,22 @@ struct View {
   float lens = 0, span = 0, exposure = 1;
 };
 
+// O mar e a onda. Os campos são os do componente wave.
+struct Sea {
+  Vec3 at;
+  float age = 0, peel = 0, travel = 0, aging = 0, clarity = 1, seabed = 1;
+  Vec3 deep, shallow;
+};
+
+// Um ponto do rastro na água. Os campos são os do componente wake.
+struct WakePoint {
+  float trail = 0, x = 0, skin = 0, breadth = 0, strength = 0, time = 0;
+};
+
 struct Sky {
-  Vec3 sunFrom, sunLight, skyLight, groundLight, backdrop;
+  Vec3 sunFrom, sunLight, skyLight, groundLight, backdrop, zenith;
+  bool dome = false;
+  float clouds = 0;
 };
 
 // O que há para desenhar neste passo, tirado do estado. O desenho nunca escreve de volta.
@@ -34,6 +49,9 @@ struct Scene {
   Sky sky;
   std::vector<Look> looks;
   std::vector<Lamp> lamps;
+  std::optional<Sea> sea;
+  std::vector<WakePoint> wakes;  // de cada rastro, do mais novo ao mais velho
+  double seconds = 0;            // desde o começo da partida
 };
 
 [[nodiscard]] Result<Scene> readScene(const World& world);

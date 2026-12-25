@@ -53,8 +53,8 @@ Result<bool> parseValued(Options& options, std::string_view name, std::string_vi
     return true;
   }
   if (name == "--show") {
-    if (value != "tones" && value != "surfaces" && value != "shadows") {
-      return std::unexpected(Error{"--show aceita tones, surfaces ou shadows"});
+    if (value != "tones" && value != "surfaces" && value != "shadows" && value != "shapes") {
+      return std::unexpected(Error{"--show aceita tones, shapes, surfaces ou shadows"});
     }
     options.show = value;
     return true;
@@ -123,7 +123,7 @@ std::string_view helpText() {
          "  --shot PNG      grava a imagem do último quadro\n"
          "  --shots PASTA   só sem janela: grava a imagem de cada quadro\n"
          "  --size LxA      tamanho da janela ou da imagem (padrão: 1280x720)\n"
-         "  --show ETAPA    mostra tones (final), surfaces (luz) ou shadows (sombras)\n"
+         "  --show ETAPA    mostra tones (final), shapes (tudo em cinza), surfaces (luz) ou shadows\n"
          "  --validate      confere cada uso do Vulkan; um aviso vira erro\n"
          "  --hashes        só sem janela: mostra o quadro e o resumo do estado, um por linha\n"
          "adam --version    mostra a versão\n";
