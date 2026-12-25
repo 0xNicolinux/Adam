@@ -13,7 +13,9 @@ foreach(name ${functions} expm1)
   target_compile_definitions(adam_contas PRIVATE ${name}=adam_${name})
 endforeach()
 # Sem os apelidos para long double, que no Windows apontariam para os nomes sem prefixo.
-target_compile_options(adam_contas PRIVATE -w "-D__weak_reference(symbol,alias)=")
+# (O clang-cl não se diz GNU, e aí a openlibm não define nem a macro que os cria.)
+target_compile_options(adam_contas PRIVATE -w
+  "-D$<IF:$<BOOL:${MSVC}>,openlibm_weak_reference,__weak_reference>(symbol,alias)=")
 if(ADAM_SANITIZE)
   # Ela desloca números negativos de propósito, e o Clang define o resultado.
   target_compile_options(adam_contas PRIVATE -fno-sanitize=shift)
