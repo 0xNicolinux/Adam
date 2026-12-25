@@ -1,0 +1,31 @@
+# Quem pode enxergar quem. scripts/regras.py reprova o que não estiver aqui.
+# Mudar este arquivo pede um commit só dele, aprovado pelo Nícolas.
+
+# módulo = módulos que ele pode incluir. A pasta é src/<módulo>.
+[modulos]
+base = []
+plataforma = ["base"]
+estado = ["base"]
+fisica = ["base", "estado"]
+animacao = ["base", "estado"]
+script = ["base", "estado"]
+som = ["base", "estado"]
+gpu = ["base", "plataforma"]
+render = ["base", "estado", "gpu"]
+interface = ["base", "estado", "render"]
+jogo = ["base", "estado", "script", "fisica", "animacao"]
+app = ["base", "plataforma", "estado", "jogo", "som", "gpu", "render", "interface"]
+
+# Cabeçalho de fora (começo do caminho) = módulos que podem incluí-lo.
+# Cabeçalhos do C++ padrão, como <vector>, são livres.
+[bibliotecas]
+"vulkan/" = ["gpu"]
+"volk.h" = ["gpu"]
+"vk_mem_alloc.h" = ["gpu"]
+"VkBootstrap.h" = ["gpu"]
+
+[limites]
+linhas_por_arquivo = 600
+
+# Arquivo acima do limite = decisão, em docs/decisoes/, que explica o motivo.
+[excecoes]
