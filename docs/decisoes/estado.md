@@ -21,6 +21,5 @@ Na 2.0, só copiar o estado custava 4,06 ms. Para repetir: `cmake --build build/
 
 ## Ainda falta
 
-- `math.sin`, `math.exp` e parentes usam a biblioteca do sistema. O replay é igual na mesma compilação, mas ainda não entre sistemas quando o jogo os usa.
 - O save do jogador, que sobrevive a mudanças nos componentes. A foto só abre com os mesmos nomes e tipos.
 - Os tipos dos campos para o editor e o verificador do Luau.

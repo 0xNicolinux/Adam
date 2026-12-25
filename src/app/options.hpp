@@ -20,6 +20,7 @@ struct Options {
   std::string photos;                  // pasta que recebe uma foto por passo
   std::optional<std::uint64_t> steps;  // quadro em que parar; sem ele, o fim da fita
   std::uint64_t seed = 1;
+  std::uint64_t threads = 1;  // da física
   bool hashes = false;
 };
 

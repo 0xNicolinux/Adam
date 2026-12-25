@@ -23,4 +23,29 @@ FetchContent_Declare(json
   URL_HASH SHA256=42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa
   SYSTEM)
 
-FetchContent_MakeAvailable(doctest luau json)
+# Só alguns arquivos dela, compilados por contas.cmake.
+FetchContent_Declare(openlibm
+  URL https://github.com/JuliaMath/openlibm/archive/refs/tags/v0.8.8.tar.gz
+  URL_HASH SHA256=721bab18ff37160fd9e903eb211ff26fdee38c3d0041d556b07d76089c435d17
+  SOURCE_SUBDIR include
+  SYSTEM)
+
+FetchContent_Declare(jolt
+  URL https://github.com/jrouwe/JoltPhysics/archive/refs/tags/v5.7.0.tar.gz
+  URL_HASH SHA256=9a0a405f2375dc4bd9f72486c56e1cbc7794c6a62e42fc48fadea45dfc93dacc
+  SOURCE_SUBDIR Build
+  EXCLUDE_FROM_ALL
+  SYSTEM)
+set(CROSS_PLATFORM_DETERMINISTIC ON CACHE BOOL "" FORCE)
+# As opções de compilação são as nossas. Sem AVX, para o jogo abrir em qualquer PC de 64 bits
+# dos últimos quinze anos; nesse modo o resultado é o mesmo com ou sem ele.
+foreach(name OVERRIDE_CXX_FLAGS INTERPROCEDURAL_OPTIMIZATION GENERATE_DEBUG_SYMBOLS ENABLE_ALL_WARNINGS
+    ENABLE_INSTALL ENABLE_OBJECT_STREAM DEBUG_RENDERER_IN_DEBUG_AND_RELEASE PROFILER_IN_DEBUG_AND_RELEASE
+    FLOATING_POINT_EXCEPTIONS_ENABLED USE_AVX USE_AVX2 USE_LZCNT USE_TZCNT USE_F16C USE_FMADD
+    JPH_USE_DX12 JPH_USE_VK JPH_USE_MTL JPH_USE_CPU_COMPUTE)
+  set(${name} OFF CACHE BOOL "" FORCE)
+endforeach()
+set(CPP_EXCEPTIONS_ENABLED ON CACHE BOOL "" FORCE)
+set(CPP_RTTI_ENABLED ON CACHE BOOL "" FORCE)
+
+FetchContent_MakeAvailable(doctest luau json openlibm jolt)

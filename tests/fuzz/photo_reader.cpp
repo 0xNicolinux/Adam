@@ -27,7 +27,7 @@ std::vector<std::byte> goodPhoto() {
   for (int i = 0; i < 3; ++i) world.add(must(world.spawn()), 0);
   world.destroy({.slot = 1, .generation = 1});
   world.endStep();
-  return world.photo();
+  return world.photo(std::vector<std::byte>(20));
 }
 
 // Refaz o resumo, para o erro chegar além da primeira barreira.
@@ -47,7 +47,7 @@ void use(adam::World world) {
     (void)world.alive(world.read<adam::EntityId>(id, must(world.schema().field("target"))));
     world.destroy(id);
   }
-  (void)world.read<bool>(must(world.state()), must(world.schema().field("on")));
+  (void)world.read<bool>(world.state(), must(world.schema().field("on")));
   world.endStep();
   if (const auto id = world.spawn()) world.add(*id, 0);
   if (!adam::World::open(schema(), world.photo())) std::abort();
@@ -68,7 +68,8 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
   if (size % 3 == 1)
     photo.resize(sizeof(adam::PhotoHeader) + input[size - 1] % (photo.size() - sizeof(adam::PhotoHeader)));
   seal(photo);
-  if (auto world = adam::World::open(schema(), photo)) use(*std::move(world));
+  std::vector<std::byte> attachment;
+  if (auto world = adam::World::open(schema(), photo, &attachment)) use(*std::move(world));
   if (adam::World::open(schema(), std::as_bytes(input))) std::abort();  // o resumo não confere
   return 0;
 }

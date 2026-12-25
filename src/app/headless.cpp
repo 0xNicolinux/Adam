@@ -57,10 +57,11 @@ Result<Game> openGame(const Options& options) {
   auto rules = readFile(folder / "game.luau", "game.luau");
   if (!rules) return std::unexpected(std::move(rules).error());
   const GameSource source{.components = *std::move(components), .rules = *std::move(rules)};
-  if (options.load.empty()) return Game::start(source, options.seed);
+  const auto threads = static_cast<unsigned>(options.threads);
+  if (options.load.empty()) return Game::start(source, options.seed, threads);
   const auto photo = readFile(pathOf(options.load), options.load);
   if (!photo) return std::unexpected(photo.error());
-  auto game = Game::open(source, std::as_bytes(std::span(*photo)));
+  auto game = Game::open(source, std::as_bytes(std::span(*photo)), threads);
   if (!game && game.error().file.empty()) return std::unexpected(Error{game.error().message, options.load});
   return game;
 }
@@ -70,7 +71,7 @@ Result<void> report(const Options& options, const Game& game, bool last) {
   const std::uint64_t frame = game.world().frame();
   const bool save = last && !options.save.empty();
   if (!options.hashes && options.photos.empty() && !save) return {};
-  const std::vector<std::byte> photo = game.world().photo();
+  const std::vector<std::byte> photo = game.photo();
   if (options.hashes) std::printf("%s\n", std::format("{} {:016x}", frame, hashBytes(photo)).c_str());
   if (!options.photos.empty()) {
     const std::string name = std::format("{:06}.foto", frame);

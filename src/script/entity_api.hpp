@@ -13,7 +13,7 @@ struct ScriptContext {
   std::vector<EntityId> found;  // reaproveitada por each()
 };
 
-// Põe no ambiente: spawn, each, random, frame, entity, state e os campos dos objetos.
+// Põe no ambiente: spawn, each, hits, random, frame, entity, state e os campos dos objetos.
 void openEntityApi(lua_State* state, const World& world);
 
 }  // namespace adam

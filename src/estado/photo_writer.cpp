@@ -31,7 +31,7 @@ void putList(std::vector<std::byte>& out, const std::vector<T>& list) {
 
 }  // namespace
 
-std::vector<std::byte> World::photo() const {
+std::vector<std::byte> World::photo(std::span<const std::byte> attachment) const {
   std::vector<std::byte> out(sizeof(PhotoHeader));
   put(out, frame_);
   put(out, random_.state);
@@ -44,6 +44,9 @@ std::vector<std::byte> World::photo() const {
     putBytes(out, std::as_bytes(std::span(text)));
   }
   for (const std::vector<std::byte>& column : columns_) putList(out, column);
+  putList(out, hits_);
+  put(out, static_cast<std::uint32_t>(attachment.size()));
+  putBytes(out, attachment);
 
   const PhotoHeader header{.schema = schema_.hash(),
                            .body = hashBytes(std::span(out).subspan(sizeof(PhotoHeader)))};

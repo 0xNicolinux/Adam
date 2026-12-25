@@ -70,7 +70,7 @@ Result<std::vector<FieldSpec>> readFields(lua_State* L, const std::string& compo
   return fields;
 }
 
-Result<Schema> readTable(lua_State* L) {
+Result<std::vector<ComponentSpec>> readTable(lua_State* L) {
   if (!lua_istable(L, -1)) return std::unexpected(Error{"o arquivo precisa terminar com return { ... }"});
   std::vector<ComponentSpec> components;
   for (int at = lua_rawiter(L, -1, 0); at >= 0; at = lua_rawiter(L, -1, at)) {
@@ -83,19 +83,19 @@ Result<Schema> readTable(lua_State* L) {
     components.push_back({std::move(name), *std::move(fields)});
     lua_pop(L, 2);
   }
-  return Schema::build(std::move(components));
+  return components;
 }
 
 }  // namespace
 
-Result<Schema> readComponents(const std::string& file, std::string_view source) {
+Result<std::vector<ComponentSpec>> readComponents(const std::string& file, std::string_view source) {
   Vm vm(nullptr);
   lua_pushlightuserdatatagged(vm.state(), nullptr, entityMark);
   lua_setglobal(vm.state(), "entity");
   if (auto done = vm.run(file, source, 1); !done) return std::unexpected(std::move(done).error());
-  auto schema = readTable(vm.state());
-  if (!schema) return std::unexpected(Error{std::move(schema).error().message, file});
-  return schema;
+  auto components = readTable(vm.state());
+  if (!components) return std::unexpected(Error{std::move(components).error().message, file});
+  return components;
 }
 
 }  // namespace adam

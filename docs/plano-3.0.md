@@ -1,6 +1,6 @@
 # Plano da Adam 3.0
 
-**Situação: em execução desde 25 de dezembro de 2026.** Etapas 0 e 1 feitas.
+**Situação: em execução desde 25 de dezembro de 2026.** Etapas 0, 1 e 2 feitas.
 
 A 3.0 é uma engine nova: 2D, 2.5D e 3D na mesma cena, com um renderizador, uma física e um jeito só de guardar o estado. A prova é um jogo de surf 3D com cara de filme de animação, e depois o Beyond the Horizon portado.
 
@@ -93,7 +93,7 @@ Passo fixo de 60 por segundo: entrada → regras → física → eventos em orde
 
 ### Replay
 
-O replay idêntico continua garantido na mesma compilação. Entre Linux e Windows vira **meta testada**: Clang nos dois, sem contração de ponto flutuante, seno e potência próprios no script (o Luau usa os do sistema ✔) e Jolt no modo multiplataforma, que custa cerca de 8%. Imagem igual entre placas diferentes não é prometida: o Vulkan não garante isso. Janela e captura usam o mesmo caminho e dão a mesma imagem na mesma máquina.
+O replay idêntico continua garantido na mesma compilação. Entre Linux e Windows vira **meta testada**: Clang nos dois, sem contração de ponto flutuante, seno e potência próprios no script e Jolt no modo multiplataforma, que custa cerca de 8%. Imagem igual entre placas diferentes não é prometida: o Vulkan não garante isso. Janela e captura usam o mesmo caminho e dão a mesma imagem na mesma máquina.
 
 ## Renderização
 
@@ -200,6 +200,8 @@ Cada etapa termina com algo que roda. As três primeiras são provas: se uma fal
 As etapas 1, 2 e 3 não dependem umas das outras. O jogo de surf começa pelo briefing, antes da etapa 4, e fica fora deste repositório.
 
 **Etapa 1, resultado:** uma foto de cada um dos 601 quadros do jogo de prova, aberta em outro processo, continua idêntica. Mover 5.000 objetos custa 0,42 ms; regras que tocam mais campos passam de 0,5 ms (0,91 ms com 7 acessos por objeto). Detalhes e pendências em [estado.md](decisoes/estado.md).
+
+**Etapa 2, resultado:** o Jolt serve ao 2D e ao 3D, e o Box2D não volta. As pilhas ficam de pé por 60 s mesmo sem dormir, e uma foto de cada um dos 601 quadros, com bonecos articulados e corpos criados no meio, continua idêntica com 1 e 8 threads. Seno e potência agora vêm da engine, não do sistema. Detalhes e limites em [fisica.md](decisoes/fisica.md).
 
 ## Riscos
 

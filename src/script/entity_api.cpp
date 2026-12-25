@@ -229,6 +229,26 @@ int random(lua_State* L) {
   return 1;
 }
 
+// hits(): lista de { first, second, at, impact }, dos objetos que passaram a se tocar no passo anterior.
+int hits(lua_State* L) {
+  const std::vector<Hit>& list = context(L).world.hits();
+  lua_createtable(L, static_cast<int>(list.size()), 0);
+  for (std::size_t i = 0; i < list.size(); ++i) {
+    const Hit& hit = list[i];
+    lua_createtable(L, 0, 4);
+    pushEntity(L, hit.first);
+    lua_setfield(L, -2, "first");
+    pushEntity(L, hit.second);
+    lua_setfield(L, -2, "second");
+    lua_pushvector(L, hit.at.x, hit.at.y, hit.at.z);
+    lua_setfield(L, -2, "at");
+    lua_pushnumber(L, hit.impact);
+    lua_setfield(L, -2, "impact");
+    lua_rawseti(L, -2, static_cast<int>(i) + 1);
+  }
+  return 1;
+}
+
 int frame(lua_State* L) {
   lua_pushnumber(L, static_cast<double>(context(L).world.frame()));
   return 1;
@@ -260,15 +280,14 @@ void openEntityApi(lua_State* L, const World& world) {
   lua_setmetatable(L, -2);
   lua_setglobal(L, "entity");
 
-  const luaL_Reg functions[] = {{"spawn", spawn}, {"each", each}, {"random", random}, {"frame", frame}};
+  const luaL_Reg functions[] = {
+      {"spawn", spawn}, {"each", each}, {"random", random}, {"frame", frame}, {"hits", hits}};
   for (const luaL_Reg& function : functions) {
     lua_pushcfunction(L, function.func, function.name);
     lua_setglobal(L, function.name);
   }
-  if (const auto state = world.state()) {
-    pushEntity(L, *state);
-    lua_setglobal(L, Schema::stateName.data());
-  }
+  pushEntity(L, world.state());
+  lua_setglobal(L, Schema::stateName.data());
 }
 
 }  // namespace adam

@@ -15,20 +15,28 @@
 
 namespace adam {
 
+// Dois objetos que passaram a se tocar no último passo.
+struct Hit {
+  EntityId first, second;  // o de lugar menor vem primeiro
+  Vec3 at;
+  float impact = 0;  // velocidade com que se aproximavam, em metros por segundo
+};
+
 // Todo o estado de uma partida. Cada campo é uma coluna de memória, indexada pelo lugar do
 // objeto. É a única cópia: script, física e save leem e escrevem aqui.
 class World {
  public:
   static constexpr std::uint32_t maxEntities = 1U << 20U;
   static constexpr std::uint32_t maxTexts = 1U << 16U;
+  static constexpr std::uint32_t maxHits = 1U << 20U;
 
   explicit World(Schema schema);
 
   [[nodiscard]] const Schema& schema() const { return schema_; }
   [[nodiscard]] std::uint64_t frame() const { return frame_; }
   Random& random() { return random_; }
-  // O objeto do componente "state", se o jogo tiver um.
-  [[nodiscard]] std::optional<EntityId> state() const;
+  // O objeto que existe do começo ao fim: tem o componente "state" do jogo e os da engine.
+  [[nodiscard]] EntityId state() const { return {.slot = 0, .generation = generations_[0]}; }
 
   // Vazio se o mundo estiver cheio.
   std::optional<EntityId> spawn();
@@ -64,11 +72,16 @@ class World {
   std::optional<TextId> text(std::string_view value);
   [[nodiscard]] std::string_view text(TextId id) const { return texts_[id.index]; }
 
+  // Toques do passo anterior, em ordem estável. Quem preenche é a física.
+  std::vector<Hit>& hits() { return hits_; }
+
   void endStep();
 
   // Foto do mundo inteiro, tirada entre dois passos. Só abre com os mesmos componentes.
-  [[nodiscard]] std::vector<std::byte> photo() const;
-  static Result<World> open(Schema schema, std::span<const std::byte> photo);
+  // O anexo é a memória interna da física, que não cabe em colunas.
+  [[nodiscard]] std::vector<std::byte> photo(std::span<const std::byte> attachment = {}) const;
+  static Result<World> open(Schema schema, std::span<const std::byte> photo,
+                            std::vector<std::byte>* attachment = nullptr);
 
  private:
   struct Loader;
@@ -80,6 +93,7 @@ class World {
   std::vector<std::uint64_t> masks_;
   std::vector<std::uint32_t> free_, dying_;
   std::vector<std::uint8_t> dyingFlags_;
+  std::vector<Hit> hits_;
   std::vector<std::vector<std::byte>> columns_;
   std::vector<std::string> texts_ = {""};
   std::map<std::string, std::uint32_t, std::less<>> textIndex_ = {{"", 0}};

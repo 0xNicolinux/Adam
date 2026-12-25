@@ -62,8 +62,9 @@ struct World::Loader {
       if (slot >= *slots || world.generations_[slot] % 2 == 1 || seen[slot]) return false;
       seen[slot] = true;
     }
+    if (*slots == 0 || world.generations_[0] % 2 == 0) return false;
     const auto state = world.schema_.component(Schema::stateName);
-    return !state || (*slots > 0 && (world.masks_[0] & bit(*state)) != 0);
+    return !state || (world.masks_[0] & bit(*state)) != 0;
   }
 
   [[nodiscard]] bool texts() {
@@ -94,7 +95,17 @@ struct World::Loader {
       }
       if (!values(world.columns_[i], fields[i].type())) return false;
     }
-    return rest.empty();
+    return true;
+  }
+
+  // O anexo é o fim do arquivo.
+  [[nodiscard]] bool tail(std::vector<std::byte>* attachment) {
+    const auto hits = count(maxHits);
+    if (!hits || !list(world.hits_, *hits)) return false;
+    const auto size = count(rest.size());
+    if (!size || *size != rest.size()) return false;
+    if (attachment != nullptr) attachment->assign(rest.begin(), rest.end());
+    return true;
   }
 
   // Tipos em que nem todo valor de memória é válido.
@@ -112,7 +123,8 @@ struct World::Loader {
   }
 };
 
-Result<World> World::open(Schema schema, std::span<const std::byte> photo) {
+Result<World> World::open(Schema schema, std::span<const std::byte> photo,
+                          std::vector<std::byte>* attachment) {
   PhotoHeader header;
   if (photo.size() < sizeof(header)) return std::unexpected(Error{"a foto está incompleta"});
   std::memcpy(&header, photo.data(), sizeof(header));
@@ -131,7 +143,7 @@ Result<World> World::open(Schema schema, std::span<const std::byte> photo) {
   Loader loader{.world = world, .rest = body};
   if (!loader.take(&world.frame_, sizeof(world.frame_)) ||
       !loader.take(&world.random_.state, sizeof(world.random_.state)) || !loader.entities() ||
-      !loader.texts() || !loader.columns()) {
+      !loader.texts() || !loader.columns() || !loader.tail(attachment)) {
     return std::unexpected(Error{"a foto está estragada"});
   }
   return world;

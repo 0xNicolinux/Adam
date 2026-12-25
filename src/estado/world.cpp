@@ -15,14 +15,9 @@
 namespace adam {
 
 World::World(Schema schema) : schema_(std::move(schema)), columns_(schema_.fields().size()) {
-  if (const auto component = schema_.component(Schema::stateName)) {
-    if (const auto id = spawn()) add(*id, *component);
-  }
-}
-
-std::optional<EntityId> World::state() const {
-  if (!schema_.component(Schema::stateName)) return std::nullopt;
-  return EntityId{.slot = 0, .generation = generations_[0]};
+  const auto component = schema_.component(Schema::stateName);
+  const auto id = spawn();
+  if (id && component) add(*id, *component);
 }
 
 std::optional<EntityId> World::spawn() {

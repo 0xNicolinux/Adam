@@ -3,80 +3,41 @@
 Cada foto é aberta em outro processo, com um script recém-carregado: o que o jogo guardar fora
 do estado aparece como diferença.
 """
-import shutil
-import subprocess
-import sys
-import tempfile
 import unittest
-from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
-EXE = Path(sys.argv.pop(1)).resolve()
-SALTO = int(sys.argv.pop(1))  # 1 = foto de todo quadro; no modo lento, uma a cada tantas
-JOGO = Path(__file__).resolve().parent / "jogos/barcos"
+from partida import JOGOS, SALTO, ComPasta, diferenca, diferencas, resumos, roda
+
+JOGO = JOGOS / "barcos"
 FITA = JOGO / "fita.jsonl"
 QUADROS = 600
 # Resumo do último quadro. É o mesmo no Linux e no Windows; muda se as regras do jogo de prova
 # ou o formato da foto mudarem.
-RESUMO = "f2ef06712ae12605"
+RESUMO = "746277b4af466725"
 
 
-def roda(jogo, *args):
-    return subprocess.run([EXE, jogo, "--headless", *map(str, args)], capture_output=True, text=True,
-                          encoding="utf8", timeout=120)
-
-
-def resumos(jogo, *args):
-    r = roda(jogo, "--tape", FITA, "--hashes", *args)
-    assert r.returncode == 0, r.stderr
-    return r.stdout.splitlines()
-
-
-def diferenca(jogo, pasta, inteira, quadro):
-    """Primeiro quadro em que a partida continuada difere da inteira, ou None."""
-    foto = pasta / f"{quadro:06}.foto"
-    continuada = resumos(jogo, "--load", foto)
-    esperada = inteira[quadro:]
-    assert len(continuada) == len(esperada), (quadro, len(continuada))
-    return next((q for q, (a, b) in enumerate(zip(continuada, esperada), quadro) if a != b), None)
-
-
-class Estado(unittest.TestCase):
-    def setUp(self):
-        pasta = tempfile.TemporaryDirectory(dir=EXE.parent)
-        self.addCleanup(pasta.cleanup)
-        self.pasta = Path(pasta.name)
-
+class Estado(ComPasta):
     def jogo(self, regras=None, componentes=None):
-        """Cópia do jogo de prova, com um dos arquivos trocado."""
-        pasta = self.pasta / "jogo da maré"
-        shutil.copytree(JOGO, pasta, dirs_exist_ok=True)
-        for nome, texto in (("game.luau", regras), ("components.luau", componentes)):
-            if texto is not None:
-                (pasta / nome).write_text(texto, encoding="utf8")
-        return pasta
+        return self.copia("barcos", regras, componentes)
 
     def test_partida_repetida(self):
-        partida = resumos(JOGO)
+        partida = resumos(JOGO, "--tape", FITA)
         self.assertEqual(len(partida), QUADROS + 1)
-        self.assertEqual(partida, resumos(JOGO))
+        self.assertEqual(partida, resumos(JOGO, "--tape", FITA))
         self.assertEqual(partida[-1], f"{QUADROS} {RESUMO}")
-        self.assertNotEqual(partida[-1], resumos(JOGO, "--seed", 2)[-1])
+        self.assertNotEqual(partida[-1], resumos(JOGO, "--tape", FITA, "--seed", 2)[-1])
 
     def test_foto_de_todo_quadro_continua_igual(self):
-        inteira = resumos(JOGO, "--photos", self.pasta)
+        inteira = resumos(JOGO, "--tape", FITA, "--photos", self.pasta)
         fotos = range(0, QUADROS + 1, SALTO)
-        with ThreadPoolExecutor(4) as grupo:
-            achadas = grupo.map(lambda q: diferenca(JOGO, self.pasta, inteira, q), fotos)
-            self.assertEqual([(q, d) for q, d in zip(fotos, achadas) if d is not None], [])
+        self.assertEqual(diferencas(fotos, lambda q: diferenca(JOGO, self.pasta, inteira, q, "--tape", FITA)), [])
 
     def test_estado_escondido_no_script_aparece(self):
         regras = (JOGO / "game.luau").read_text(encoding="utf8")
         regras = regras.replace("local names", "local count = 0\nlocal names", 1).replace(
             "\t\tshoot()\n", "\t\tshoot()\n\t\tcount += 1\n\t\tif count == 200 then state.score += 1 end\n", 1)
         jogo = self.jogo(regras)
-        inteira = resumos(jogo, "--photos", self.pasta)
-        self.assertEqual(diferenca(jogo, self.pasta, inteira, 100), 200)
+        inteira = resumos(jogo, "--tape", FITA, "--photos", self.pasta)
+        self.assertEqual(diferenca(jogo, self.pasta, inteira, 100, "--tape", FITA), 200)
 
     def test_foto_recusada(self):
         foto = self.pasta / "a.foto"

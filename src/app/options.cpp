@@ -40,13 +40,17 @@ Result<bool> parseValued(Options& options, std::string_view name, std::string_vi
     options.*option.target = value;
     return true;
   }
-  if (name != "--steps" && name != "--seed") return false;
+  if (name != "--steps" && name != "--seed" && name != "--threads") return false;
   const auto number = parseNumber(name, value);
   if (!number) return std::unexpected(number.error());
   if (name == "--steps") {
     options.steps = *number;
-  } else {
+  } else if (name == "--seed") {
     options.seed = *number;
+  } else if (*number >= 1 && *number <= 64) {
+    options.threads = *number;
+  } else {
+    return std::unexpected(Error{"--threads vai de 1 a 64"});
   }
   return true;
 }
@@ -70,7 +74,7 @@ Result<Options> parseOptions(std::span<const std::string_view> args) {
       options.game = arg;
     } else {
       const bool last = i + 1 == args.size();
-      const auto known = parseValued(options, arg, last ? "0" : args[i + 1]);
+      const auto known = parseValued(options, arg, last ? "1" : args[i + 1]);
       if (!known) return std::unexpected(known.error());
       if (!*known)
         return std::unexpected(Error{std::format("opção desconhecida: {}. Veja adam --help", arg)});
@@ -93,6 +97,7 @@ std::string_view helpText() {
          "  --tape FITA     joga a partida gravada, um JSON por linha\n"
          "  --steps N       para no quadro N; sem isso, no fim da fita\n"
          "  --seed N        semente dos sorteios de uma partida nova (padrão: 1)\n"
+         "  --threads N     threads da física; não muda o resultado (padrão: 1)\n"
          "  --load FOTO     continua da foto, no mesmo ponto da fita\n"
          "  --save FOTO     grava a foto do último quadro\n"
          "  --photos PASTA  grava uma foto por quadro\n"

@@ -2,8 +2,8 @@
 local names = { "Aurora", "Maré", "Coral" }
 
 local function launch()
-	spawn("body", "boat", {
-		at = vector.create(random(-20, 20), 0, random(-20, 20)),
+	spawn("drift", "boat", {
+		place = vector.create(random(-20, 20), 0, random(-20, 20)),
 		name = names[random(1, #names)],
 	})
 end
@@ -22,15 +22,15 @@ local function aim(boat, boats)
 end
 
 local function sail(input)
-	local boats = each("boat", "body")
+	local boats = each("boat", "drift")
 	local wind = if input.right then 0.02 elseif input.left then -0.02 else 0
 	for _, boat in boats do
 		aim(boat, boats)
-		local toward = boat.target.at - boat.at
-		boat.speed = boat.speed * 0.98 + toward * 0.0005 + vector.create(wind, 0, 0)
-		boat.at += boat.speed
+		local toward = boat.target.place - boat.place
+		boat.pace = boat.pace * 0.98 + toward * 0.0005 + vector.create(wind, 0, 0)
+		boat.place += boat.pace
 		if random() < 0.03 then
-			spawn("body", "shot", { at = boat.at, speed = toward * 0.05, left = 40, owner = boat })
+			spawn("drift", "shot", { place = boat.place, pace = toward * 0.05, left = 40, owner = boat })
 		end
 	end
 end
@@ -58,15 +58,15 @@ local function hit(boat, shot)
 end
 
 local function shoot()
-	for _, shot in each("shot", "body") do
-		shot.at += shot.speed
+	for _, shot in each("shot", "drift") do
+		shot.place += shot.pace
 		shot.left -= 1
 		if shot.left <= 0 then
 			shot:destroy()
 			continue
 		end
-		for _, boat in each("boat", "body") do
-			if boat ~= shot.owner and vector.magnitude(boat.at - shot.at) < 1 then
+		for _, boat in each("boat", "drift") do
+			if boat ~= shot.owner and vector.magnitude(boat.place - shot.place) < 1 then
 				hit(boat, shot)
 				break
 			end

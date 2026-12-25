@@ -20,6 +20,7 @@ endif()
 # Valem também para as dependências: por isso vêm antes delas.
 include(cmake/opcoes.cmake)
 include(cmake/dependencias.cmake)
+include(cmake/contas.cmake)
 add_subdirectory(src)
 
 enable_testing()
