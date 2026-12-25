@@ -28,6 +28,9 @@ app = ["base", "plataforma", "estado", "jogo", "som", "gpu", "render", "interfac
 "luacode.h" = ["script"]
 "nlohmann/" = ["jogo"]
 "Jolt/" = ["fisica"]
+"SDL3/" = ["plataforma"]
+"lodepng.h" = ["base"]
+"shaders/" = ["render"]
 
 [limites]
 linhas_por_arquivo = 600
