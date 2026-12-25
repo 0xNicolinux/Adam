@@ -1,5 +1,7 @@
 # Escolhas técnicas
 
+> **Descreve a 2.0**, que está na branch `main`. A 3.0 está sendo reescrita: veja o [plano](plano-3.0.md).
+
 Revisão de dezembro de 2026, feita para a reescrita 1.0.
 
 ## O que a Adam precisa
@@ -22,12 +24,12 @@ A decisão saiu destes requisitos, que não são os de um estúdio com editor:
 | [Box2D](https://github.com/erincatto/box2d) | 3.2 | MIT | corpos rígidos, com resultado determinístico |
 | [nlohmann/json](https://github.com/nlohmann/json) | 3.12 | MIT | cena, saves e protocolo do agente |
 | [stb_image](https://github.com/nothings/stb) | 2.34 | domínio público ou MIT | PNG e JPG (embutido) |
-| [earcut.hpp](https://github.com/mapbox/earcut.hpp) | 3.2.5 | [ISC](../src/third_party/earcut/LICENSE) | triangulação de polígonos (embutido) |
-| [bc7enc](https://github.com/richgel999/bc7enc_rdo) | b943862 | [MIT ou domínio público](../src/third_party/bc7enc/LICENSE) | comprime as folhas do palco em BC7 (embutido, só na ferramenta `folhas`) |
-| [SMAA](https://github.com/iryoku/smaa) | 2.8 | [MIT](../src/third_party/smaa/LICENSE) | antisserrilhado do palco: detecção de bordas e tabelas de área (embutido) |
-| [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic) | | [OFL 1.1](../src/fonts/OFL.txt) | fonte padrão (embutida) |
+| [earcut.hpp](https://github.com/mapbox/earcut.hpp) | 3.2.5 | [ISC](https://github.com/0xNicolinux/Adam/blob/main/src/third_party/earcut/LICENSE) | triangulação de polígonos (embutido) |
+| [bc7enc](https://github.com/richgel999/bc7enc_rdo) | b943862 | [MIT ou domínio público](https://github.com/0xNicolinux/Adam/blob/main/src/third_party/bc7enc/LICENSE) | comprime as folhas do palco em BC7 (embutido, só na ferramenta `folhas`) |
+| [SMAA](https://github.com/iryoku/smaa) | 2.8 | [MIT](https://github.com/0xNicolinux/Adam/blob/main/src/third_party/smaa/LICENSE) | antisserrilhado do palco: detecção de bordas e tabelas de área (embutido) |
+| [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic) | | [OFL 1.1](https://github.com/0xNicolinux/Adam/blob/main/src/fonts/OFL.txt) | fonte padrão (embutida) |
 
-Versões e SHA-256 ficam em [cmake/dependencias.cmake](../cmake/dependencias.cmake). Lua, JSON e Box2D são sempre os baixados, porque uma versão diferente mudaria a simulação. Ao distribuir um executável, inclua os avisos de licença dessas bibliotecas; `tools/empacotar.py` já faz isso.
+Versões e SHA-256 ficam em [cmake/dependencias.cmake](https://github.com/0xNicolinux/Adam/blob/main/cmake/dependencias.cmake). Lua, JSON e Box2D são sempre os baixados, porque uma versão diferente mudaria a simulação. Ao distribuir um executável, inclua os avisos de licença dessas bibliotecas; `tools/empacotar.py` já faz isso.
 
 ## O que ficou de fora
 

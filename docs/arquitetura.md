@@ -1,5 +1,7 @@
 # Arquitetura
 
+> **Descreve a 2.0**, que está na branch `main`. A 3.0 está sendo reescrita: veja o [plano](plano-3.0.md).
+
 ## Camadas
 
 Cada camada só conhece as de cima.
@@ -24,7 +26,7 @@ Na janela, `Clock` decide quantos passos cabem no tempo que passou, e um atraso 
 ## O que mantém o replay
 
 - Lua, JSON e Box2D têm versão fixa e compilam junto.
-- A semente de hash e o pivô de `table.sort` do Lua são fixos ([lua_fixo.c](../src/core/lua_fixo.c)), e `pairs` tem ordem definida.
+- A semente de hash e o pivô de `table.sort` do Lua são fixos ([lua_fixo.c](https://github.com/0xNicolinux/Adam/blob/main/src/core/lua_fixo.c)), e `pairs` tem ordem definida.
 - Não há relógio, arquivo nem sorteio fora do estado.
 - O mundo do Box2D é refeito a cada passo a partir do estado, então um save no meio de uma queda continua igual. O preço é não reaproveitar os contatos do quadro anterior.
 

@@ -1,5 +1,7 @@
 # Criar e revisar jogos
 
+> **Descreve a 2.0**, que está na branch `main`. A 3.0 está sendo reescrita: veja o [plano](plano-3.0.md).
+
 Execute os comandos na raiz, com a engine [compilada](../README.md#compilar). Os jogos ficam **fora deste repositório**, por exemplo em `../adam-jogos/`. Só testes descartáveis vão em `build/`.
 
 ## Comece pelo briefing

@@ -1,5 +1,7 @@
 # API Lua
 
+> **Descreve a 2.0**, que está na branch `main`. A 3.0 está sendo reescrita: veja o [plano](plano-3.0.md).
+
 Uma pasta de jogo:
 
 | Arquivo | Papel |
@@ -84,7 +86,7 @@ Para menus, saltos e turnos, use `local tap = adam.edges(s, input)` uma vez por 
 
 ## adam.*: entidades e números
 
-Vale em game.lua e, para contas, também em draw.lua. O código está em [src/api](../src/api).
+Vale em game.lua e, para contas, também em draw.lua. O código está em [src/api](https://github.com/0xNicolinux/Adam/blob/main/src/api).
 
 | Função | Efeito |
 |---|---|
@@ -151,7 +153,7 @@ end
 
 A velocidade fica em `e.body`, em px/s. O resto fica em `e.move`: `state` (idle, run, jump, fall, wall, dash), `face`, `ground`, `wall`, `crushed` e `did`, com o que aconteceu neste passo (jump, wall, dash, land).
 
-Os ajustes usam blocos de `unit` pixels: `run`, `jump` (altura), `rise` (quadros até o topo), `dash`, `dashes` (0 desliga), `wall=false`. As dez tolerâncias também são ajustes, e 0 desliga cada uma: `coyote`, `buffer`, `apex`, `corner`, `dash_corner`, `pop`, `lift`, `wall_reach`, `super_reach` e `regret`. A lista completa, com os valores, está em [corpo.lua](../src/api/corpo.lua). O modelo `platformer` usa tudo.
+Os ajustes usam blocos de `unit` pixels: `run`, `jump` (altura), `rise` (quadros até o topo), `dash`, `dashes` (0 desliga), `wall=false`. As dez tolerâncias também são ajustes, e 0 desliga cada uma: `coyote`, `buffer`, `apex`, `corner`, `dash_corner`, `pop`, `lift`, `wall_reach`, `super_reach` e `regret`. A lista completa, com os valores, está em [corpo.lua](https://github.com/0xNicolinux/Adam/blob/main/src/api/corpo.lua). O modelo `platformer` usa tudo.
 
 ## adam.*: fases do LDtk
 
@@ -351,7 +353,7 @@ vignette(0.4)
 
 ### Palco
 
-Cena de 2D com profundidade, iluminada na placa de vídeo: figuras viradas para a câmera, com mapas de relevo e material, sobre um chão em grade, com sombra, água, nuvens, névoa e acabamento de cinema. A jogabilidade continua no plano `z = 0`. Precisa de `"screen": {"stage": true}`. Há um exemplo curto em [tests/palco.py](../tests/palco.py).
+Cena de 2D com profundidade, iluminada na placa de vídeo: figuras viradas para a câmera, com mapas de relevo e material, sobre um chão em grade, com sombra, água, nuvens, névoa e acabamento de cinema. A jogabilidade continua no plano `z = 0`. Precisa de `"screen": {"stage": true}`. Há um exemplo curto em [tests/palco.py](https://github.com/0xNicolinux/Adam/blob/main/tests/palco.py).
 
 `stage(opções, fn)` desenha a cena no lugar da tela inteira; o que vier depois, como o HUD, fica por cima. x é para a frente, y para cima e z para a câmera. Cor aceita `0xRRGGBB` ou `{r,g,b}` linear, que pode passar de 1.
 

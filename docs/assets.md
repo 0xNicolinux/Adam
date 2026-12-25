@@ -1,5 +1,7 @@
 # Assets
 
+> **Descreve a 2.0**, que está na branch `main`. A 3.0 está sendo reescrita: veja o [plano](plano-3.0.md).
+
 Escolha pelo briefing, não pelo que já está à mão. Os pacotes da Kenney têm um estilo próprio; quando destoar, desenhe por código, gere ou peça arte ao usuário.
 
 ## Acervo

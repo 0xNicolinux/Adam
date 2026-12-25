@@ -1,6 +1,8 @@
 <p align="center"><img src="docs/media/adam.png" alt="Logo da Adam: maçã desenhada em caracteres" width="220"></p>
 
-# Adam 2.0
+# Adam
+
+> **Esta é a branch da 3.0, em reescrita.** O programa ainda não abre jogos. Para usar a Adam hoje, vá à [branch `main`](https://github.com/0xNicolinux/Adam/tree/main), com a 2.0. O que muda e em que ordem está no [plano da 3.0](docs/plano-3.0.md). O restante desta página descreve a 2.0, menos a seção Compilar.
 
 Engine de jogos 2D feita para agentes. Um agente cria o jogo, joga sem abrir janela, confere o resultado e entrega capturas para uma pessoa avaliar.
 
@@ -35,15 +37,14 @@ O jogo é um projeto à parte e não está neste repositório. Ele e as imagens 
 
 ## Compilar
 
-Precisa de CMake 3.24, um compilador C++20 e Python 3. As bibliotecas são baixadas com versão e SHA-256 fixos. Se o sistema já tiver SDL3 3.4, SDL3_ttf e SDL3_mixer 3.2, elas são usadas.
+Precisa de CMake 3.28, Ninja, Clang 20 ou mais novo e Python 3.11. As bibliotecas são baixadas com versão e SHA-256 fixos.
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
+bash scripts/check.sh                    # Linux: tudo o que precisa passar
+cmake --preset dev && cmake --build build/dev && ctest --test-dir build/dev
 ```
 
-Num Linux sem SDL3, instale antes os pacotes de desenvolvimento listados em [linux.yml](.github/workflows/linux.yml), senão a SDL compila sem janela ou sem som. No Windows os comandos são os mesmos; com Visual Studio, acrescente `--config Release` ao segundo e `-C Release` ao terceiro.
+No Windows, use o preset `windows` em um terminal do Visual Studio que tenha o Clang, como faz o [windows.yml](.github/workflows/windows.yml). Os módulos e o que cada um pode enxergar estão em [camadas.toml](camadas.toml); as dependências, em [docs/decisoes](docs/decisoes/README.md).
 
 ## Começar um jogo
 

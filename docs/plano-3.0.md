@@ -1,6 +1,6 @@
 # Plano da Adam 3.0
 
-**Situação: plano fechado em 23 de dezembro de 2026.** Nenhum código da 3.0 foi escrito. A execução começa pela etapa 0, quando o Nícolas pedir.
+**Situação: em execução desde 25 de dezembro de 2026.** Etapa 0 feita no Linux; falta vê-la passar no GitHub.
 
 A 3.0 é uma engine nova: 2D, 2.5D e 3D na mesma cena, com um renderizador, uma física e um jeito só de guardar o estado. A prova é um jogo de surf 3D com cara de filme de animação, e depois o Beyond the Horizon portado.
 

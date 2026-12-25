@@ -4,16 +4,11 @@ permissions:
   contents: read
 jobs:
   engine:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
+      # Histórico completo: as regras conferem os commits que ainda não estão na main.
       - uses: actions/checkout@v4
-      # O Ubuntu 24.04 não tem SDL3: ela é compilada junto, com janela X11/Wayland e som.
-      - run: >
-          sudo apt-get update && sudo apt-get install -y ffmpeg pkg-config libasound2-dev libpulse-dev
-          libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev
-          libxkbcommon-dev libwayland-dev wayland-protocols libegl-dev libgles-dev libdrm-dev libgbm-dev
-          libdbus-1-dev libudev-dev libvulkan1 mesa-vulkan-drivers
-      # A máquina não tem placa: a Mesa faz o Vulkan no processador. Sem ele, os testes de desenho falham em vez de pular.
+        with:
+          fetch-depth: 0
+      - run: clang --version && clang-format --version && clang-tidy --version
       - run: bash scripts/check.sh
-        env:
-          ADAM_VULKAN: 1

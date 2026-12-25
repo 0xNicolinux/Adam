@@ -1,0 +1,49 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {"CMAKE_EXPORT_COMPILE_COMMANDS": "ON"}
+    },
+    {
+      "name": "linux",
+      "hidden": true,
+      "inherits": "base",
+      "condition": {"type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux"},
+      "cacheVariables": {"CMAKE_C_COMPILER": "clang", "CMAKE_CXX_COMPILER": "clang++"}
+    },
+    {
+      "name": "dev",
+      "displayName": "Desenvolvimento: otimizado, com verificações",
+      "inherits": "linux",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "RelWithDebInfo", "ADAM_VERIFICA": "ON"}
+    },
+    {
+      "name": "memoria",
+      "displayName": "Caça erros de memória e comportamento indefinido",
+      "inherits": "linux",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "Debug", "ADAM_VERIFICA": "ON", "ADAM_SANITIZE": "ON"}
+    },
+    {
+      "name": "release",
+      "displayName": "Entrega",
+      "inherits": "linux",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "Release"}
+    },
+    {
+      "name": "windows",
+      "displayName": "Entrega no Windows, em um terminal do Visual Studio",
+      "inherits": "base",
+      "condition": {"type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows"},
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_COMPILER": "clang-cl",
+        "CMAKE_CXX_COMPILER": "clang-cl",
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded"
+      }
+    }
+  ]
+}

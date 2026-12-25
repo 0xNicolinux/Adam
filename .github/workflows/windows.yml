@@ -4,32 +4,15 @@ permissions:
   contents: read
 jobs:
   engine:
-    runs-on: windows-latest
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: cmd
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      # MultiThreaded embute o runtime da Microsoft: quem baixa o jogo não instala nada.
-      - run: cmake -S . -B build -A x64 -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DCMAKE_POLICY_DEFAULT_CMP0091=NEW
-      - run: cmake --build build --config Release --parallel
-      - run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
-      # O clique duplo de verdade: ShellExecute, sem terminal, num caminho com espaço e acento.
-      - name: Pacote abre com dois cliques
-        shell: pwsh
-        run: |
-          python tools/empacotar.py templates/platformer --exe build/Release/adam.exe --out pacote.zip
-          Expand-Archive pacote.zip "é um teste"
-          $exe = Get-ChildItem "é um teste" -Recurse -Filter *.exe | Select-Object -First 1
-          $p = Start-Process -FilePath $exe.FullName -PassThru
-          Start-Sleep 8
-          $p.Refresh()
-          if ($p.HasExited) { throw "fechou sozinho, código $($p.ExitCode)" }
-          # Esta máquina não tem Vulkan: o esperado é o aviso, e os testes de desenho são pulados (a do Linux os roda).
-          "janela: $($p.MainWindowTitle)"
-          Stop-Process $p
-      - uses: actions/upload-artifact@v4
-        with:
-          name: adam-windows
-          path: build/Release/adam.exe
-          if-no-files-found: error
+      # O clang-cl usa a biblioteca padrão e o SDK do Visual Studio: o vcvars64 diz onde estão.
+      - run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          cmake --preset windows || exit /b 1
+          cmake --build build/windows || exit /b 1
+          ctest --test-dir build/windows --output-on-failure --no-tests=error

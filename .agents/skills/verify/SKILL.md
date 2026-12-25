@@ -13,17 +13,20 @@ uma vez, no final. Não repita o que já passou.
 ## Engine
 
 ```sh
-cmake --build build --parallel && ctest --test-dir build --output-on-failure -R '^desenho$'
+cmake --build build/dev && ctest --test-dir build/dev --output-on-failure -R '^unidade$'
 bash scripts/check.sh     # tudo, uma vez, no final
 ```
 
-`ctest --test-dir build -N` lista os nomes. O `ctest` usa o executável que já existe, então compile
-antes. O `check.sh` configura, compila, testa e confere as skills.
+`ctest --test-dir build/dev -N` lista os nomes. O `ctest` usa o executável que já existe, então compile
+antes. O `check.sh` confere regras e formato, compila e testa os presets `dev` e `memoria` e roda o
+clang-tidy. Os testes `plantado_*` contêm erros de propósito: passam quando a barreira os reprova.
 
-A suíte não abre janela nem dispositivo de som. Mudou `src/app/player.cpp`, `clock.hpp` ou
-`input.cpp`? Diga no relato que a janela não foi conferida, ou peça ao usuário para abri-la.
+A suíte não abre janela nem dispositivo de som. Mudou o código da janela? Diga no relato que ela não
+foi conferida, ou peça ao usuário para abri-la.
 
-## Jogo
+## Jogo (2.0)
+
+A 3.0 ainda não abre jogos; estes comandos usam o executável da `main`.
 
 ```sh
 python3 tools/adam.py check ../adam-jogos/nome --shot
