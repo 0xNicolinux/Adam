@@ -14,6 +14,7 @@ state.lens = 0  -- câmera sem perspectiva, para 2D e 2.5D
 ```sh
 build/dev/adam PASTA                                     # janela
 build/dev/adam PASTA --headless --steps 60 --shot a.png  # captura
+build/dev/adam PASTA --headless --steps 360 --shots build/v  # um PNG por quadro, para vídeo
 build/dev/adam PASTA --headless --shot a.png --show shadows --validate
 ```
 
@@ -34,9 +35,12 @@ Os campos de `look`, `lamp`, `view` e `sky` estão em [visual.cpp](../../src/est
 - A imagem lida da janela é idêntica, byte a byte, à da captura.
 - Um sprite e a face de uma caixa no mesmo lugar recebem a mesma luz do sol e de uma lâmpada, com diferença de no máximo 1 em 255.
 - Sprite faz sombra em malha, malha faz sombra em sprite, e a parte vazada do sprite deixa a luz passar.
+- A sombra acompanha objetos e lâmpadas que se movem, no mesmo quadro, e some com eles.
 - Cada passada parece a sua referência em `tests/imagens/`.
 
-O teste usa a janela sem tela do SDL, que passa pelo mesmo código, mas não pelo compositor do sistema.
+O teste usa a janela sem tela do SDL, que passa pelo mesmo código, mas não pelo compositor do sistema. Em 25/12/2026, uma janela de verdade no Hyprland também deu a mesma imagem, byte a byte.
+
+Para ver sombras em movimento, com física: `build/dev/adam tests/jogos/vultos`.
 
 ## Limites
 

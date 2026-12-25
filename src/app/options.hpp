@@ -24,6 +24,7 @@ struct Options {
   std::uint64_t threads = 1;  // da física
   bool hashes = false;
   std::string shot;            // PNG do último quadro
+  std::string shots;           // pasta que recebe um PNG por quadro
   std::string show = "tones";  // etapa do desenho que aparece
   Extent size{.width = 1280, .height = 720};
   bool validate = false;  // validação do Vulkan

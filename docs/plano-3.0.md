@@ -203,7 +203,7 @@ As etapas 1, 2 e 3 não dependem umas das outras. O jogo de surf começa pelo br
 
 **Etapa 2, resultado:** o Jolt serve ao 2D e ao 3D, e o Box2D não volta. As pilhas ficam de pé por 60 s mesmo sem dormir, e uma foto de cada um dos 601 quadros, com bonecos articulados e corpos criados no meio, continua idêntica com 1 e 8 threads. Seno e potência agora vêm da engine, não do sistema. Detalhes e limites em [fisica.md](decisoes/fisica.md).
 
-**Etapa 3, resultado:** sprite, malhas e lâmpada dividem um shader só, com a mesma luz e sombra, e a mesma cena sai em 2D, 2.5D e 3D só trocando a câmera. A imagem lida da janela é idêntica, byte a byte, à da captura, sem nenhum aviso da validação. Isso foi conferido com a janela sem tela do SDL, na RX 9060 XT e no Vulkan por software. Detalhes e limites em [imagem.md](decisoes/imagem.md).
+**Etapa 3, resultado:** sprite, malhas e lâmpada dividem um shader só, com a mesma luz e sombra, e a mesma cena sai em 2D, 2.5D e 3D só trocando a câmera. A imagem lida da janela é idêntica, byte a byte, à da captura, sem nenhum aviso da validação. Isso foi conferido em uma janela no Hyprland e, nos testes, com a janela sem tela do SDL, na RX 9060 XT e no Vulkan por software. Detalhes e limites em [imagem.md](decisoes/imagem.md).
 
 ## Riscos
 

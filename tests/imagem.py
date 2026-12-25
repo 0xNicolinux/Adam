@@ -159,6 +159,34 @@ class Imagem(unittest.TestCase):
                 self.assertLess(sum(erros) / len(erros), 1)
                 self.assertLess(sum(e > 24 for e in erros) / len(erros), 0.01)
 
+    def test_sombra_acompanha_quem_se_move(self):
+        # A caixa anda, some e a lâmpada troca de lado: a sombra na parede precisa ir junto em cada quadro.
+        jogo = self.pasta / "palco"
+        shutil.copytree(LUZES, jogo)
+        (jogo / "components.luau").write_text(
+            "return { state = { box = entity, bulb = entity } }", encoding="utf8")
+        objeto = """
+state.sunLight = vector.zero
+spawn("look", { model = "box", at = vector.create(0, 0, -1.5), scale = vector.create(9, 9, 1), tint = vector.create(0.5, 0.5, 0.5) })
+state.box = spawn("look", { model = "box", at = vector.create(-1, 0, 0), scale = vector.create(0.4, 0.4, 0.4) })
+state.bulb = spawn("lamp", { at = vector.create(-1, 0, 3), power = 12, reach = 20 })"""
+        regras = PALCO.format(objeto=objeto, sol="0, 0, 1").replace("step = function() end", """step = function()
+local f = frame()
+if f == 0 then state.box.at = vector.create(1, 0, 0) state.bulb.at = vector.create(1, 0, 3) end
+if f == 1 then state.bulb.at = vector.create(3, 0, 3) end
+if f == 2 then state.box:destroy() end
+end""")
+        (jogo / "game.luau").write_text(regras, encoding="utf8")
+        r = self.roda(jogo, "--headless", "--show", "surfaces", "--steps", 3, "--shots", self.pasta / "f")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        # Nesta escala, 1 m são 67,5 pontos e o centro é 240. Pontos da parede ao lado da caixa, que tem 27.
+        onde = {"antes": 240 - 67 - 16, "depois": 240 + 67 + 16, "outro lado": 240 + 67 - 40}
+        escuro = []
+        for quadro in range(4):
+            linha = le_png(self.pasta / f"f/{quadro:06}.png")[2][135]
+            escuro.append([nome for nome, x in onde.items() if linha[x][0] < 100])
+        self.assertEqual(escuro, [["antes"], ["depois"], ["outro lado"], []])
+
     def test_erros_dizem_o_que_corrigir(self):
         casos = {
             'spawn("look", { model = "casa" })': "modelo desconhecido: casa",

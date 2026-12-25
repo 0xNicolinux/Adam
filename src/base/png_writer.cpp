@@ -18,6 +18,10 @@ Result<std::vector<std::byte>> writePng(const Image& image) {
   // Sempre com quatro canais. Por padrão ele escolhe paleta ou cinza conforme a imagem.
   lodepng::State state;
   state.encoder.auto_convert = 0;
+  // Busca curta por repetições: várias vezes mais rápido, por um arquivo um pouco maior.
+  state.encoder.zlibsettings.windowsize = 512;
+  state.encoder.zlibsettings.nicematch = 16;
+  state.encoder.zlibsettings.lazymatching = 0;
   const unsigned code = lodepng::encode(file, image.rgba, image.extent.width, image.extent.height, state);
   if (code != 0) {
     return std::unexpected(Error{std::format("não consegui montar o PNG ({})", lodepng_error_text(code))});

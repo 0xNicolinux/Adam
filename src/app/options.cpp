@@ -19,11 +19,9 @@ struct TextOption {
   std::string_view name;
   std::string Options::* target;
 };
-constexpr TextOption textOptions[] = {{"--tape", &Options::tape},
-                                      {"--load", &Options::load},
-                                      {"--save", &Options::save},
-                                      {"--photos", &Options::photos},
-                                      {"--shot", &Options::shot}};
+constexpr TextOption textOptions[] = {{"--tape", &Options::tape}, {"--load", &Options::load},
+                                      {"--save", &Options::save}, {"--photos", &Options::photos},
+                                      {"--shot", &Options::shot}, {"--shots", &Options::shots}};
 
 constexpr std::uint64_t maxSide = 8192;
 
@@ -123,6 +121,7 @@ std::string_view helpText() {
          "  --save FOTO     grava a foto do último quadro\n"
          "  --photos PASTA  só sem janela: grava uma foto por quadro\n"
          "  --shot PNG      grava a imagem do último quadro\n"
+         "  --shots PASTA   só sem janela: grava a imagem de cada quadro\n"
          "  --size LxA      tamanho da janela ou da imagem (padrão: 1280x720)\n"
          "  --show ETAPA    mostra tones (final), surfaces (luz) ou shadows (sombras)\n"
          "  --validate      confere cada uso do Vulkan; um aviso vira erro\n"
