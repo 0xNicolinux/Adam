@@ -59,13 +59,16 @@ Result<bool> parseValued(Options& options, std::string_view name, std::string_vi
     options.show = value;
     return true;
   }
-  if (name != "--steps" && name != "--seed" && name != "--threads") return false;
+  if (name != "--steps" && name != "--seed" && name != "--threads" && name != "--scale") return false;
   const auto number = parseNumber(name, value);
   if (!number) return std::unexpected(number.error());
   if (name == "--steps") {
     options.steps = *number;
   } else if (name == "--seed") {
     options.seed = *number;
+  } else if (name == "--scale") {
+    if (*number < 50 || *number > 100) return std::unexpected(Error{"--scale vai de 50 a 100"});
+    options.scale = *number;
   } else if (*number >= 1 && *number <= 64) {
     options.threads = *number;
   } else {
@@ -123,6 +126,7 @@ std::string_view helpText() {
          "  --shot PNG      grava a imagem do último quadro\n"
          "  --shots PASTA   só sem janela: grava a imagem de cada quadro\n"
          "  --size LxA      tamanho da janela ou da imagem (padrão: 1280x720)\n"
+         "  --scale N       calcula a imagem com N% do lado e a amplia; mais leve (padrão: 100)\n"
          "  --show ETAPA    mostra tones (final), shapes (tudo em cinza), surfaces (luz) ou shadows\n"
          "  --validate      confere cada uso do Vulkan; um aviso vira erro\n"
          "  --hashes        só sem janela: mostra o quadro e o resumo do estado, um por linha\n"

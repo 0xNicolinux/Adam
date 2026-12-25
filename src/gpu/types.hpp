@@ -2,12 +2,14 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <vector>
 
 namespace adam {
 
 enum class Format : std::uint8_t {
-  color,  // 8 bits por canal, já na curva da tela
-  hdr,    // luz de verdade, sem teto, em 16 bits
+  color,   // 8 bits por canal, já na curva da tela
+  hdr,     // luz de verdade, sem teto, em 16 bits
+  motion,  // dois números com sinal: quanto cada ponto andou na tela
   depth
 };
 
@@ -31,10 +33,12 @@ struct PipelineSpec {
   std::span<const std::uint32_t> code;  // SPIR-V
   const char* vertex;
   const char* fragment;
-  std::optional<Format> color;
+  std::vector<Format> colors;
   std::optional<Format> depth;
   // Mistura com o que já está lá, na proporção do alfa, e não esconde o que vier depois.
   bool blend = false;
+  // Quantas das cores ele pinta, a partir da primeira. As outras ficam como estavam.
+  std::uint32_t paints = 8;
 };
 
 }  // namespace adam

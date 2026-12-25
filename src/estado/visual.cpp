@@ -53,7 +53,8 @@ std::vector<ComponentSpec> visualComponents() {
         {"toward", Vec3{}},
         {"lens", 40.0},  // abertura vertical em graus; 0 = sem perspectiva, para 2D
         {"span", 10.0},  // sem perspectiva: altura visível, em metros
-        {"exposure", 1.0}}},
+        {"exposure", 1.0},
+        {"antialias", true}}},  // falso só em pixel art puro, em que cada degrau é de propósito
       {"sky",
        {{"sunFrom", Vec3{0.4F, 1, 0.6F}},  // direção de onde vem o sol
         {"sunLight", Vec3{2, 1.9F, 1.7F}},

@@ -20,17 +20,21 @@ class Picture {
   // A onda, se houver, precisa durar mais que o desenho.
   static Result<Picture> open(const Options& options, const WaveShape* wave, const Window* window);
 
-  Result<void> draw(const World& world, Extent size) { return renderer_.draw(world, size, show_); }
+  // part: em que ponto entre o passo anterior, 0, e o mais novo, 1.
+  Result<void> draw(const World& world, Extent size, float part = 1) {
+    how_.part = part;
+    return renderer_.draw(world, size, how_);
+  }
   // Desenha e grava o que foi mostrado.
   Result<void> save(const World& world, Extent size, const std::string& file);
 
  private:
-  Picture(std::unique_ptr<Gpu> gpu, Renderer renderer, Show show)
-      : gpu_(std::move(gpu)), renderer_(std::move(renderer)), show_(show) {}
+  Picture(std::unique_ptr<Gpu> gpu, Renderer renderer, DrawOptions how)
+      : gpu_(std::move(gpu)), renderer_(std::move(renderer)), how_(how) {}
 
   std::unique_ptr<Gpu> gpu_;  // o renderer guarda o endereço
   Renderer renderer_;
-  Show show_;
+  DrawOptions how_;
 };
 
 }  // namespace adam

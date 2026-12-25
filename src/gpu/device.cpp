@@ -39,15 +39,22 @@ T must(vkb::Result<T> result, const char* what) {
   return result.value();
 }
 
-VkSampler makeSampler(VkDevice device, VkFilter filter, VkSamplerAddressMode mode, bool compare) {
+VkSampler makeSampler(VkDevice device, VkFilter filter, bool compare) {
+  // Só a leitura lisa troca de nível e olha mais longe na direção em que a textura está deitada.
+  const bool levels = filter == VK_FILTER_LINEAR && !compare;
+  constexpr VkSamplerAddressMode mode = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
   const VkSamplerCreateInfo info{.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
                                  .magFilter = filter,
                                  .minFilter = filter,
+                                 .mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR,
                                  .addressModeU = mode,
                                  .addressModeV = mode,
                                  .addressModeW = mode,
+                                 .anisotropyEnable = levels ? VK_TRUE : VK_FALSE,
+                                 .maxAnisotropy = 8,
                                  .compareEnable = compare ? VK_TRUE : VK_FALSE,
-                                 .compareOp = VK_COMPARE_OP_GREATER_OR_EQUAL};
+                                 .compareOp = VK_COMPARE_OP_GREATER_OR_EQUAL,
+                                 .maxLod = levels ? VK_LOD_CLAMP_NONE : 0};
   VkSampler sampler = VK_NULL_HANDLE;
   check(vkCreateSampler(device, &info, nullptr, &sampler), "não consegui criar um leitor de textura");
   return sampler;
@@ -59,6 +66,8 @@ VkFormat vulkanFormat(Format format) {
   switch (format) {
     case Format::hdr:
       return VK_FORMAT_R16G16B16A16_SFLOAT;
+    case Format::motion:
+      return VK_FORMAT_R16G16_SFLOAT;
     case Format::depth:
       return VK_FORMAT_D32_SFLOAT;
     case Format::color:
@@ -135,8 +144,15 @@ void Device::openDevice(const vkb::Instance& instanceInfo) {
   v13.dynamicRendering = VK_TRUE;
   v13.shaderDemoteToHelperInvocation = VK_TRUE;
 
+  VkPhysicalDeviceFeatures basic{};
+  basic.samplerAnisotropy = VK_TRUE;
+  basic.independentBlend = VK_TRUE;
+
   vkb::PhysicalDeviceSelector selector(instanceInfo);
-  selector.set_minimum_version(1, 3).set_required_features_12(v12).set_required_features_13(v13);
+  selector.set_minimum_version(1, 3)
+      .set_required_features(basic)
+      .set_required_features_12(v12)
+      .set_required_features_13(v13);
   if (surface == VK_NULL_HANDLE) {
     selector.defer_surface_initialization().require_present(false);
   } else {
@@ -168,9 +184,9 @@ void Device::openDevice(const vkb::Instance& instanceInfo) {
 
 void Device::openTable() {
   // Na ordem de shaders/table.slang: liso, em pixels, sombra.
-  samplers_.push_back(makeSampler(handle, VK_FILTER_LINEAR, VK_SAMPLER_ADDRESS_MODE_REPEAT, false));
-  samplers_.push_back(makeSampler(handle, VK_FILTER_NEAREST, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, false));
-  samplers_.push_back(makeSampler(handle, VK_FILTER_LINEAR, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, true));
+  samplers_.push_back(makeSampler(handle, VK_FILTER_LINEAR, false));
+  samplers_.push_back(makeSampler(handle, VK_FILTER_NEAREST, false));
+  samplers_.push_back(makeSampler(handle, VK_FILTER_LINEAR, true));
   std::vector<VkDescriptorSetLayoutBinding> bindings = {{.binding = 0,
                                                          .descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
                                                          .descriptorCount = maxTextures,
@@ -265,13 +281,13 @@ Buffer Device::createBuffer(VkDeviceSize size, VkBufferUsageFlags usage, bool ma
   return buffer;
 }
 
-Texture Device::createTexture(Extent extent, Format format, VkImageUsageFlags usage) {
+Texture Device::createTexture(Extent extent, Format format, VkImageUsageFlags usage, std::uint32_t levels) {
   if (freeSlots_.empty()) throw VulkanError("texturas demais ao mesmo tempo");
   const VkImageCreateInfo info{.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
                                .imageType = VK_IMAGE_TYPE_2D,
                                .format = vulkanFormat(format),
                                .extent = {extent.width, extent.height, 1},
-                               .mipLevels = 1,
+                               .mipLevels = levels,
                                .arrayLayers = 1,
                                .samples = VK_SAMPLE_COUNT_1_BIT,
                                .tiling = VK_IMAGE_TILING_OPTIMAL,
@@ -285,7 +301,7 @@ Texture Device::createTexture(Extent extent, Format format, VkImageUsageFlags us
                                    .image = texture.handle,
                                    .viewType = VK_IMAGE_VIEW_TYPE_2D,
                                    .format = info.format,
-                                   .subresourceRange = {aspectOf(format), 0, 1, 0, 1}};
+                                   .subresourceRange = {aspectOf(format), 0, levels, 0, 1}};
   check(vkCreateImageView(handle, &view, nullptr, &texture.view), "não consegui usar a textura");
   texture.slot = freeSlots_.back();
   freeSlots_.pop_back();

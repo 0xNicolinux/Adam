@@ -27,7 +27,8 @@ struct Options {
   std::string shots;           // pasta que recebe um PNG por quadro
   std::string show = "tones";  // etapa do desenho que aparece
   Extent size{.width = 1280, .height = 720};
-  bool validate = false;  // validação do Vulkan
+  std::uint64_t scale = 100;  // lado da imagem calculada, em % do da mostrada
+  bool validate = false;      // validação do Vulkan
 };
 
 // Lê os argumentos da linha de comando, sem o nome do programa.

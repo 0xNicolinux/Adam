@@ -14,7 +14,7 @@ namespace adam {
 
 class Commands;
 
-// Uma imagem que só existe durante o quadro.
+// Uma imagem do quadro.
 struct GraphTexture {
   std::uint32_t index = 0;
 };
@@ -27,7 +27,7 @@ struct Target {
 // Uma passada diz o que lê e onde escreve; o que esperar e quando sai disso.
 struct Pass {
   std::string name;
-  std::optional<Target> color;
+  std::vector<Target> colors;
   std::optional<Target> depth;
   std::vector<GraphTexture> reads;
   std::function<void(Commands&)> draw;
@@ -37,6 +37,7 @@ struct GraphImage {
   std::string name;
   Extent extent;
   Format format;
+  bool kept = false;  // o conteúdo do quadro passado continua lá
 };
 
 // O plano de um quadro: as imagens e as passadas, na ordem em que rodam.
@@ -45,6 +46,12 @@ class Graph {
   GraphTexture texture(std::string name, Extent extent, Format format) {
     images_.push_back({std::move(name), extent, format});
     return {static_cast<std::uint32_t>(images_.size() - 1)};
+  }
+  // Atravessa os quadros enquanto todos a pedirem com o mesmo nome e tamanho. Nova, vem com lixo.
+  GraphTexture kept(std::string name, Extent extent, Format format) {
+    const GraphTexture made = texture(std::move(name), extent, format);
+    images_.back().kept = true;
+    return made;
   }
   void pass(Pass pass) { passes_.push_back(std::move(pass)); }
 

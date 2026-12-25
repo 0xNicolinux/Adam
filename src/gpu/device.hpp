@@ -52,7 +52,8 @@ class Device {
   ~Device();
 
   [[nodiscard]] Buffer createBuffer(VkDeviceSize size, VkBufferUsageFlags usage, bool mapped) const;
-  [[nodiscard]] Texture createTexture(Extent extent, Format format, VkImageUsageFlags usage);
+  [[nodiscard]] Texture createTexture(Extent extent, Format format, VkImageUsageFlags usage,
+                                      std::uint32_t levels = 1);
   void destroy(const Buffer& buffer) const;
   void destroy(const Texture& texture);
 

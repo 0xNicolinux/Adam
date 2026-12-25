@@ -17,6 +17,10 @@ namespace {
 // Quantos passos de 1/60 s cabem no tempo que passou.
 class Clock {
  public:
+  // Quanto do próximo passo já passou, de 0 a 1.
+  [[nodiscard]] float part() const {
+    return std::chrono::duration<float>(owed_) / std::chrono::duration<float>(step);
+  }
   int steps() {
     const auto now = std::chrono::steady_clock::now();
     // Depois de uma pausa longa, segue de onde parou em vez de correr atrás.
@@ -53,7 +57,8 @@ Result<void> runWindow(const Options& options) {
       return picture->save(session->game.world(), size.width == 0 ? options.size : size, options.shot);
     }
     if (size.width > 0) {
-      if (auto done = picture->draw(session->game.world(), size); !done) return done;
+      if (auto done = picture->draw(session->game.world(), size, session->end ? 1 : clock.part()); !done)
+        return done;
     }
     if (last) return {};
     for (int left = session->end ? 1 : clock.steps(); left > 0; --left) {

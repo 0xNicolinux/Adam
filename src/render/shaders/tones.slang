@@ -5,6 +5,7 @@ struct Push {
     uint source;
     uint mode;  // 0: imagem final; 1: profundidade em cinza; 2: a luz, sem o ajuste
     float exposure;
+    float crisping;  // de 0 a 1: devolve a nitidez que a soma dos quadros tira
 };
 [[vk::push_constant]] Push push;
 
@@ -42,9 +43,28 @@ float grain(float2 pixel) {
     return (frac(52.9829189 * frac(dot(pixel, float2(0.06711056, 0.00583715)))) - 0.5) / 255;
 }
 
+float3 calm(float3 c) { return c / (1 + max(c.r, max(c.g, c.b))); }
+
+// Afasta o ponto da média dos vizinhos, sem passar do mais claro nem do mais escuro deles: não cria halo.
+float3 crisped(int2 at, float amount) {
+    const int2 last = int2(sizeOf(push.source)) - 1;
+    const float3 here = calm(textures[push.source].Load(int3(at, 0)).rgb);
+    float3 sum = 0, low = here, high = here;
+    static const int2 sides[4] = { int2(1, 0), int2(-1, 0), int2(0, 1), int2(0, -1) };
+    for (int i = 0; i < 4; ++i) {
+        const float3 c = calm(textures[push.source].Load(int3(clamp(at + sides[i], 0, last), 0)).rgb);
+        sum += c;
+        low = min(low, c);
+        high = max(high, c);
+    }
+    const float3 out = clamp(here + (here - sum / 4) * amount, low, high);
+    return out / max(1 - max(out.r, max(out.g, out.b)), 1e-3);
+}
+
 [shader("fragment")]
 float4 toneFragment(Varying in) : SV_Target {
-    const float3 light = textures[push.source].SampleLevel(crisp, in.uv, 0).rgb;
+    float3 light = textures[push.source].SampleLevel(crisp, in.uv, 0).rgb;
+    if (push.crisping > 0) light = crisped(int2(in.position.xy), push.crisping);
     if (push.mode == 1) return float4(light.rrr, 1);
     if (push.mode == 2) return float4(pow(saturate(light), 1 / 2.2), 1);
     return float4(saturate(agx(light * push.exposure) + grain(in.position.xy)), 1);

@@ -1,5 +1,6 @@
 #include "app/headless.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -38,12 +39,17 @@ Result<void> report(const Options& options, const Game& game, bool last) {
   return save ? writeFile(pathOf(options.save), options.save, photo) : Result<void>{};
 }
 
-Result<void> capture(const Options& options, Picture& picture, const World& world, bool last) {
+// Cada imagem soma as anteriores: antes da pedida, desenha estes quadros para ela sair como na janela.
+constexpr std::uint64_t leadIn = 16;
+
+Result<void> capture(const Options& options, Picture& picture, const World& world, std::uint64_t left) {
   if (!options.shots.empty()) {
     const std::string file = std::format("{}/{:06}.png", options.shots, world.frame());
     if (auto done = picture.save(world, options.size, file); !done) return done;
   }
-  return last && !options.shot.empty() ? picture.save(world, options.size, options.shot) : Result<void>{};
+  if (options.shot.empty()) return {};
+  if (left == 0) return picture.save(world, options.size, options.shot);
+  return options.shots.empty() && left <= leadIn ? picture.draw(world, options.size) : Result<void>{};
 }
 
 Result<void> makeFolder(const std::string& folder) {
@@ -69,10 +75,12 @@ Result<void> runHeadless(const Options& options) {
   }
   while (true) {
     const World& world = session->game.world();
-    const bool last = world.frame() >= session->end.value_or(0);
+    const std::uint64_t end = session->end.value_or(0);
+    const std::uint64_t left = end - std::min(end, world.frame());
+    const bool last = left == 0;
     if (auto done = report(options, session->game, last); !done) return done;
     if (picture) {
-      if (auto done = capture(options, *picture, world, last); !done) return done;
+      if (auto done = capture(options, *picture, world, left); !done) return done;
     }
     if (last) return {};
     if (auto done = step(*session); !done) return done;

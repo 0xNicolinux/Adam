@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <optional>
 #include <string>
 #include <vector>
@@ -6,16 +7,20 @@
 #include "base/error.hpp"
 #include "estado/schema.hpp"
 #include "estado/world.hpp"
+#include "render/matrix.hpp"
 
 namespace adam {
 
 struct Look {
-  Vec3 at, turn, scale, tint;
+  EntityId id;
+  Vec3 at, scale, tint;
+  std::array<Row, 3> rows{};  // do modelo para o mundo
   float glow = 0;
   std::string model, image, relief;
 };
 
 struct Lamp {
+  EntityId id;
   Vec3 at, light;
   float reach = 0;
 };
@@ -23,6 +28,7 @@ struct Lamp {
 struct View {
   Vec3 eye, toward;
   float lens = 0, span = 0, exposure = 1;
+  bool antialias = true;
 };
 
 // O mar e a onda. Os campos são os do componente wave.
@@ -34,6 +40,7 @@ struct Sea {
 
 // Um ponto do rastro na água. Os campos são os do componente wake.
 struct WakePoint {
+  EntityId id;
   float trail = 0, x = 0, skin = 0, breadth = 0, strength = 0, time = 0;
 };
 

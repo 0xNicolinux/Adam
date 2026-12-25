@@ -13,8 +13,8 @@ adam_modulo(jogo game.cpp tape_reader.cpp
 adam_modulo(plataforma window.cpp DEPENDE base USA SDL3::SDL3-static)
 adam_modulo(gpu device.cpp barriers.cpp frame.cpp commands.cpp pipeline.cpp swapchain.cpp gpu.cpp
   DEPENDE base plataforma USA adam_vulkan)
-adam_modulo(render frame_data.cpp matrix.cpp scene.cpp models.cpp lights.cpp renderer.cpp
-  passes/shadows.cpp passes/surfaces.cpp passes/tones.cpp
+adam_modulo(render frame_data.cpp matrix.cpp scene.cpp models.cpp lights.cpp renderer.cpp timeline.cpp shrink.cpp
+  passes/shadows.cpp passes/surfaces.cpp passes/tones.cpp passes/temporal.cpp
   passes/sky.cpp passes/water.cpp water.cpp DEPENDE base estado gpu)
 adam_shaders(adam_render ${CMAKE_CURRENT_SOURCE_DIR}/render/shaders)
 adam_modulo(app options.cpp files.cpp session.cpp picture.cpp headless.cpp play.cpp

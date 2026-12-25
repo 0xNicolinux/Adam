@@ -12,7 +12,7 @@ namespace adam {
 
 void addSky(Graph& graph, PipelineId pipeline, const FrameInput& input, const SceneTextures& scene) {
   graph.pass({.name = "céu",
-              .color = Target{.texture = scene.light, .clear = std::nullopt},
+              .colors = {{.texture = scene.light, .clear = {}}, {.texture = scene.motion, .clear = {}}},
               .depth = Target{.texture = scene.depth, .clear = std::nullopt},
               .draw = [&input, pipeline](Commands& commands) {
                 const std::uint64_t frame = uploadFrame(commands, input, {}, {});

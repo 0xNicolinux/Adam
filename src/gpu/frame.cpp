@@ -67,8 +67,8 @@ std::vector<ImagePool::Entry*> ImagePool::prepare(const Graph& graph) {
       found.push_back(same->get());
     }
     found.back()->wanted = true;
-    // O conteúdo do quadro passado não interessa, mas é preciso esperar quem ainda o usa.
-    found.back()->use.layout = VK_IMAGE_LAYOUT_UNDEFINED;
+    // Sem kept, o conteúdo do quadro passado não interessa, mas é preciso esperar quem ainda o usa.
+    if (!image.kept) found.back()->use.layout = VK_IMAGE_LAYOUT_UNDEFINED;
   }
   if (std::ranges::any_of(entries_, [](const auto& entry) { return !entry->wanted; })) {
     check(vkDeviceWaitIdle(device_.handle), "a placa parou de responder");
@@ -150,7 +150,7 @@ void Frame::runPass(const Pass& pass) {
     barriers.change(entry.texture.handle, aspectOf(entry.texture.format), entry.use, next);
   };
   for (const GraphTexture texture : pass.reads) use(texture, uses::sampled);
-  if (pass.color) use(pass.color->texture, uses::colorTarget);
+  for (const Target& target : pass.colors) use(target.texture, uses::colorTarget);
   if (pass.depth) use(pass.depth->texture, uses::depthTarget);
   barriers.flush(commands);
 
@@ -161,17 +161,18 @@ void Frame::runPass(const Pass& pass) {
   }
   Extent extent;
   if (pass.depth) extent = images[pass.depth->texture.index]->texture.extent;
-  if (pass.color) extent = images[pass.color->texture.index]->texture.extent;
+  if (!pass.colors.empty()) extent = images[pass.colors.front().texture.index]->texture.extent;
   VkRenderingInfo info{.sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
                        .renderArea = {{0, 0}, {extent.width, extent.height}},
                        .layerCount = 1};
-  VkRenderingAttachmentInfo color{};
-  VkRenderingAttachmentInfo depth{};
-  if (pass.color) {
-    color = attachment(*pass.color, *images[pass.color->texture.index]);
-    info.colorAttachmentCount = 1;
-    info.pColorAttachments = &color;
+  std::vector<VkRenderingAttachmentInfo> colors;
+  colors.reserve(pass.colors.size());
+  for (const Target& target : pass.colors) {
+    colors.push_back(attachment(target, *images[target.texture.index]));
   }
+  info.colorAttachmentCount = static_cast<std::uint32_t>(colors.size());
+  info.pColorAttachments = colors.data();
+  VkRenderingAttachmentInfo depth{};
   if (pass.depth) {
     depth = attachment(*pass.depth, *images[pass.depth->texture.index]);
     info.pDepthAttachment = &depth;

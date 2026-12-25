@@ -18,9 +18,10 @@ if(NOT WIN32)
 endif()
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
-add_executable(unidade unidade/main.cpp unidade/error.cpp unidade/math.cpp unidade/wave.cpp unidade/world.cpp)
+add_executable(unidade unidade/main.cpp unidade/error.cpp unidade/math.cpp
+  unidade/render.cpp unidade/wave.cpp unidade/world.cpp)
 target_include_directories(unidade SYSTEM PRIVATE ${doctest_SOURCE_DIR}/doctest)
-target_link_libraries(unidade PRIVATE adam_estado adam_avisos)
+target_link_libraries(unidade PRIVATE adam_render adam_avisos)
 # Sem isto, o doctest não sabe mostrar std::string_view com a biblioteca da Microsoft.
 target_compile_definitions(unidade PRIVATE DOCTEST_CONFIG_USE_STD_HEADERS)
 add_test(NAME unidade COMMAND unidade)

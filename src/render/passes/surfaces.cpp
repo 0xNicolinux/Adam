@@ -21,9 +21,11 @@ SceneTextures addSurfaces(Graph& graph, PipelineId pipeline, const FrameInput& i
   if (waterShadow) reads.push_back(*waterShadow);
   const GraphTexture light = graph.texture("luz", size, Format::hdr);
   const GraphTexture depth = graph.texture("profundidade", size, Format::depth);
+  const GraphTexture motion = graph.texture("movimento", size, Format::motion);
   const Vec3 back = input.backdrop;
   graph.pass({.name = "superfícies",
-              .color = Target{.texture = light, .clear = std::array<float, 4>{back.x, back.y, back.z, 1}},
+              .colors = {{.texture = light, .clear = std::array<float, 4>{back.x, back.y, back.z, 0}},
+                         {.texture = motion, .clear = std::array<float, 4>{}}},
               .depth = Target{.texture = depth, .clear = std::array<float, 4>{}},
               .reads = std::move(reads),
               .draw = [&input, pipeline, atlas, waterShadow](Commands& commands) {
@@ -37,7 +39,7 @@ SceneTextures addSurfaces(Graph& graph, PipelineId pipeline, const FrameInput& i
                   commands.drawIndexed(batch.indices, batch.indexCount, batch.count);
                 }
               }});
-  return {.light = light, .depth = depth};
+  return {.light = light, .depth = depth, .motion = motion};
 }
 
 }  // namespace adam

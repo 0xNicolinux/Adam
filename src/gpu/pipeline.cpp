@@ -4,6 +4,8 @@
 #include <vulkan/vulkan_core.h>
 
 #include <array>
+#include <cstdint>
+#include <vector>
 
 #include "gpu/device.hpp"
 #include "gpu/types.hpp"
@@ -13,7 +15,8 @@ namespace adam {
 
 namespace {
 
-VkPipelineColorBlendAttachmentState blending(bool mix) {
+VkPipelineColorBlendAttachmentState blending(bool mix, bool paints) {
+  if (!paints) return {};
   return {.blendEnable = mix ? VK_TRUE : VK_FALSE,
           .srcColorBlendFactor = VK_BLEND_FACTOR_ONE,  // a cor já vem multiplicada pelo alfa
           .dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
@@ -66,21 +69,25 @@ VkPipeline makePipeline(const Device& device, const PipelineSpec& spec) {
       .depthTestEnable = spec.depth ? VK_TRUE : VK_FALSE,
       .depthWriteEnable = spec.depth && !spec.blend ? VK_TRUE : VK_FALSE,
       .depthCompareOp = VK_COMPARE_OP_GREATER_OR_EQUAL};
-  const VkPipelineColorBlendAttachmentState paint = blending(spec.blend);
+  std::vector<VkPipelineColorBlendAttachmentState> paint;
+  std::vector<VkFormat> formats;
+  for (const Format format : spec.colors) {
+    paint.push_back(blending(spec.blend, paint.size() < spec.paints));
+    formats.push_back(vulkanFormat(format));
+  }
   const VkPipelineColorBlendStateCreateInfo blend{
       .sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
-      .attachmentCount = spec.color ? 1U : 0U,
-      .pAttachments = &paint};
+      .attachmentCount = static_cast<std::uint32_t>(paint.size()),
+      .pAttachments = paint.data()};
   const std::array<VkDynamicState, 2> changing = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR};
   const VkPipelineDynamicStateCreateInfo dynamic{
       .sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
       .dynamicStateCount = changing.size(),
       .pDynamicStates = changing.data()};
-  const VkFormat colorFormat = spec.color ? vulkanFormat(*spec.color) : VK_FORMAT_UNDEFINED;
   const VkPipelineRenderingCreateInfo rendering{
       .sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
       .colorAttachmentCount = blend.attachmentCount,
-      .pColorAttachmentFormats = &colorFormat,
+      .pColorAttachmentFormats = formats.data(),
       .depthAttachmentFormat = spec.depth ? vulkanFormat(*spec.depth) : VK_FORMAT_UNDEFINED};
   const VkGraphicsPipelineCreateInfo info{.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
                                           .pNext = &rendering,

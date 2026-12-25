@@ -109,7 +109,11 @@ class Imagem(unittest.TestCase):
         regras = (jogo / "game.luau").read_text(encoding="utf8")
         (jogo / "game.luau").write_text(regras.replace("aim(frame() + 1)", "aim(0) print(frame())"), encoding="utf8")
         with subprocess.Popen(**self.comando(jogo), stderr=subprocess.PIPE) as aberto:
-            linhas = [linha for linha in iter(aberto.stderr.readline, "20\n") if linha]
+            linhas = []
+            for linha in aberto.stderr:  # termina se ela fechar antes da hora
+                linhas.append(linha)
+                if linha == "20\n":
+                    break
             aberto.terminate()
             resto = aberto.communicate(timeout=60)[1]
         self.assertEqual(aberto.returncode, 0, resto)
@@ -150,10 +154,10 @@ class Imagem(unittest.TestCase):
 
     def test_cada_passada_parece_a_referencia(self):
         # Placas diferentes não dão a mesma imagem ponto a ponto; um defeito passa longe desta folga.
-        # O céu e a água não têm etapa própria: aparecem na imagem final do mar.
+        # O céu, a água e a soma dos quadros não têm etapa própria: aparecem na imagem final do mar.
         fita = ("--tape", MAR / "fita.jsonl", "--steps", 190)
         casos = {**{etapa: (LUZES, "--show", etapa) for etapa in ("shadows", "surfaces", "tones")},
-                 "sky": (MAR, "--steps", 0), "water": (MAR, *fita)}
+                 "sky": (MAR, "--steps", 0), "water": (MAR, *fita), "temporal": (MAR, *fita, "--scale", 50)}
         for nome, (jogo, *args) in casos.items():
             with self.subTest(nome):
                 tirada = self.foto(jogo, "--headless", *args, nome=f"{nome}.png")
@@ -239,6 +243,59 @@ end, step = function() end }"""
             self.assertGreater(mudou(x, 135), 100, x)
             self.assertLess(mudou(x, 135 - 75) + mudou(x, 135 + 75), 10, x)
         self.assertLess(mudou(240 - 160, 135) + mudou(240 + 160, 135), 10)
+
+    def quadros(self, objeto, passo, quantos, *args):
+        """O palco em movimento: passo roda a cada quadro. Devolve os pontos de cada imagem."""
+        jogo = self.pasta / "palco"
+        shutil.copytree(LUZES, jogo, dirs_exist_ok=True)
+        (jogo / "components.luau").write_text("return { state = { thing = entity } }", encoding="utf8")
+        regras = PALCO.format(objeto=objeto, sol="0, 0, 1").replace("step = function() end", f"step = function() {passo} end")
+        (jogo / "game.luau").write_text(regras, encoding="utf8")
+        pasta = self.pasta / "f"
+        shutil.rmtree(pasta, ignore_errors=True)
+        r = self.roda(jogo, "--headless", "--show", "surfaces", "--steps", quantos - 1, "--shots", pasta, *args)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return [le_png(pasta / f"{i:06}.png")[2] for i in range(quantos)]
+
+    def test_bordas_sem_degraus(self):
+        torta = 'spawn("look", { scale = vector.create(2, 2, 1), turn = vector.create(0, 0, 0.12) })'
+        meios = {}
+        for nome, liga in (("suave", ""), ("pura", "state.antialias = false ")):
+            linha = [p[0] for p in self.palco(liga + torta)[100]]
+            meios[nome] = sum(10 < v < max(linha) - 10 for v in linha)
+        self.assertEqual(meios["pura"], 0)
+        self.assertGreaterEqual(meios["suave"], 2)
+
+    def test_movimento_nao_deixa_fantasma(self):
+        # 0,15 m, 10 pontos, por quadro. Atrás da caixa o fundo precisa voltar a ser preto na hora.
+        cena = 'state.thing = spawn("look", { at = vector.create(-2, 0, 0), scale = vector.create(0.5, 0.5, 1) })'
+        for escala in (100, 50):
+            with self.subTest(escala):
+                fotos = self.quadros(cena, "state.thing.at += vector.create(0.15, 0, 0)", 20, "--scale", escala)
+                linha = [p[0] for p in fotos[-1][135]]
+                meio = 240 + (-2 + 0.15 * 19) * 67.5
+                self.assertGreater(linha[round(meio)], 150)
+                self.assertLess(max(linha[:round(meio - 17 - 4)]), 12, linha)
+                self.assertLess(max(linha[round(meio + 17 + 4):]), 12, linha)
+                # E a borda de quem se move também não tem degrau nem borrão largo.
+                self.assertLessEqual(sum(12 < v < 140 for v in linha), 8, linha)
+
+    def test_textura_fina_nao_chia(self):
+        # Um xadrez de 256 pontos em 34 da tela, andando devagar: a soma é cinza, e igual em todo quadro.
+        largura = 256
+        cru = b"".join(b"\0" + b"".join(bytes([255 * ((x + y) % 2)] * 3 + [255]) for x in range(largura))
+                       for y in range(largura))
+        def bloco(nome, dados):
+            return struct.pack(">I", len(dados)) + nome + dados + struct.pack(">I", zlib.crc32(nome + dados))
+        (self.pasta / "palco").mkdir()
+        (self.pasta / "palco/xadrez.png").write_bytes(
+            b"\x89PNG\r\n\x1a\n" + bloco(b"IHDR", struct.pack(">IIBBBBB", largura, largura, 8, 6, 0, 0, 0)) +
+            bloco(b"IDAT", zlib.compress(cru)) + bloco(b"IEND", b""))
+        cena = 'state.thing = spawn("look", { image = "xadrez.png", scale = vector.create(0.5, 0.5, 1) })'
+        for liga in ("", "state.antialias = false "):
+            fotos = self.quadros(liga + cena, "state.thing.at += vector.create(0.0037, 0.0021, 0)", 8)
+            vistos = [foto[y][x][0] for foto in fotos for y in range(125, 146) for x in range(230, 251)]
+            self.assertLessEqual(max(vistos) - min(vistos), 3)
 
     def test_erros_dizem_o_que_corrigir(self):
         casos = {

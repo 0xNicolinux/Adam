@@ -12,6 +12,7 @@ struct Vertex {
 
 struct Instance {
     float4 rows[3];  // do modelo para o mundo
+    float4 past[3];  // e no quadro anterior
     float4 tint;     // cor e brilho próprio
     uint image;
     uint relief;     // 0 = liso
@@ -20,6 +21,10 @@ struct Instance {
     float3 place(float3 p) {
         const float4 v = float4(p, 1);
         return float3(dot(rows[0], v), dot(rows[1], v), dot(rows[2], v));
+    }
+    float3 placeBefore(float3 p) {
+        const float4 v = float4(p, 1);
+        return float3(dot(past[0], v), dot(past[1], v), dot(past[2], v));
     }
     // Com escala desigual, a direção da superfície estica ao contrário da posição.
     float3 turn(float3 n) {
@@ -102,17 +107,38 @@ struct Frame {
     uint shapes;       // 1 = tudo em cinza
     float time;
     uint sea;          // 1 = há água, e só então water vale
+    float2 jitter;     // desvio deste quadro, menor que um ponto; o antisserrilhado soma vários
+    Frame* past;       // o quadro anterior, com os números dele
+
+    // Onde um lugar da cena cai na tela, já com o desvio.
+    float4 onScreen(float3 at) {
+        const float4 p = clip.apply(at);
+        return float4(p.xy + jitter * p.w, p.zw);
+    }
 
     // Para onde olha um ponto da tela, de -1 a 1. Anda um metro para dentro dela.
-    float3 ray(float2 screen) {
+    float3 ray(float2 seen) {
+        const float2 screen = seen - jitter;
         return eye.w > 0 ? forward.xyz + right.xyz * screen.x + up.xyz * screen.y : forward.xyz;
     }
     // Onde está o que a câmera vê ali, com a profundidade dada.
-    float3 place(float2 screen, float depth) {
-        if (eye.w > 0) return eye.xyz + ray(screen) * (eye.w / max(depth, 1e-6));
+    float3 place(float2 seen, float depth) {
+        const float2 screen = seen - jitter;
+        if (eye.w > 0) return eye.xyz + ray(seen) * (eye.w / max(depth, 1e-6));
         return eye.xyz + right.xyz * screen.x + up.xyz * screen.y + forward.xyz * (forward.w * (1 - 2 * depth));
     }
 };
+
+// O que as passadas da cena pintam. O alfa da luz diz quanto o ponto muda sozinho: 0 se é sólido.
+struct Painted {
+    float4 light : SV_Target0;
+    float2 motion : SV_Target1;
+};
+
+// Quanto um ponto andou na tela desde o quadro anterior, de 0 a 1 em cada lado.
+float2 moved(float4 now, float4 then) {
+    return (now.xy / now.w - then.xy / max(then.w, 1e-4)) * float2(0.5, -0.5);
+}
 
 // Pontos vazados do desenho não aparecem nem fazem sombra.
 static const float cutout = 0.5;

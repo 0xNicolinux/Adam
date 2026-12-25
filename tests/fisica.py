@@ -8,8 +8,8 @@ QUADROS = 600
 ADIANTE = 120  # quanto cada foto continua
 # Resumos do último quadro, exigidos no Linux e no Windows. Mudam com o Jolt, os ajustes da física, as
 # regras do jogo de prova ou o formato da foto.
-RESUMO = "8f0e090f90ce6d06"
-RESUMO_CONTAS = "2e022382fc77f95a"
+RESUMO = "bb4a36bab522f423"
+RESUMO_CONTAS = "c66f1a858de27d1c"
 
 CONTAS = """return { step = function()
 local x = (frame() + 0.37) * 1.7

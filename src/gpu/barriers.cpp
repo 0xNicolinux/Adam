@@ -19,7 +19,7 @@ void Barriers::change(VkImage image, VkImageAspectFlags aspect, ImageUse& state,
                    .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
                    .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
                    .image = image,
-                   .subresourceRange = {aspect, 0, 1, 0, 1}});
+                   .subresourceRange = {aspect, 0, VK_REMAINING_MIP_LEVELS, 0, 1}});
   state = next;
 }
 

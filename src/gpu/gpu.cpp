@@ -12,6 +12,7 @@
 #include <expected>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <type_traits>
@@ -48,7 +49,9 @@ auto attempt(Work work) -> Result<std::invoke_result_t<Work>> {
   }
 }
 
-VkImageSubresourceLayers wholeImage() { return {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}; }
+VkImageSubresourceLayers wholeImage(std::uint32_t level = 0) {
+  return {VK_IMAGE_ASPECT_COLOR_BIT, level, 0, 1};
+}
 
 VkOffset3D corner(Extent extent) {
   return {static_cast<std::int32_t>(extent.width), static_cast<std::int32_t>(extent.height), 1};
@@ -63,7 +66,8 @@ struct Gpu::Impl {
         pool(device),
         swapchain(device),
         frames{{{device, resources}, {device, resources}}} {
-    (void)addTexture({.extent = {1, 1}, .rgba = {255, 255, 255, 255}});
+    const Image white{.extent = {1, 1}, .rgba = {255, 255, 255, 255}};
+    (void)addTexture({&white, 1});
   }
   Impl(const Impl&) = delete;
   Impl& operator=(const Impl&) = delete;
@@ -84,18 +88,26 @@ struct Gpu::Impl {
     device.destroy(staging);
   }
 
-  TextureId addTexture(const Image& image) {
+  TextureId addTexture(std::span<const Image> levels) {
     const Texture texture =
-        device.createTexture(image.extent, Format::color, VK_IMAGE_USAGE_TRANSFER_DST_BIT);
+        device.createTexture(levels.front().extent, Format::color, VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+                             static_cast<std::uint32_t>(levels.size()));
     resources.textures.push_back(texture);
-    send(std::as_bytes(std::span(image.rgba)), [&](VkCommandBuffer commands, const Buffer& staging) {
+    std::vector<std::uint8_t> bytes;
+    std::vector<VkBufferImageCopy> regions;
+    for (const Image& image : levels) {
+      regions.push_back({.bufferOffset = bytes.size(),
+                         .imageSubresource = wholeImage(static_cast<std::uint32_t>(regions.size())),
+                         .imageExtent = {image.extent.width, image.extent.height, 1}});
+      bytes.insert(bytes.end(), image.rgba.begin(), image.rgba.end());
+    }
+    send(std::as_bytes(std::span(bytes)), [&](VkCommandBuffer commands, const Buffer& staging) {
       ImageUse use;
       Barriers barriers;
       barriers.change(texture.handle, VK_IMAGE_ASPECT_COLOR_BIT, use, uses::copyTarget);
       barriers.flush(commands);
-      const VkBufferImageCopy region{.imageSubresource = wholeImage(),
-                                     .imageExtent = {image.extent.width, image.extent.height, 1}};
-      vkCmdCopyBufferToImage(commands, staging.handle, texture.handle, use.layout, 1, &region);
+      vkCmdCopyBufferToImage(commands, staging.handle, texture.handle, use.layout,
+                             static_cast<std::uint32_t>(regions.size()), regions.data());
       barriers.change(texture.handle, VK_IMAGE_ASPECT_COLOR_BIT, use, uses::sampled);
       barriers.flush(commands);
     });
@@ -176,14 +188,23 @@ struct Gpu::Impl {
     }
   }
 
-  void draw(const Graph& graph, GraphTexture output, Image* capture) {
+  void draw(const Graph& graph, std::optional<GraphTexture> output, Image* capture) {
     Frame& frame = frames.at(next);
     next = (next + 1) % frames.size();
     frame.begin();
     const std::vector<ImagePool::Entry*> images = pool.prepare(graph);
     frame.run(graph, images);
+    if (output) {
+      finish(frame, *images[output->index], capture);
+    } else {
+      check(vkEndCommandBuffer(frame.commands), "não consegui gravar o quadro");
+      submit(frame, false);
+    }
+    device.checkMessages();
+  }
 
-    ImagePool::Entry& result = *images[output.index];
+  // Leva a imagem pronta à janela e a capture, conforme o caso, e envia o quadro.
+  void finish(Frame& frame, ImagePool::Entry& result, Image* capture) {
     Barriers barriers;
     barriers.change(result.texture.handle, VK_IMAGE_ASPECT_COLOR_BIT, result.use, uses::copySource);
     barriers.flush(frame.commands);
@@ -216,7 +237,6 @@ struct Gpu::Impl {
       readBack(copy, extent, show && swapchain.format() == VK_FORMAT_B8G8R8A8_UNORM, *capture);
       device.destroy(copy);
     }
-    device.checkMessages();
   }
 
   const Window* window;
@@ -239,8 +259,8 @@ Result<Gpu> Gpu::open(const GpuOptions& options) {
 
 const std::string& Gpu::name() const { return impl_->device.name; }
 
-Result<TextureId> Gpu::texture(const Image& image) {
-  return attempt([&] { return impl_->addTexture(image); });
+Result<TextureId> Gpu::texture(std::span<const Image> levels) {
+  return attempt([&] { return impl_->addTexture(levels); });
 }
 
 Result<BufferId> Gpu::buffer(std::span<const std::byte> bytes) {
@@ -254,7 +274,7 @@ Result<PipelineId> Gpu::pipeline(const PipelineSpec& spec) {
   });
 }
 
-Result<void> Gpu::draw(const Graph& graph, GraphTexture output, Image* capture) {
+Result<void> Gpu::draw(const Graph& graph, std::optional<GraphTexture> output, Image* capture) {
   return attempt([&] { impl_->draw(graph, output, capture); });
 }
 

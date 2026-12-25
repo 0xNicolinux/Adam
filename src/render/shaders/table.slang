@@ -2,7 +2,7 @@
 #ifndef TABLE
 #define TABLE
 [[vk::binding(0)]] Texture2D textures[];
-[[vk::binding(1)]] SamplerState smooth;
+[[vk::binding(1)]] SamplerState smooth;  // mistura vizinhos e níveis menores da textura
 [[vk::binding(2)]] SamplerState crisp;  // pixel art: sem misturar vizinhos
 [[vk::binding(3)]] SamplerComparisonState shadow;
 

@@ -1,6 +1,7 @@
 #pragma once
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 
@@ -28,13 +29,15 @@ class Gpu {
   [[nodiscard]] const std::string& name() const;
 
   // Vivem até o fim do programa.
-  Result<TextureId> texture(const Image& image);
+  // levels: a imagem e, se houver, cada metade seguinte dela, para quando ela aparecer pequena.
+  Result<TextureId> texture(std::span<const Image> levels);
   Result<BufferId> buffer(std::span<const std::byte> bytes);
   Result<PipelineId> pipeline(const PipelineSpec& spec);
 
-  // Roda o plano e mostra output, uma imagem Format::color, na janela, se houver. Com capture,
+  // Roda o plano e mostra output, uma imagem Format::color, na janela, se houver. Sem output, só roda:
+  // serve para preparar as imagens que atravessam os quadros. Com capture,
   // copia o que foi mostrado: na janela, a imagem lida é a que foi entregue ao sistema.
-  Result<void> draw(const Graph& graph, GraphTexture output, Image* capture = nullptr);
+  Result<void> draw(const Graph& graph, std::optional<GraphTexture> output, Image* capture = nullptr);
 
  private:
   struct Impl;

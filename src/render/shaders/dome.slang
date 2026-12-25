@@ -16,6 +16,11 @@ Varying domeVertex(uint vertex : SV_VulkanVertexID) {
 }
 
 [shader("fragment")]
-float4 domeFragment(Varying in) : SV_Target {
-    return float4(skyColor(push.frame, normalize(push.frame.ray(in.screen))), 1);
+Painted domeFragment(Varying in) {
+    Frame* frame = push.frame;
+    const float3 ray = frame.ray(in.screen);
+    // O céu está longe demais para se mover com a câmera: só o giro dela conta.
+    const float3 before = frame.past.eye.xyz + ray * 1e4;
+    const float2 motion = frame.eye.w > 0 ? moved(frame.clip.apply(frame.eye.xyz + ray * 1e4), frame.past.clip.apply(before)) : 0;
+    return { float4(skyColor(frame, normalize(ray)), 0), motion };
 }

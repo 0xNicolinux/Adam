@@ -13,13 +13,13 @@ namespace adam {
 
 // As structs que a placa lê. Cada uma tem uma igual em shaders/scene.slang.
 struct InstanceData {
-  std::array<Row, 3> rows;
+  std::array<Row, 3> rows, past;
   Vec3 tint;
   float glow = 0;
   std::uint32_t image = 0, relief = 0;
   std::array<std::uint32_t, 2> unused{};
 };
-static_assert(sizeof(InstanceData) == 80);
+static_assert(sizeof(InstanceData) == 128);
 
 struct ShadowViewData {
   Matrix matrix;
@@ -70,8 +70,10 @@ struct FrameData {
   std::uint32_t dome = 0, shapes = 0;
   float time = 0;
   std::uint32_t sea = 0;
+  std::array<float, 2> jitter{};
+  std::uint64_t past = 0;
 };
-static_assert(sizeof(FrameData) == 272);
+static_assert(sizeof(FrameData) == 288);
 
 // Uma vista de sombra: a matriz e o pedaço do atlas em que ela é desenhada.
 struct ShadowView {
@@ -96,9 +98,16 @@ struct WaterInput {
   WaterBuffers buffers;
 };
 
+// O que o antisserrilhado precisa saber do quadro anterior.
+struct PastFrame {
+  FrameData frame;
+  std::optional<WaterInput> water;
+};
+
 // Um quadro pronto para as passadas.
 struct FrameInput {
   FrameData frame;
+  PastFrame past;
   std::vector<InstanceData> instances;
   std::vector<Batch> batches;
   std::vector<LampData> lamps;

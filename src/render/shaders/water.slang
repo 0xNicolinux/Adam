@@ -6,6 +6,7 @@ struct Push {
     Frame* frame;
     uint light;  // a cena sem a água
     uint depth;
+    uint motion;
 };
 [[vk::push_constant]] Push push;
 
@@ -118,6 +119,16 @@ float2 gridAt(Water* water, uint vertex) {
     return float2(water.us[vertex / water.columns], water.center + water.xs[vertex % water.columns]);
 }
 
+// Onde estava, no quadro anterior, a água que hoje está em (u, x). A malha acompanha a onda e a água não:
+// procura o u que tinha o mesmo comprimento.
+float3 surfaceBefore(Frame* past, Surface now, float u, float x) {
+    Water* water = past.water;
+    const Surface same = surface(past, u, x);
+    const Section s = section(water, u, water.age - water.peel * (x - water.at.x));
+    const float shift = (now.skin.y - same.skin.y) / max(length(s.byU), 0.05);
+    return surface(past, u + clamp(shift, -1, 1), x).at;
+}
+
 // --- A água vista pelo sol ---
 
 [shader("vertex")]
@@ -144,13 +155,14 @@ Screen underVertex(uint vertex : SV_VulkanVertexID) {
 }
 
 struct Under {
-    float4 color : SV_Target;
+    float4 color : SV_Target0;
+    float2 motion : SV_Target1;
     float depth : SV_Depth;
 };
 
 [shader("fragment")]
 Under underFragment(Screen in) {
-    return { textures[push.light].SampleLevel(crisp, in.uv, 0), textures[push.depth].SampleLevel(crisp, in.uv, 0).r };
+    return { textures[push.light].SampleLevel(crisp, in.uv, 0), textures[push.motion].SampleLevel(crisp, in.uv, 0).xy, textures[push.depth].SampleLevel(crisp, in.uv, 0).r };
 }
 
 // --- A água ---
@@ -162,13 +174,18 @@ struct Varying {
     float3 traits;
     float2 skin;
     float foam;
+    float4 now;
+    float4 then;
 };
 
 [shader("vertex")]
 Varying waterVertex(uint vertex : SV_VulkanVertexID) {
     const float2 grid = gridAt(push.frame.water, vertex);
     const Surface s = surface(push.frame, grid.x, grid.y);
-    return { push.frame.clip.apply(s.at), s.at, s.normal, s.traits, s.skin, s.foam };
+    Frame* past = push.frame.past;
+    const float3 before = past.sea != 0 ? surfaceBefore(past, s, grid.x, grid.y) : s.at;
+    return { push.frame.onScreen(s.at), s.at, s.normal, s.traits, s.skin, s.foam, push.frame.clip.apply(s.at),
+             past.clip.apply(before) };
 }
 
 // A inclinação das ondinhas. As menores que um ponto da tela somem, para não chiar.
@@ -258,7 +275,13 @@ float schlick(float facing) {
 }
 
 // O que a água devolve de dentro dela: o fundo, tingido, e a cor própria.
-float3 inside(Varying in, float3 normal, float3 toEye, float3 sunHere, float2 uv) {
+struct Inside {
+    float3 color;
+    float clear;    // quanto do que se vê é o fundo
+    float2 motion;  // e quanto ele andou na tela
+};
+
+Inside inside(Varying in, float3 normal, float3 toEye, float3 sunHere, float2 uv) {
     Frame* frame = push.frame;
     Water* water = frame.water;
     // A refração desloca o que se vê; se o deslocamento pega algo na frente da água, volta ao ponto certo.
@@ -289,12 +312,17 @@ float3 inside(Varying in, float3 normal, float3 toEye, float3 sunHere, float2 uv
     const float open = in.traits.y;
     const float3 fill = frame.skyLight.xyz * lerp(0.4, 0.9, open) + frame.sunLight.xyz * 0.05 + sunHere * 0.21;
     const float3 glow = water.shallow * frame.sunLight.xyz * (thin * (0.16 + 0.5 * against * against));
-    return bottom * through * (1 - haze) + own * fill * haze + glow * haze;
+    const float3 shown = bottom * through * (1 - haze);
+    const float3 color = shown + own * fill * haze + glow * haze;
+    const float3 weight = float3(0.2126, 0.7152, 0.0722);
+    const float clear = depth > 0 ? dot(shown, weight) / max(dot(color, weight), 1e-4) : 0;
+    return { color, clear, textures[push.motion].SampleLevel(crisp, at, 0).xy };
 }
 
 [shader("fragment")]
-float4 waterFragment(Varying in) : SV_Target {
+Painted waterFragment(Varying in) {
     Frame* frame = push.frame;
+    float2 motion = moved(in.now, in.then);
     Water* water = frame.water;
     const float3 toEye = frame.eye.w > 0 ? normalize(frame.eye.xyz - in.at) : -normalize(frame.forward.xyz);
     float3 normal = normalize(in.normal);
@@ -303,7 +331,7 @@ float4 waterFragment(Varying in) : SV_Target {
     const float3 sun = frame.sunLight.xyz * sunlit;
     if (frame.shapes != 0) {
         const float3 light = lerp(frame.groundLight.xyz, frame.skyLight.xyz, normal.y * 0.5 + 0.5) * (0.4 + 0.6 * in.traits.y);
-        return float4((light + sun * saturate(dot(normal, frame.sunFrom.xyz))) * 0.5, 1);
+        return { float4((light + sun * saturate(dot(normal, frame.sunFrom.xyz))) * 0.5, 0), motion };
     }
     const float2 dx = ddx(in.skin), dy = ddy(in.skin);
     const float pixel = max(length(dx), length(dy));
@@ -320,7 +348,8 @@ float4 waterFragment(Varying in) : SV_Target {
     const float3 waved = normalize(normal - (across * slope.x + down * slope.y));
 
     const float2 uv = in.position.xy / sizeOf(push.light);
-    float3 color = inside(in, waved, toEye, sun, uv);
+    const Inside deep = inside(in, waved, toEye, sun, uv);
+    float3 color = deep.color;
 
     // Reflexo do céu e do sol. Dentro do tubo o céu quase não aparece.
     float3 bounce = reflect(-toEye, waved);
@@ -349,9 +378,12 @@ float4 waterFragment(Varying in) : SV_Target {
     const float3 leaked = water.shallow * frame.sunLight.xyz * 0.16 * (1 - sunlit);
     const float3 white = 0.92 * (day * (0.6 + 0.35 * rough.x + 0.2 * grainy.x) + sun * wrap + leaked);
     color = lerp(color, white, foam * 0.96);
+    // O antisserrilhado segue o que mais aparece aqui: o fundo ou a superfície.
+    const float clear = deep.clear * (1 - mirror) * (1 - foam);
+    if (clear > 0.35) motion = deep.motion;
 
     // Ao longe o mar se mistura ao horizonte.
-    return float4(lerp(color, frame.dome != 0 ? frame.backdrop.xyz : color, 1 - exp(-pow(far / 900, 2))), 1);
+    return { float4(lerp(color, frame.dome != 0 ? frame.backdrop.xyz : color, 1 - exp(-pow(far / 900, 2))), lerp(0.25, 0.7, clear)), motion };
 }
 
 // --- O borrifo: cada gota é uma conta a partir do número dela e do tempo, sem memória ---
@@ -403,10 +435,10 @@ Drop sprayVertex(uint vertex : SV_VulkanVertexID) {
     const float part = lived / life;
     const float size = mist ? lerp(0.35, 1.5, part) * lerp(0.6, 1.4, c.x) : lerp(0.01, 0.038, pow(c.y, 3)) * (1 - part * 0.4);
     const float2 corner = corners[vertex % 6];
-    float4 position = push.frame.clip.apply(at);
+    float4 position = push.frame.onScreen(at);
     if (position.w < 0.4) return none;
     const float3 right = normalize(frame.right.xyz), up = normalize(frame.up.xyz);
-    position = push.frame.clip.apply(at + (right * corner.x + up * corner.y) * size);
+    position = push.frame.onScreen(at + (right * corner.x + up * corner.y) * size);
     const float3 light = frame.skyLight.xyz + frame.sunLight.xyz * 0.55;
     // Perto demais da câmera uma gota taparia a tela.
     const float clear = saturate((position.w - 1.2) / 3);
