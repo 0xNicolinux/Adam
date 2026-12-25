@@ -57,11 +57,12 @@ class Rows {
   [[nodiscard]] Result<JointRow> joint(const World& world, EntityId id) const;
   [[nodiscard]] Result<Vec3> gravity(const World& world) const;
 
-  [[nodiscard]] std::uint64_t bodyMask() const { return World::bit(body_); }
-  [[nodiscard]] std::uint64_t jointMask() const { return World::bit(joint_); }
+  [[nodiscard]] std::uint64_t bodyMask() const { return body_; }
+  [[nodiscard]] std::uint64_t jointMask() const { return joint_; }
 
  private:
-  std::uint32_t body_, joint_, physics_;
+  std::uint64_t body_, joint_;
+  std::uint32_t physics_;
   std::uint32_t at_, turn_, speed_, spin_, kind_, shape_, size_, mass_, friction_, bounce_, flat_, ghost_;
   std::uint32_t from_, to_, link_, fromPin_, toPin_, fromAxis_, toAxis_, swing_, twist_, bend_, strength_,
       stiffness_;

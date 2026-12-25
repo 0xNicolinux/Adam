@@ -1,6 +1,6 @@
 # Plano da Adam 3.0
 
-**Situação: em execução desde 25 de dezembro de 2026.** Etapas 0, 1 e 2 feitas.
+**Situação: em execução desde 25 de dezembro de 2026.** Etapas 0 a 3 feitas.
 
 A 3.0 é uma engine nova: 2D, 2.5D e 3D na mesma cena, com um renderizador, uma física e um jeito só de guardar o estado. A prova é um jogo de surf 3D com cara de filme de animação, e depois o Beyond the Horizon portado.
 
@@ -202,6 +202,8 @@ As etapas 1, 2 e 3 não dependem umas das outras. O jogo de surf começa pelo br
 **Etapa 1, resultado:** uma foto de cada um dos 601 quadros do jogo de prova, aberta em outro processo, continua idêntica. Mover 5.000 objetos custa 0,42 ms; regras que tocam mais campos passam de 0,5 ms (0,91 ms com 7 acessos por objeto). Detalhes e pendências em [estado.md](decisoes/estado.md).
 
 **Etapa 2, resultado:** o Jolt serve ao 2D e ao 3D, e o Box2D não volta. As pilhas ficam de pé por 60 s mesmo sem dormir, e uma foto de cada um dos 601 quadros, com bonecos articulados e corpos criados no meio, continua idêntica com 1 e 8 threads. Seno e potência agora vêm da engine, não do sistema. Detalhes e limites em [fisica.md](decisoes/fisica.md).
+
+**Etapa 3, resultado:** sprite, malhas e lâmpada dividem um shader só, com a mesma luz e sombra, e a mesma cena sai em 2D, 2.5D e 3D só trocando a câmera. A imagem lida da janela é idêntica, byte a byte, à da captura, sem nenhum aviso da validação. Isso foi conferido com a janela sem tela do SDL, na RX 9060 XT e no Vulkan por software. Detalhes e limites em [imagem.md](decisoes/imagem.md).
 
 ## Riscos
 

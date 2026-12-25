@@ -6,10 +6,11 @@
 #include <string_view>
 
 #include "base/error.hpp"
+#include "base/image.hpp"
 
 namespace adam {
 
-enum class Action { help, version, headless };
+enum class Action { help, version, window, headless };
 
 struct Options {
   Action action = Action::help;
@@ -22,6 +23,10 @@ struct Options {
   std::uint64_t seed = 1;
   std::uint64_t threads = 1;  // da física
   bool hashes = false;
+  std::string shot;            // PNG do último quadro
+  std::string show = "tones";  // etapa do desenho que aparece
+  Extent size{.width = 1280, .height = 720};
+  bool validate = false;  // validação do Vulkan
 };
 
 // Lê os argumentos da linha de comando, sem o nome do programa.

@@ -12,7 +12,7 @@ FITA = JOGO / "fita.jsonl"
 QUADROS = 600
 # Resumo do último quadro. É o mesmo no Linux e no Windows; muda se as regras do jogo de prova
 # ou o formato da foto mudarem.
-RESUMO = "746277b4af466725"
+RESUMO = "6875d184f0c1c220"
 
 
 class Estado(ComPasta):
@@ -65,7 +65,7 @@ class Estado(ComPasta):
             "os.time()": "game.luau:2: nome desconhecido: os",
             "math.random()": "game.luau:2: ",
             boat + "b.hpp = 1": "game.luau:2: nenhum componente tem o campo hpp",
-            boat + "b.at = vector.zero": "game.luau:2: o campo at é de body, que este objeto não tem",
+            boat + "b.at = vector.zero": "game.luau:2: o campo at é de place, que este objeto não tem",
             boat + "b.hp = '3'": "game.luau:2: hp é number; recebeu string",
             boat + "b.target.hp = 1": "game.luau:2: referência vazia",
             boat + "b.target = 3": "game.luau:2: target é entity; recebeu number",

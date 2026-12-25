@@ -161,7 +161,15 @@ int entityMethod(lua_State* L) {
   }
   if (name == "remove") {
     rejectState(L, world, id);
-    world.remove(id, componentAt(L, 2));
+    const std::uint32_t component = componentAt(L, 2);
+    const auto& names = world.schema().components();
+    for (std::uint32_t i = 0; i < names.size(); ++i) {
+      if (i != component && world.has(id, i) && (world.schema().withNeeds(i) & World::bit(component)) != 0) {
+        luaL_error(L, "%s precisa de %s. Remova %s antes", names[i].c_str(), names[component].c_str(),
+                   names[i].c_str());
+      }
+    }
+    world.remove(id, component);
     return 0;
   }
   luaL_error(L, "um objeto tem :alive, :destroy, :has, :add e :remove; não %s", method);

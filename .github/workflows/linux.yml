@@ -10,5 +10,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      # O Vulkan por software e a validação dele, mais o que o SDL pede para falar com X11 e Wayland.
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers vulkan-validationlayers \
+            libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libdecor-0-dev libx11-dev libxext-dev \
+            libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev libxfixes-dev
       - run: clang --version && clang-format --version && clang-tidy --version
       - run: bash scripts/check.sh

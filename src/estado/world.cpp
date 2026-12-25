@@ -1,5 +1,6 @@
 #include "estado/world.hpp"
 
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -41,6 +42,8 @@ void World::destroy(EntityId id) {
 }
 
 void World::add(EntityId id, std::uint32_t component) {
+  const std::uint64_t missing = schema_.withNeeds(component) & ~masks_[id.slot] & ~bit(component);
+  if (missing != 0) add(id, static_cast<std::uint32_t>(std::countr_zero(missing)));
   masks_[id.slot] |= bit(component);
   const std::vector<Field>& fields = schema_.fields();
   for (std::uint32_t i = 0; i < fields.size(); ++i) {

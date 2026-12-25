@@ -5,6 +5,7 @@
 
 #include "app/headless.hpp"
 #include "app/options.hpp"
+#include "app/play.hpp"
 #include "base/error.hpp"
 
 namespace {
@@ -18,8 +19,9 @@ int run(int argc, char** argv) {
   const std::vector<std::string_view> args(argv + (argc > 0 ? 1 : 0), argv + argc);
   const auto options = adam::parseOptions(args);
   if (!options) return fail(options.error(), 2);
-  if (options->action == adam::Action::headless) {
-    const auto done = adam::runHeadless(*options);
+  if (!options->game.empty()) {
+    const auto done =
+        options->action == adam::Action::window ? adam::runWindow(*options) : adam::runHeadless(*options);
     return done ? 0 : fail(done.error(), 1);
   }
   const std::string_view text = options->action == adam::Action::version

@@ -52,8 +52,8 @@ constexpr std::array<std::string_view, 3> links = {"ball", "hinge", "cone"};
 
 Rows::Rows(const Schema& schema) {
   const auto field = [&](std::string_view name) { return required(schema.field(name)); };
-  body_ = required(schema.component("body"));
-  joint_ = required(schema.component("joint"));
+  body_ = schema.withNeeds(required(schema.component("body")));
+  joint_ = schema.withNeeds(required(schema.component("joint")));
   physics_ = required(schema.component("physics"));
   at_ = field("at");
   turn_ = field("turn");

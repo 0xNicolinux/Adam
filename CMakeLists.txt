@@ -21,6 +21,7 @@ endif()
 include(cmake/opcoes.cmake)
 include(cmake/dependencias.cmake)
 include(cmake/contas.cmake)
+include(cmake/graficos.cmake)
 add_subdirectory(src)
 
 enable_testing()

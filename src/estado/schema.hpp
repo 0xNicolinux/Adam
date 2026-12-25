@@ -43,6 +43,7 @@ struct FieldSpec {
 struct ComponentSpec {
   std::string name;
   std::vector<FieldSpec> fields;
+  std::string needs = {};  // componente que vem junto com este
 };
 
 struct Field {
@@ -73,11 +74,14 @@ class Schema {
   [[nodiscard]] FieldKey key(std::uint32_t field) const { return keys_[field]; }
   [[nodiscard]] std::optional<std::uint32_t> component(std::string_view name) const;
   [[nodiscard]] std::optional<std::uint32_t> field(std::string_view name) const;
+  // O componente e os que vêm com ele, um bit para cada.
+  [[nodiscard]] std::uint64_t withNeeds(std::uint32_t component) const { return needs_[component]; }
   // Muda com nomes e tipos, não com valores iniciais.
   [[nodiscard]] std::uint64_t hash() const { return hash_; }
 
  private:
   std::vector<std::string> components_;
+  std::vector<std::uint64_t> needs_;
   std::vector<Field> fields_;
   std::vector<FieldKey> keys_;
   std::uint64_t hash_ = 0;

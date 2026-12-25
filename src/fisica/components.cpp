@@ -12,9 +12,7 @@ std::vector<ComponentSpec> physicsComponents() {
   return {
       // Metros, quilos, segundos e radianos. Mudar qualquer campo vale no passo seguinte.
       {"body",
-       {{"at", Vec3{}},
-        {"turn", Vec3{}},  // eixo do giro, com o ângulo no comprimento; em 2D, só z
-        {"speed", Vec3{}},
+       {{"speed", Vec3{}},
         {"spin", Vec3{}},
         {"kind", Text("dynamic")},  // dynamic; fixed não se move; moved segue só a própria speed
         {"shape", Text("box")},     // box, sphere (size.x) ou capsule (size.x por size.y, de pé)
@@ -22,8 +20,9 @@ std::vector<ComponentSpec> physicsComponents() {
         {"mass", 1.0},
         {"friction", 0.5},
         {"bounce", 0.0},
-        {"flat", false},     // 2D: anda em x e y e gira em z
-        {"ghost", false}}},  // percebe toques, mas não empurra
+        {"flat", false},    // 2D: anda em x e y e gira em z
+        {"ghost", false}},  // percebe toques, mas não empurra
+       "place"},
       // Prende dois corpos. Pinos e eixos ficam no espaço de cada um, e os dois deixam de colidir entre si.
       {"joint",
        {{"from", EntityId{}},

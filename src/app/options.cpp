@@ -22,7 +22,10 @@ struct TextOption {
 constexpr TextOption textOptions[] = {{"--tape", &Options::tape},
                                       {"--load", &Options::load},
                                       {"--save", &Options::save},
-                                      {"--photos", &Options::photos}};
+                                      {"--photos", &Options::photos},
+                                      {"--shot", &Options::shot}};
+
+constexpr std::uint64_t maxSide = 8192;
 
 Result<std::uint64_t> parseNumber(std::string_view name, std::string_view text) {
   std::uint64_t value = 0;
@@ -38,6 +41,24 @@ Result<bool> parseValued(Options& options, std::string_view name, std::string_vi
   for (const TextOption& option : textOptions) {
     if (option.name != name) continue;
     options.*option.target = value;
+    return true;
+  }
+  if (name == "--size") {
+    const auto cross = value.find('x');
+    const auto width = parseNumber(name, value.substr(0, cross));
+    const auto height = parseNumber(name, cross == std::string_view::npos ? "" : value.substr(cross + 1));
+    if (!width || !height || *width < 16 || *height < 16 || *width > maxSide || *height > maxSide) {
+      return std::unexpected(Error{"--size pede largura e altura, como 1280x720"});
+    }
+    options.size = {.width = static_cast<std::uint32_t>(*width),
+                    .height = static_cast<std::uint32_t>(*height)};
+    return true;
+  }
+  if (name == "--show") {
+    if (value != "tones" && value != "surfaces" && value != "shadows") {
+      return std::unexpected(Error{"--show aceita tones, surfaces ou shadows"});
+    }
+    options.show = value;
     return true;
   }
   if (name != "--steps" && name != "--seed" && name != "--threads") return false;
@@ -69,6 +90,8 @@ Result<Options> parseOptions(std::span<const std::string_view> args) {
       options.action = Action::headless;
     } else if (arg == "--hashes") {
       options.hashes = true;
+    } else if (arg == "--validate") {
+      options.validate = true;
     } else if (!arg.starts_with("--")) {
       if (!options.game.empty()) return std::unexpected(Error{std::format("argumento a mais: {}", arg)});
       options.game = arg;
@@ -82,26 +105,28 @@ Result<Options> parseOptions(std::span<const std::string_view> args) {
       ++i;
     }
   }
-  if (!options.game.empty() && options.action != Action::headless) {
-    return std::unexpected(Error{"a janela ainda não existe nesta versão. Use --headless"});
-  }
   if (options.game.empty() && !args.empty()) return std::unexpected(Error{"falta a pasta do jogo"});
+  if (!options.game.empty() && options.action == Action::help) options.action = Action::window;
   return options;
 }
 
 std::string_view helpText() {
   return "adam " ADAM_VERSION
-         " (em construção: roda as regras, ainda não desenha)\n"
-         "\n"
-         "adam PASTA --headless [opções]\n"
+         "\n\n"
+         "adam PASTA [opções]             abre o jogo em uma janela\n"
+         "adam PASTA --headless [opções]  roda sem janela\n"
          "  --tape FITA     joga a partida gravada, um JSON por linha\n"
-         "  --steps N       para no quadro N; sem isso, no fim da fita\n"
+         "  --steps N       para no quadro N; sem isso, no fim da fita ou ao fechar\n"
          "  --seed N        semente dos sorteios de uma partida nova (padrão: 1)\n"
          "  --threads N     threads da física; não muda o resultado (padrão: 1)\n"
          "  --load FOTO     continua da foto, no mesmo ponto da fita\n"
          "  --save FOTO     grava a foto do último quadro\n"
-         "  --photos PASTA  grava uma foto por quadro\n"
-         "  --hashes        mostra o quadro e o resumo do estado, um por linha\n"
+         "  --photos PASTA  só sem janela: grava uma foto por quadro\n"
+         "  --shot PNG      grava a imagem do último quadro\n"
+         "  --size LxA      tamanho da janela ou da imagem (padrão: 1280x720)\n"
+         "  --show ETAPA    mostra tones (final), surfaces (luz) ou shadows (sombras)\n"
+         "  --validate      confere cada uso do Vulkan; um aviso vira erro\n"
+         "  --hashes        só sem janela: mostra o quadro e o resumo do estado, um por linha\n"
          "adam --version    mostra a versão\n";
 }
 

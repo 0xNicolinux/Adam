@@ -11,6 +11,11 @@ adam_test(programa programa.py $<TARGET_FILE:adam> ${PROJECT_VERSION})
 adam_test(estado estado.py $<TARGET_FILE:adam> $<IF:$<BOOL:${ADAM_SANITIZE}>,40,1>)
 adam_test(fisica fisica.py $<TARGET_FILE:adam> $<IF:$<BOOL:${ADAM_SANITIZE}>,60,1>)
 
+# Precisa de um driver Vulkan e da validação. O Windows do GitHub não tem nenhum dos dois.
+if(NOT WIN32)
+  adam_test(imagem imagem.py $<TARGET_FILE:adam>)
+endif()
+
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 add_executable(unidade unidade/main.cpp unidade/error.cpp unidade/math.cpp unidade/world.cpp)
 target_include_directories(unidade SYSTEM PRIVATE ${doctest_SOURCE_DIR}/doctest)
@@ -24,7 +29,7 @@ target_link_libraries(medida_estado PRIVATE adam_jogo adam_avisos)
 
 # Cada leitor de arquivo recebe entradas estragadas. O sorteio é fixo, para a falha se repetir.
 if(ADAM_SANITIZE)
-  foreach(reader photo_reader:estado tape_reader:jogo)
+  foreach(reader photo_reader:estado tape_reader:jogo png_reader:base)
     string(REPLACE ":" ";" reader ${reader})
     list(GET reader 0 name)
     list(GET reader 1 module)

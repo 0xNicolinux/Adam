@@ -14,7 +14,8 @@ assert roda("--version") == (0, f"adam {versao}\n", "")
 assert roda("--help")[1] == roda()[1] != ""
 for args, trecho in ((["--nada"], "opção desconhecida: --nada"),
                      (["a", "b", "--headless"], "argumento a mais: b"),
-                     (["a"], "a janela ainda não existe"),
+                     (["a", "--size", "10"], "--size pede largura e altura"),
+                     (["a", "--show", "x"], "--show aceita"),
                      (["--headless"], "falta a pasta do jogo"),
                      (["a", "--headless", "--steps"], "falta o valor de --steps"),
                      (["a", "--headless", "--steps", "3x"], "--steps pede um número inteiro; recebeu 3x")):

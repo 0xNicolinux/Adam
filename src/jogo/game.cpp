@@ -10,6 +10,7 @@
 
 #include "base/error.hpp"
 #include "estado/schema.hpp"
+#include "estado/visual.hpp"
 #include "estado/world.hpp"
 #include "fisica/components.hpp"
 #include "fisica/physics.hpp"
@@ -24,7 +25,9 @@ namespace {
 Result<Schema> readSchema(const GameSource& source) {
   auto components = readComponents("components.luau", source.components);
   if (!components) return std::unexpected(std::move(components).error());
-  for (ComponentSpec& engine : physicsComponents()) components->push_back(std::move(engine));
+  for (auto list : {placeComponents(), physicsComponents(), visualComponents()}) {
+    for (ComponentSpec& engine : list) components->push_back(std::move(engine));
+  }
   auto schema = Schema::build(*std::move(components));
   if (!schema) return std::unexpected(Error{std::move(schema).error().message, "components.luau"});
   return schema;
@@ -47,7 +50,9 @@ Result<Game> Game::start(const GameSource& source, std::uint64_t seed, unsigned 
   if (!schema) return std::unexpected(std::move(schema).error());
   World world(*std::move(schema));
   world.random().state = seed;
-  if (const auto physics = world.schema().component("physics")) world.add(world.state(), *physics);
+  for (const char* const name : {"physics", "view", "sky"}) {
+    if (const auto component = world.schema().component(name)) world.add(world.state(), *component);
+  }
   auto game = create(source, std::move(world), threads);
   if (!game) return game;
   if (auto done = game->script_->start(); !done) return std::unexpected(std::move(done).error());

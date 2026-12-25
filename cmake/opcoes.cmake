@@ -22,9 +22,11 @@ if(ADAM_SANITIZE)
 endif()
 
 # Avisos só no nosso código; o das dependências não é nosso para corrigir.
+# Campo omitido em .campo = valor é zero, por definição; as structs do Vulkan contam com isso.
 add_library(adam_avisos INTERFACE)
 if(MSVC)
-  target_compile_options(adam_avisos INTERFACE /W4 /WX -Wshadow -Wconversion)
+  target_compile_options(adam_avisos INTERFACE /W4 /WX -Wshadow -Wconversion -Wno-missing-designated-field-initializers)
 else()
-  target_compile_options(adam_avisos INTERFACE -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror)
+  target_compile_options(adam_avisos INTERFACE -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror
+    -Wno-missing-designated-field-initializers)
 endif()

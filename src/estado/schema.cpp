@@ -62,6 +62,13 @@ Result<Schema> Schema::build(std::vector<ComponentSpec> components) {
     return std::unexpected(Error{std::format("{} campos; o máximo é {}", schema.fields_.size(), maxFields)});
   }
   for (const Field& field : schema.fields_) schema.keys_.push_back({field.component, field.type()});
+  for (std::uint32_t i = 0; i < components.size(); ++i) {
+    schema.needs_.push_back(1ULL << i);
+    if (components[i].needs.empty()) continue;
+    const auto needed = schema.component(components[i].needs);
+    if (!needed) return std::unexpected(Error{std::format("falta o componente {}", components[i].needs)});
+    schema.needs_.back() |= 1ULL << *needed;
+  }
   schema.hash_ = hashBytes(std::as_bytes(std::span(signature)));
   return schema;
 }

@@ -1,0 +1,95 @@
+#include "render/scene.hpp"
+
+#include <cstdint>
+#include <expected>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "base/error.hpp"
+#include "estado/schema.hpp"
+#include "estado/world.hpp"
+#include "render/matrix.hpp"
+
+namespace adam {
+namespace {
+
+// Lê campos pelo nome. A engine garante que os componentes visuais existem.
+class Reader {
+ public:
+  explicit Reader(const World& world) : world_(world) {}
+
+  [[nodiscard]] std::uint64_t mask(std::string_view component) const {
+    const auto index = world_.schema().component(component);
+    if (!index) throw std::logic_error("faltam os componentes visuais");
+    return world_.schema().withNeeds(*index);
+  }
+  [[nodiscard]] Vec3 vector(EntityId id, std::string_view name) const {
+    return world_.read<Vec3>(id, field(name));
+  }
+  [[nodiscard]] float number(EntityId id, std::string_view name) const {
+    return static_cast<float>(world_.read<double>(id, field(name)));
+  }
+  [[nodiscard]] std::string text(EntityId id, std::string_view name) const {
+    return std::string(world_.text(world_.read<TextId>(id, field(name))));
+  }
+
+ private:
+  [[nodiscard]] std::uint32_t field(std::string_view name) const {
+    const auto index = world_.schema().field(name);
+    if (!index) throw std::logic_error("faltam os componentes visuais");
+    return *index;
+  }
+  const World& world_;
+};
+
+}  // namespace
+
+Result<Scene> readScene(const World& world) {
+  const Reader read(world);
+  const EntityId state = world.state();
+  Scene scene;
+  scene.view = {.eye = read.vector(state, "eye"),
+                .toward = read.vector(state, "toward"),
+                .lens = read.number(state, "lens"),
+                .span = read.number(state, "span"),
+                .exposure = read.number(state, "exposure")};
+  if (scene.view.eye == scene.view.toward) {
+    return std::unexpected(Error{"câmera: eye e toward são o mesmo ponto; ela não sabe para onde olhar"});
+  }
+  if (!(scene.view.lens >= 0 && scene.view.lens <= 170)) {
+    return std::unexpected(Error{"câmera: lens vai de 0 a 170 graus"});
+  }
+  if (scene.view.lens == 0 && !(scene.view.span > 0)) {
+    return std::unexpected(Error{"câmera: sem perspectiva, span precisa ser maior que zero"});
+  }
+  scene.sky = {.sunFrom = normalized(read.vector(state, "sunFrom")),
+               .sunLight = read.vector(state, "sunLight"),
+               .skyLight = read.vector(state, "skyLight"),
+               .groundLight = read.vector(state, "groundLight"),
+               .backdrop = read.vector(state, "backdrop")};
+  if (length(scene.sky.sunFrom) == 0) return std::unexpected(Error{"céu: sunFrom não pode ser zero"});
+
+  std::vector<EntityId> found;
+  world.each(read.mask("look"), found);
+  for (const EntityId id : found) {
+    scene.looks.push_back({.at = read.vector(id, "at"),
+                           .turn = read.vector(id, "turn"),
+                           .scale = read.vector(id, "scale"),
+                           .tint = read.vector(id, "tint"),
+                           .glow = read.number(id, "glow"),
+                           .model = read.text(id, "model"),
+                           .image = read.text(id, "image"),
+                           .relief = read.text(id, "relief")});
+  }
+  world.each(read.mask("lamp"), found);
+  for (const EntityId id : found) {
+    scene.lamps.push_back({.at = read.vector(id, "at"),
+                           .light = read.vector(id, "light") * read.number(id, "power"),
+                           .reach = read.number(id, "reach")});
+  }
+  return scene;
+}
+
+}  // namespace adam

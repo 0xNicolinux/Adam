@@ -21,12 +21,16 @@ bash scripts/check.sh     # tudo, uma vez, no final
 antes. O `check.sh` confere regras e formato, compila e testa os presets `dev` e `memoria` e roda o
 clang-tidy. Os testes `plantado_*` contêm erros de propósito: passam quando a barreira os reprova.
 
-A suíte não abre janela nem dispositivo de som. Mudou o código da janela? Diga no relato que ela não
-foi conferida, ou peça ao usuário para abri-la.
+O teste `imagem` pede um driver Vulkan e a validação dele (no Arch, `vulkan-validation-layers`). Mudou o
+desenho? Tire uma captura e olhe: `build/dev/adam tests/jogos/luzes --headless --shot build/a.png`. Com
+`--show surfaces` ou `--show shadows`, ela mostra uma etapa do meio.
+
+A suíte não abre janela nem dispositivo de som: usa a janela sem tela do SDL. Mudou o código da janela?
+Diga no relato que ela não foi conferida em uma tela, ou peça ao usuário para abri-la.
 
 ## Jogo (2.0)
 
-A 3.0 ainda não abre jogos; estes comandos usam o executável da `main`.
+Estes comandos usam o executável da `main`; os jogos da 2.0 ainda não abrem na 3.0.
 
 ```sh
 python3 tools/adam.py check ../adam-jogos/nome --shot

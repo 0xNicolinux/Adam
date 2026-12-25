@@ -48,4 +48,56 @@ endforeach()
 set(CPP_EXCEPTIONS_ENABLED ON CACHE BOOL "" FORCE)
 set(CPP_RTTI_ENABLED ON CACHE BOOL "" FORCE)
 
-FetchContent_MakeAvailable(doctest luau json openlibm jolt)
+FetchContent_Declare(sdl
+  URL https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz
+  URL_HASH SHA256=60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427
+  EXCLUDE_FROM_ALL
+  SYSTEM)
+# Só janela e entrada: o som e o desenho são nossos.
+foreach(name SHARED RENDER GPU CAMERA AUDIO TEST_LIBRARY INSTALL OPENGL OPENGLES)
+  set(SDL_${name} OFF CACHE BOOL "" FORCE)
+endforeach()
+set(SDL_STATIC ON CACHE BOOL "" FORCE)
+
+# As quatro peças do Vulkan. graficos.cmake compila o que elas têm de código.
+FetchContent_Declare(vulkan_headers
+  URL https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/vulkan-sdk-1.4.350.1.tar.gz
+  URL_HASH SHA256=6d1bb65e49520344cc0a48af3dc02e993781efff14c7ebdcb8ae9fa23ddf7e83
+  SOURCE_SUBDIR include
+  SYSTEM)
+FetchContent_Declare(volk
+  URL https://github.com/zeux/volk/archive/refs/tags/1.4.350.tar.gz
+  URL_HASH SHA256=e47c6efe5294bb03729a976b385864bba5daf46ec60f0bdea11e1d1446345f9a
+  SOURCE_SUBDIR test
+  SYSTEM)
+FetchContent_Declare(vma
+  URL https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator/archive/refs/tags/v3.5.0.tar.gz
+  URL_HASH SHA256=c5f3db848fca9cb9726b41f256cc3007773321fa92a86d1e0902e66474e8a9e3
+  SOURCE_SUBDIR include
+  SYSTEM)
+FetchContent_Declare(vkbootstrap
+  URL https://github.com/charles-lunarg/vk-bootstrap/archive/refs/tags/v1.4.350.tar.gz
+  URL_HASH SHA256=848637567c472ee334ea7b694e82c5c9f8966c9a8fa8e687a985223cae2c0c1e
+  SOURCE_SUBDIR src
+  SYSTEM)
+
+FetchContent_Declare(lodepng
+  URL https://github.com/lvandeve/lodepng/archive/e0ef5da96da641549292b5087f085d358c62f3bf.tar.gz
+  URL_HASH SHA256=752dcf98805141a75786d4ce9721079b50a29ebdc62aaa3899797483f37360b9
+  SOURCE_SUBDIR examples
+  SYSTEM)
+
+# O compilador de shaders vem pronto: só roda aqui, ao compilar, e não entra no executável.
+if(WIN32)
+  FetchContent_Declare(slang
+    URL https://github.com/shader-slang/slang/releases/download/v2026.24.2/slang-2026.24.2-windows-x86_64.zip
+    URL_HASH SHA256=fb138ece3d9d67ecd34006a19cd08e60e089e3bbe2fab6949f6ae7f09bada757
+    SOURCE_SUBDIR include)
+else()
+  FetchContent_Declare(slang
+    URL https://github.com/shader-slang/slang/releases/download/v2026.24.2/slang-2026.24.2-linux-x86_64-glibc-2.27.tar.gz
+    URL_HASH SHA256=350ed550bc6f6628b76165aa68159deca4345a22ec68abfed328f7f3739fbe92
+    SOURCE_SUBDIR include)
+endif()
+
+FetchContent_MakeAvailable(doctest luau json openlibm jolt sdl vulkan_headers volk vma vkbootstrap lodepng slang)
