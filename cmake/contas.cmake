@@ -16,6 +16,8 @@ endforeach()
 # (O clang-cl não se diz GNU, e aí a openlibm não define nem a macro que os cria.)
 target_compile_options(adam_contas PRIVATE -w
   "-D$<IF:$<BOOL:${MSVC}>,openlibm_weak_reference,__weak_reference>(symbol,alias)=")
+# Esta função é "inline", mas usada por outros arquivos. O clang-cl a jogaria fora.
+set_source_files_properties(${openlibm_SOURCE_DIR}/src/e_rem_pio2.c PROPERTIES COMPILE_DEFINITIONS "__inline=")
 if(ADAM_SANITIZE)
   # Ela desloca números negativos de propósito, e o Clang define o resultado.
   target_compile_options(adam_contas PRIVATE -fno-sanitize=shift)
