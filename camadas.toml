@@ -27,6 +27,7 @@ app = ["base", "plataforma", "estado", "jogo", "som", "gpu", "render", "interfac
 "lualib.h" = ["script"]
 "luacode.h" = ["script"]
 "nlohmann/" = ["jogo"]
+"Jolt/" = ["fisica"]
 
 [limites]
 linhas_por_arquivo = 600
