@@ -1,0 +1,21 @@
+# Interface e controles
+
+- **Uma tela é um objeto com `panel`.** Ela lê o mundo com `{{ state.score }}` e `data-for="b : boat"`, e pede ações com `send('play')`, que chegam às regras como `input.play`. Não há outro caminho: a tela não muda o estado, e uma fita gravada repete a partida sem interface nenhuma.
+- **Quem está na frente recebe os botões.** Com `grabs`, setas, alavanca, confirmar e ponteiro são da tela, e o resto continua chegando às regras. O toque que troca de tela é calado até ser solto, senão confirmar "Continuar" também faria pular. O foco nunca some: se o item focado sai, vai para o que tem `autofocus` ou para o primeiro.
+- **Todo aviso do RmlUi é erro.** Quase sempre é um nome digitado errado, que de outro jeito viraria um espaço em branco. O jogo para, mostra a mensagem e volta quando o arquivo é corrigido. Duas exceções, que um jogo mostrou necessárias: a linha que sai de uma lista vale 0 ou vazio na última consulta, e `| text` de um campo vazio é vazio.
+- **O tamanho vem da altura da tela:** 1dp é um ponto em 1080 linhas. A letra usa `rem`, que cresce com a opção `textSize` de quem joga.
+- **Desenho em uma passada só,** depois do acabamento da cena e no tamanho da janela: nada do que borra a cena toca o texto. Tem quatro amostras por ponto, recortes, borrão, sombra e degradê. O `interface/` não conhece a placa: entrega uma lista de ordens a [overlay.hpp](../../src/render/overlay.hpp).
+- **Fonte pelo FreeType que o RmlUi já usa.** O plano previa letras por campo de distância e HarfBuzz. Não foi preciso para línguas de letra latina. Árabe, hindi e texto no meio do mundo 3D pedem os dois, e ficam para quando um jogo precisar.
+- **Letra que aparece, some ou cresce muda `opacity` e `transform`, nunca a cor do `font-effect` nem `font-size`.** Cada cor de sombra e cada tamanho é um conjunto novo de letras, desenhado no processador. Um letreiro que mudava isso a cada quadro custava de 40 a 80 ms por quadro. Letra e imagem que só entram no meio da partida podem ser mostradas quase transparentes nos primeiros quadros, para já estarem prontas.
+- **Textos em `texts/<língua>.luau`.** `[chave]` vira o texto; `| text(n)` escolhe entre singular e plural; `| number` usa os separadores da língua; `| button` diz o botão no aparelho em uso, com a letra do controle ligado. O texto `title` também é o nome da janela. Texto que falta é erro. Só há duas formas de plural: russo e polonês pedem mais.
+- **Uma foto da cena é um objeto com `still`.** Ela sai no quadro em que ele nasce, sem as telas, e uma tela a mostra com `<img src="still:nome"/>`. Fica na placa, reduzida a 720 linhas ou menos, e não vai para o estado. Com `stillKept`, também é gravada em `fotos/`, na pasta de quem joga, e `<img src="kept:nome"/>` a mostra em qualquer partida depois. A placa a entrega sem o jogo esperar, um ou dois quadros depois, e o PNG é feito em outra thread: enquanto ela não chega, nada aparece no lugar.
+- **Botões têm nome, não número:** `"Space"`, `"pad:a"`, `"pad:leftx-"`, em `controls.luau`. Quem joga pode trocá-los; a troca, as opções e o componente `kept` do jogo ficam em `player.json`.
+
+- **Campo de texto:** `<input type="text" data-event-change="send('name', ev.value)"/>`. Enquanto ele tem o foco, as teclas escrevem e não chegam ao jogo, a não ser Enter, Esc, as setas para cima e para baixo e as de função. O que chega às regras é sempre texto, mesmo "10".
+- **Mouse:** a roda rola a tela da frente, ou é `"mouse:wheelup"` e `"mouse:wheeldown"` no jogo. Para olhar em volta, ligue `state.mouseHeld` e use os eixos `"mouse:x"` e `"mouse:y"`, que não têm teto: um puxão rápido passa de 1.
+- **Legendas são da engine.** `spawn("caption", { says = "Vem!", saidBy = "Bia" })` aparece embaixo, por três segundos, se a opção `captions` estiver ligada, e segue o tamanho de letra de quem joga. `says` pode ser uma chave de `texts/`.
+- **Há uma letra de reserva,** a LatoLatin (OFL) que vem com o RmlUi, para telas que ainda não escolheram a sua, o inspetor e as legendas.
+
+**Fora por enquanto:** filtros para daltonismo e o texto que um teclado asiático mostra antes de confirmar.
+
+**Não conferido:** controle de verdade, tremor, o ponteiro preso e uma janela real. O teste joga o menu inteiro com um controle simulado pelo SDL.

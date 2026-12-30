@@ -1,0 +1,33 @@
+# Roda ao baixar o RmlUi 6.3. Clicar em um campo vazio que mostra o texto de exemplo lia além do valor: a linha mede o
+# exemplo, e o valor não tem letra nenhuma.
+set(arquivo Source/Core/Elements/WidgetTextInput.cpp)
+set(antes "int WidgetTextInput::CalculateCharacterIndex(int line_index, float position)\n{\n")
+set(novo "${antes}\tif (GetValue().empty())\n\t\treturn 0;\n\n")
+file(READ ${arquivo} texto)
+string(FIND "${texto}" "${novo}" feito)
+if(feito EQUAL -1)
+  string(FIND "${texto}" "${antes}" onde)
+  if(onde EQUAL -1)
+    message(FATAL_ERROR "O RmlUi mudou: confira se cmake/remendo_rmlui.cmake ainda é preciso")
+  endif()
+  string(REPLACE "${antes}" "${novo}" texto "${texto}")
+  file(WRITE ${arquivo} "${texto}")
+endif()
+
+# O brilho e a sombra das letras passavam por um laço que confere os limites a cada ponto do borrão: um letreiro grande
+# parava o jogo por 100 ms. Este soma na mesma ordem, uma linha por vez, e dá os mesmos números.
+set(arquivo Source/Core/ConvolutionFilter.cpp)
+set(marca "// Adam: uma linha por vez.")
+file(READ ${arquivo} texto)
+string(FIND "${texto}" "${marca}" feito)
+if(feito EQUAL -1)
+  set(antes "	for (int y = 0; y < destination_dimensions.y; ++y)\n	{\n		for (int x = 0; x < destination_dimensions.x; ++x)\n		{\n			float opacity = 0.f;\n")
+  string(FIND "${texto}" "${antes}" onde)
+  string(FIND "${texto}" "\n} // namespace Rml" fim REVERSE)
+  if(onde EQUAL -1 OR fim EQUAL -1)
+    message(FATAL_ERROR "O RmlUi mudou: confira se cmake/remendo_rmlui.cmake ainda é preciso")
+  endif()
+  string(SUBSTRING "${texto}" 0 ${onde} comeco)
+  file(READ ${CMAKE_CURRENT_LIST_DIR}/remendo_rmlui_borrao.txt novo)
+  file(WRITE ${arquivo} "${comeco}	${marca}\n${novo}\n} // namespace Rml\n")
+endif()

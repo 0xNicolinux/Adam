@@ -1,0 +1,30 @@
+name: Adam Windows
+# Só quando alguém pede, porque demora: gh workflow run windows.yml
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: cmd
+    steps:
+      - uses: actions/checkout@v4
+      # O clang-cl usa a biblioteca padrão e o SDK do Visual Studio: o vcvars64 diz onde estão.
+      - run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          rem O Clang do Visual Studio combina com a biblioteca dele; o outro da máquina é antigo demais.
+          set "PATH=%VSINSTALLDIR%VC\Tools\Llvm\x64\bin;%PATH%"
+          clang-cl --version || exit /b 1
+          cmake --preset windows || exit /b 1
+          rem -k 0 mostra todos os erros de uma vez, e não só o primeiro.
+          cmake --build build/windows -- -k 0 || exit /b 1
+          ctest --test-dir build/windows --output-on-failure --no-tests=error
+      # A engine pronta para usar, para quem vai testar.
+      - run: python scripts/pacote.py build/windows build/adam-windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: adam-windows
+          path: build/adam-windows.zip
+          compression-level: 0

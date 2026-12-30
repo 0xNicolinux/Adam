@@ -1,0 +1,16 @@
+<rml>
+<head>
+	<link type="text/rcss" href="telas.rcss"/>
+</head>
+<body data-model="game" style="background-color: #123b4a99; backdrop-filter: blur(8dp)">
+	<div id="side" class="card">
+		<h2>[paused]</h2>
+		<button autofocus data-event-click="send('resume')">[resume]</button>
+		<button data-event-click="send('menu')">[menu]</button>
+	</div>
+	<div id="hints">
+		<span><span class="key">{{ 'confirm' | button }}</span>[choose]</span>
+		<span><span class="key">{{ 'back' | button }}</span>[back]</span>
+	</div>
+</body>
+</rml>

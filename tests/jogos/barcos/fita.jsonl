@@ -1,0 +1,5 @@
+{"steps":60}
+{"steps":120,"input":{"right":true}}
+{"steps":90,"input":{"left":true,"fire":true}}
+
+{"steps":330,"input":{"right":true,"aim":0.5}}

@@ -1,0 +1,13 @@
+<rml>
+<head>
+	<link type="text/rcss" href="telas.rcss"/>
+	<style>
+		.pill { position: absolute; top: 44dp; padding: 10dp 30dp; border-radius: 34dp; border: 6dp #123b4a; background-color: #fff4dc; box-shadow: #123b4a 0 7dp 0; font-size: 2.4rem; }
+		#clock { left: 50%; width: 130dp; margin-left: -98dp; text-align: center; background-color: #ffd15c; }
+	</style>
+</head>
+<body data-model="game">
+	<div id="clock" class="pill">{{ state.clock / 60 | number(1) }}</div>
+	<div class="pill" style="left: 60dp">{{ 'points' | text(state.points) }}</div>
+</body>
+</rml>

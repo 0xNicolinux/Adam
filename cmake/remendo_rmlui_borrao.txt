@@ -1,0 +1,41 @@
+	Vector<float> values(size_t(source_dimensions.x) * size_t(source_dimensions.y));
+	for (size_t i = 0; i < values.size(); ++i)
+		values[i] = float(source[i * size_t(source_bytes_per_pixel) + size_t(source_alpha_offset)]);
+
+	Vector<float> line(size_t(destination_dimensions.x));
+	for (int y = 0; y < destination_dimensions.y; ++y)
+	{
+		std::fill(line.begin(), line.end(), 0.f);
+		for (int kernel_y = 0; kernel_y < kernel_size.y; ++kernel_y)
+		{
+			const int source_y = y - source_offset.y - kernel_radius.y + kernel_y;
+			if (source_y < 0 || source_y >= source_dimensions.y)
+				continue;
+			const float* from = values.data() + size_t(source_y) * size_t(source_dimensions.x);
+
+			for (int kernel_x = 0; kernel_x < kernel_size.x; ++kernel_x)
+			{
+				const float weight = kernel[kernel_y * kernel_size.x + kernel_x];
+				const int shift = kernel_x - source_offset.x - kernel_radius.x;
+				const int first = Math::Max(0, -shift);
+				const int last = Math::Min(destination_dimensions.x, source_dimensions.x - shift);
+				float* to = line.data();
+				if (operation == FilterOperation::Sum)
+				{
+					for (int x = first; x < last; ++x)
+						to[x] += from[x + shift] * weight;
+				}
+				else
+				{
+					for (int x = first; x < last; ++x)
+					{
+						const float value = from[x + shift] * weight;
+						to[x] = to[x] > value ? to[x] : value;
+					}
+				}
+			}
+		}
+		for (int x = 0; x < destination_dimensions.x; ++x)
+			destination[y * destination_stride + x * destination_bytes_per_pixel + destination_alpha_offset] = byte(Math::Min(255.f, line[size_t(x)]));
+	}
+}

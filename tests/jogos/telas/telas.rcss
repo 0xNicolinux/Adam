@@ -1,0 +1,36 @@
+/* Aparência inspirada em "Kickflip Coastline", do OpenGame Game UI Database: opengame.io/gui?set=kickflip-coastline */
+@font-face { font-family: Lato; font-weight: 400; src: LatoLatin-Regular.ttf; }
+@font-face { font-family: Lato; font-weight: 700; src: LatoLatin-Bold.ttf; }
+
+body { font-family: Lato; font-weight: 700; color: #123b4a; }
+h1 { font-size: 7.6rem; line-height: 0.92; color: #ff7a59; font-effect: outline(15dp #123b4a), outline(9dp #fff4dc); margin-bottom: 34dp; }
+h2 { font-size: 3.2rem; margin-bottom: 22dp; }
+p { font-size: 1.6rem; }
+
+#side { position: absolute; left: 130dp; top: 50%; width: 620dp; transform: translateY(-50%); }
+.card { padding: 40dp 48dp; border-radius: 40dp; border: 6dp #123b4a; background-color: #fff4dc; box-shadow: #123b4a 0 12dp 0; }
+
+button {
+	display: block; width: 100%; margin-top: 20dp; padding: 15dp 34dp; border-radius: 44dp;
+	border: 6dp #123b4a; background-color: #2fb5a5; color: #fff4dc; box-shadow: #123b4a 0 9dp 0;
+	text-align: left; font-size: 1.9rem; transition: background-color color margin-left 0.12s cubic-out;
+}
+button:focus { background-color: #ffd15c; color: #123b4a; margin-left: 22dp; }
+button:active { transform: translateY(6dp); box-shadow: #123b4a 0 3dp 0; }
+
+.row { display: flex; align-items: center; justify-content: space-between; height: 66dp; padding: 0 22dp; border-radius: 22dp; font-size: 1.6rem; }
+.row:focus { background-color: #ffd15c; }
+input.range { width: 250dp; height: 36dp; }
+input.range slidertrack { height: 14dp; margin-top: 11dp; border-radius: 7dp; background-color: #123b4a38; }
+input.range sliderprogress { height: 14dp; border-radius: 7dp; background-color: #ff7a59; }
+input.range sliderbar { width: 36dp; height: 36dp; border-radius: 18dp; border: 5dp #123b4a; background-color: #fff4dc; box-sizing: border-box; }
+input.checkbox { width: 78dp; height: 40dp; border-radius: 20dp; border: 5dp #123b4a; decorator: radial-gradient(18dp 18dp at 20% 50%, #123b4a 98%, #123b4a00 100%); }
+input.checkbox:checked { background-color: #ff7a59; decorator: radial-gradient(18dp 18dp at 80% 50%, #fff4dc 98%, #fff4dc00 100%); }
+.row button { width: 250dp; margin: 0; padding: 7dp 20dp; font-size: 1.4rem; text-align: center; border-width: 5dp; box-shadow: none; }
+.row button:focus { margin-left: 0; background-color: #ff7a59; color: #fff4dc; }
+
+/* O que cada botão faz, no pé da tela. */
+#hints { position: absolute; right: 60dp; bottom: 44dp; font-size: 1.4rem; color: #fff4dc; font-effect: outline(3dp #123b4a); }
+#hints span { display: inline-block; margin-left: 26dp; }
+#hints .key { min-width: 26dp; padding: 6dp 11dp; margin-right: 8dp; border-radius: 12dp; text-align: center; color: #123b4a; background-color: #fff4dc; font-effect: none; }
+body.pad #hints .key { border-radius: 21dp; background-color: #ffd15c; }

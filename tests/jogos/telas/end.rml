@@ -1,0 +1,22 @@
+<rml>
+<head>
+	<link type="text/rcss" href="telas.rcss"/>
+	<style>
+		#record { position: absolute; right: -40dp; top: -34dp; padding: 14dp 26dp; border-radius: 30dp; border: 6dp #123b4a; background-color: #ff7a59; color: #fff4dc; transform: rotate(7deg); }
+		h1 { font-size: 5rem; font-effect: none; margin-bottom: 8dp; }
+	</style>
+</head>
+<body data-model="game">
+	<div id="side" class="card">
+		<p id="record" data-if="state.points >= state.best">[record]</p>
+		<h2>[over]</h2>
+		<h1>{{ 'points' | text(state.points) }}</h1>
+		<p>[best]</p>
+		<button autofocus data-event-click="send('play')">[again]</button>
+		<button data-event-click="send('menu')">[menu]</button>
+	</div>
+	<div id="hints">
+		<span><span class="key">{{ 'confirm' | button }}</span>[choose]</span>
+	</div>
+</body>
+</rml>

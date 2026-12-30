@@ -1,0 +1,23 @@
+<rml>
+<head>
+	<link type="text/rcss" href="telas.rcss"/>
+</head>
+<body data-model="game">
+	<div id="side" class="card">
+		<h2>[options]</h2>
+		<div class="row"><span>[volume]</span>
+			<input id="volume" autofocus type="range" min="0" max="1" step="0.1" data-attr-value="state.volume" data-event-change="send('volume', ev.value)"/></div>
+		<div class="row"><span>[letters]</span>
+			<input id="letters" type="range" min="0.8" max="1.6" step="0.2" data-attr-value="state.textSize" data-event-change="send('letters', ev.value)"/></div>
+		<div class="row"><span>[vibration]</span>
+			<input id="vibration" type="checkbox" data-attrif-checked="state.vibration > 0" data-event-change="send('vibrates', ev.value != '')"/></div>
+		<div class="row"><span>[languages]</span>
+			<button id="language" data-event-click="send('language')">[language]</button></div>
+		<button id="back" data-event-click="send('menu')">[back]</button>
+	</div>
+	<div id="hints">
+		<span><span class="key">{{ 'confirm' | button }}</span>[choose]</span>
+		<span><span class="key">{{ 'back' | button }}</span>[back]</span>
+	</div>
+</body>
+</rml>

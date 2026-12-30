@@ -1,0 +1,25 @@
+build/
+__pycache__/
+*.bmp
+
+# Builds e configurações locais
+cmake-build-*/
+CMakeUserPresets.json
+compile_commands.json
+
+# Ferramentas Python e credenciais locais
+.venv/
+.ruff_cache/
+.pytest_cache/
+*.py[cod]
+.env
+.env.*
+!.env.example
+
+# Saves e capturas feitos pela janela
+/adam-save.json
+/adam-captura.png
+/review.png
+
+# Shaders compilados dos jogos
+.adam/

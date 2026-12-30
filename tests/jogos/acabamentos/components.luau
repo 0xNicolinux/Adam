@@ -1,0 +1,1 @@
+return { state = { thing = entity } }

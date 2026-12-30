@@ -1,0 +1,30 @@
+<rml>
+<head>
+	<link type="text/rcss" href="telas.rcss"/>
+	<style>
+		#sun { position: absolute; right: 60dp; top: 40dp; width: 340dp; height: 340dp; decorator: radial-gradient(circle closest-side, #fff6c9 0%, #ffd15c 55%, #ffd15c00 100%); }
+		#photo { position: absolute; right: 170dp; bottom: 190dp; width: 430dp; padding: 26dp 34dp 34dp 34dp; border-radius: 26dp; border: 6dp #123b4a;
+			transform: rotate(4deg); decorator: linear-gradient(170deg, #ffb08c, #ff7a59); box-shadow: #123b4a55 0 16dp 26dp, #ffffff88 0 7dp 0 inset; }
+		.bar { height: 18dp; margin: 6dp 0 14dp 0; border-radius: 9dp; background-color: #123b4a55; overflow: hidden; }
+		.bar div { height: 100%; background-color: #fff4dc; }
+		img { position: absolute; right: 26dp; top: -86dp; width: 120dp; filter: drop-shadow(#123b4a99 6dp 9dp 6dp); }
+	</style>
+</head>
+<body data-model="game">
+	<div id="sun"/>
+	<div id="photo">
+		<img src="robo.png"/>
+		<h2>[today]</h2>
+		<div data-for="s : spot"><p>{{ '[' + s.label + ']' }}</p><div class="bar"><div data-style-width="s.gust * 100 + '%'"/></div></div>
+	</div>
+	<div id="side">
+		<h1>[title]</h1>
+		<button id="play" autofocus data-event-click="send('play')">[play]</button>
+		<button id="options" data-event-click="send('options')">[options]</button>
+		<button id="quit" data-event-click="send('quit')">[quit]</button>
+	</div>
+	<div id="hints">
+		<span><span class="key">{{ 'confirm' | button }}</span>[choose]</span>
+	</div>
+</body>
+</rml>
