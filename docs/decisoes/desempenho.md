@@ -16,7 +16,7 @@ O meshoptimizer faz até cinco versões de cada malha com mais de 200 triângulo
 
 ## O que não se refaz
 
-- **As sombras largas do sol esperam:** a terceira vista é refeita a cada dois quadros e a quarta, a cada quatro. Acima de 90 quadros por segundo, a segunda também alterna. Cada uma guarda a matriz com que foi desenhada.
+- **As sombras largas do sol esperam:** a terceira vista é refeita a cada dois quadros e a quarta, a cada quatro. Acima de 90 quadros por segundo, elas esperam o dobro, que dá o mesmo tempo, e a segunda alterna. O que é menor que um ponto da sombra não é desenhado nela. Cada uma guarda a matriz com que foi desenhada.
 - **A sombra de uma lâmpada só é refeita se algo mudar nela** (`src/render/lamp_shadows.cpp`). Cada face guarda um resumo do que foi desenhado. O que balança pelo shader do jogo espera de dois a quatro quadros; personagens e faíscas, nenhum. No planeta redondo a lâmpada baixa junto com o que ilumina enquanto a câmera anda, e a face vale até a inclinação do chão dar meio ponto da sombra.
 - **A sombra do que é inteiro usa só os vértices.** Conta como inteiro o que não tem furo na imagem e cujo shader do jogo, pelo texto, não mexe em `cover` nem descarta pontos. Na dúvida, a imagem é lida.
 - **O que não precisa de sombra pode dispensá-la** com `shadow = false`: luz, chuva e poeira são desenhadas até nove vezes por quadro à toa.

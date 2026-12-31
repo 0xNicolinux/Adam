@@ -41,7 +41,7 @@ std::uint32_t levelFor(const Batch& batch, const Ball& ball, const Slack& slack)
 }
 
 std::vector<Drawing> pick(FrameInput& input, const Sight& sight, const std::optional<Ball>& within,
-                          bool shades, const Slack& slack) {
+                          bool shades, const Slack& slack, float smallest) {
   std::vector<Drawing> out;
   std::vector<std::vector<std::uint32_t>> found;  // por versão da malha, e os inteiros à parte
   for (std::uint32_t b = 0; b < input.batches.size(); ++b) {
@@ -53,6 +53,7 @@ std::vector<Drawing> pick(FrameInput& input, const Sight& sight, const std::opti
     for (std::uint32_t i = batch.first; i < batch.first + batch.count; ++i) {
       if (shades && (input.instances[i].kind & shadeless) != 0) continue;
       const Ball& ball = input.balls[i];
+      if (ball.radius < smallest) continue;
       if (within) {
         const float away = length(ball.at - within->at);
         if (away > ball.radius + within->radius) continue;

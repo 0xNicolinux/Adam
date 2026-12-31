@@ -264,11 +264,12 @@ Result<FrameInput> Renderer::prepare(const Scene& scene, Extent size, const Draw
   // Ao longe, uma sombra de um quadro atrás é igual à de agora: a terceira vista se refaz a cada dois quadros
   // e a quarta, a cada quatro, sem caírem no mesmo.
   const bool whole = !before_ || sunSide_ != input.sunSide || scene.view.lens <= 0;
-  // Em uma tela rápida, a segunda também espera um quadro: são cinco milésimos.
+  // Em uma tela rápida cada uma espera o dobro de quadros, que dá o mesmo tempo, e a segunda também espera
+  // um.
   const bool quick = before_ && input.frame.time - before_->frame.frame.time < 0.012F;
   if (!whole && quick && drawn_ % 2 == 0) input.sunKept[1] = sunViews_[1];
-  if (!whole && drawn_ % 2 != 0) input.sunKept[2] = sunViews_[2];
-  if (!whole && drawn_ % 4 != 1) input.sunKept[3] = sunViews_[3];
+  if (!whole && drawn_ % (quick ? 4 : 2) != 0) input.sunKept[2] = sunViews_[2];
+  if (!whole && (quick ? drawn_ % 8 != 2 : drawn_ % 4 != 1)) input.sunKept[3] = sunViews_[3];
   sunSide_ = input.sunSide;
   // A luz dos blocos também espera, no quadro em que a segunda sombra não espera.
   input.gridKept = !whole && quick && drawn_ % 2 != 0 && stirred_ <= 0 && before_->frame.grid.cells[0] > 0;

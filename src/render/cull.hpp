@@ -32,8 +32,10 @@ struct Slack {
 
 // Os objetos que aparecem por ali, acrescentados a input.order. within limita a quem toca essa esfera, e
 // shades é para uma sombra: inclui os que deixam ver através e pula os que não fazem sombra. Com within, o
-// que brilha encostado no meio dela não entra: é o vidro da própria lâmpada, e não faz sombra dela.
+// que brilha encostado no meio dela não entra: é o vidro da própria lâmpada, e não faz sombra dela. O que tem
+// raio menor que smallest fica de fora.
 [[nodiscard]] std::vector<Drawing> pick(FrameInput& input, const Sight& sight,
-                                        const std::optional<Ball>& within, bool shades, const Slack& slack);
+                                        const std::optional<Ball>& within, bool shades, const Slack& slack,
+                                        float smallest = 0);
 
 }  // namespace adam

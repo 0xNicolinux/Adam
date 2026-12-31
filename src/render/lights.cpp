@@ -115,7 +115,8 @@ void addSun(const Scene& scene, float aspect, const Slack& slack, FrameInput& in
     ShadowView view = shadowView(
         matrix, {.x = (index % 2) * sunSize, .y = (index / 2) * sunSize, .width = sunSize, .height = sunSize},
         input.sunSide, texel, (texel * wider < 0.008F ? 2.0F : 1.0F) * wider);
-    view.drawings = pick(input, Sight(matrix), {}, true, slack);
+    // O que cabe em um ponto da sombra não chega a escurecer nada.
+    view.drawings = pick(input, Sight(matrix), {}, true, slack, texel / 2);
     input.views.push_back(std::move(view));
     ++index;
   }
