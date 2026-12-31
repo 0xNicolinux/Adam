@@ -94,6 +94,8 @@ void readObjects(const World& world, const Reader& read, Scene& scene) {
   const auto gloss = read.column<double>("gloss");
   const auto metal = read.column<double>("metal");
   const auto softEdge = read.column<bool>("softEdge");
+  const auto coarse = read.column<bool>("coarse");
+  const auto shadow = read.column<bool>("shadow");
   const auto stains = read.column<bool>("stains");
   const auto model = read.column<TextId>("model");
   const auto image = read.column<TextId>("image");
@@ -115,6 +117,8 @@ void readObjects(const World& world, const Reader& read, Scene& scene) {
                            .gloss = std::min(gloss(id), 1.0F),
                            .metal = std::min(metal(id), 1.0F),
                            .softEdge = softEdge(id),
+                           .coarse = coarse(id),
+                           .shadow = shadow(id),
                            .stains = stains(id),
                            .model = model(id),
                            .image = image(id),

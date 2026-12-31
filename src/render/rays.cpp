@@ -24,12 +24,6 @@ struct Waiting {
   std::uint32_t batch = 0, instance = 0;
 };
 
-// Só um objeto inteiro para um raio sem perguntar nada ao shader.
-bool isSolid(const InstanceData& instance) {
-  if ((instance.kind >> groundShift) != 0) return true;
-  return instance.image == 0 && instance.opacity >= 1 && (instance.kind & softEdge) == 0;
-}
-
 }  // namespace
 
 Result<void> addRays(Assets& assets, FrameInput& input) {
@@ -40,7 +34,7 @@ Result<void> addRays(Assets& assets, FrameInput& input) {
     const InstanceData& data = input.instances.at(instance);
     rays.placed.push_back({.rows = data.rows,
                            .number = static_cast<std::uint32_t>(rays.parts.size()),
-                           .solid = isSolid(data),
+                           .solid = isSolid(data),  // só ele para um raio sem perguntar nada ao shader
                            .shape = {}});
     rays.parts.push_back({.vertices = batch.vertices,
                           .indices = batch.indices,

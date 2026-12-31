@@ -23,7 +23,7 @@ struct Look {
   Vec3 at, scale, tint;
   std::array<Row, 3> rows{};                            // do modelo para o mundo
   float glow = 0, opacity = 1, gloss = -1, metal = -1;  // -1 = o do modelo
-  bool softEdge = false, stains = true;
+  bool softEdge = false, coarse = false, shadow = true, stains = true;
   std::string model, image, relief, finish, shader, shaderImage;
   Vec3 dials = {}, dialTint = {};        // os números do shader do jogo
   std::optional<std::size_t> part = {};  // só este pedaço do modelo aparece

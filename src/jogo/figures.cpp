@@ -11,6 +11,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -177,13 +178,25 @@ Result<void> Figures::follow(const World& world, Probe* ground) {
   poses_.clear();
   std::map<std::uint32_t, Body> kept;
   const auto wishes = readWishes(world);
-  for (const EntityId id : having(world, "look")) {
-    const std::string name = textIn(world, id, "model");
-    if (!Library::isFile(name)) continue;
+  // Quase tudo na cena é imóvel: cada modelo é procurado uma vez só por passo.
+  std::unordered_set<std::uint32_t> still;
+  const auto models = having(world, "look");
+  const std::uint32_t field = models.empty() ? 0 : fieldOf(world, "model");
+  for (const EntityId id : models) {
+    const auto text = world.read<TextId>(id, field);
+    if (still.contains(text.index)) continue;
+    const std::string name(world.text(text));
+    if (!Library::isFile(name)) {
+      still.insert(text.index);
+      continue;
+    }
     const auto file = library_.model(name);
     if (!file) return std::unexpected(file.error());
     const bool sprite = !(*file)->reels.empty();
-    if ((*file)->joints.empty() && !sprite) continue;
+    if ((*file)->joints.empty() && !sprite) {
+      still.insert(text.index);
+      continue;
+    }
     const auto acting = readActing(world, id, library_);
     if (!acting) return std::unexpected(acting.error());
     const auto asked = wishes.find(id.slot);

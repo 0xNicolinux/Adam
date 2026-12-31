@@ -19,6 +19,7 @@
 #include "render/assets.hpp"
 #include "render/customs.hpp"
 #include "render/frame_data.hpp"
+#include "render/lamp_shadows.hpp"
 #include "render/looks.hpp"
 #include "render/overlay.hpp"
 #include "render/passes/passes.hpp"
@@ -140,6 +141,8 @@ class Renderer {
   // As vistas do sol que estão na placa. As largas só são refeitas de vez em quando.
   std::array<std::optional<ShadowViewData>, sunViews> sunViews_;
   std::uint32_t sunSide_ = 0;
+  LampShadows lampShadows_;
+  std::array<std::optional<Vec3>, lampSlots> lampPlaces_;
   bool clouded_ = false;      // o ruído das nuvens está na placa desde o último quadro
   float stirred_ = 0;         // 1 se a luz acabou de mudar; volta a 0 em alguns quadros
   std::size_t lit_ = 0;       // quantas vezes a luz rebatida foi calculada

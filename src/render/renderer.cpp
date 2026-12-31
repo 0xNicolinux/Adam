@@ -275,7 +275,9 @@ Result<FrameInput> Renderer::prepare(const Scene& scene, Extent size, const Draw
   if (input.gridKept) input.grid = before_->frame.grid;
   if (scene.shade.bounce > 0 && !input.gridKept) addGrid(scene.view, input);
   const float aspect = static_cast<float>(size.width) / static_cast<float>(size.height);
+  input.lampPlaces = lampPlaces_;
   if (auto done = addLights(scene, aspect, slack, input); !done) return std::unexpected(done.error());
+  lampPlaces_ = input.lampPlaces;
   // A hora e o sorteio são para o shader do jogo.
   for (ShadowView& view : input.views) {
     view.data.time = input.frame.time;
@@ -286,6 +288,8 @@ Result<FrameInput> Renderer::prepare(const Scene& scene, Extent size, const Draw
   for (std::size_t i = 0; i < sunViews_.size(); ++i) sunViews_.at(i) = input.views.at(i).data;
   const auto load = [this](const std::string& name) { return assets_.texture(name, Meaning::color); };
   if (auto done = sortVeils(scene, load, slack, input); !done) return std::unexpected(done.error());
+  if (!before_ || input.views.size() <= cascades) lampShadows_.forget();
+  lampShadows_.keep(input, cascades, drawn_, quick);
   if (!scene.seas.empty()) {
     if (!water_) return std::unexpected(Error{"falta wave.luau, com a forma da onda, na pasta do jogo"});
     if (auto done = water_->place(scene, input); !done) return std::unexpected(done.error());
@@ -538,8 +542,7 @@ Result<void> Renderer::draw(const World& world, const Followed& followed, Extent
 
   for (int left = times; left > 0; --left) {
     Graph graph;
-    const ShadowMaps maps =
-        addShadows(graph, {.object = pipelines_.shadows, .particles = pipelines_.sparkShadows}, *input);
+    const ShadowMaps maps = addShadows(graph, pipelines_.shadows, *input);
     GraphTexture source = maps.sun;
     ToneMode mode = ToneMode::depth;
     std::optional<GraphTexture> seen;  // a distância de cada ponto

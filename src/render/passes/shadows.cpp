@@ -19,12 +19,10 @@ namespace adam {
 ShadowMaps addShadows(Graph& graph, const ShadowPipelines& pipelines, const FrameInput& input) {
   const auto add = [&](const char* name, std::uint32_t side, std::size_t first, std::size_t last) {
     const Extent size{.width = side, .height = side};
-    const bool sun = first == 0;
-    const GraphTexture atlas =
-        sun ? graph.kept(name, size, Format::depth) : graph.texture(name, size, Format::depth);
+    const GraphTexture atlas = graph.kept(name, size, Format::depth);
     // Se parte da imagem ainda serve, cada vista limpa só o pedaço dela.
     const bool whole =
-        !sun || !std::ranges::any_of(input.sunKept, [](const auto& one) { return one.has_value(); });
+        std::ranges::none_of(std::span(input.views).subspan(first, last - first), &ShadowView::kept);
     graph.pass({.name = name,
                 .depth = Target{.texture = atlas,
                                 .clear = whole ? std::optional(std::array<float, 4>{}) : std::nullopt},
@@ -38,8 +36,12 @@ ShadowMaps addShadows(Graph& graph, const ShadowPipelines& pipelines, const Fram
                     commands.area(view.tile);
                     if (!whole) commands.wipe(view.tile);
                     const std::uint64_t address = commands.upload(std::as_bytes(std::span(&view.data, 1)));
-                    drawObjects(commands, {.common = pipelines.object, .own = &GamePipelines::shadows}, input,
-                                objects, address, view.drawings);
+                    drawObjects(commands,
+                                {.common = pipelines.object,
+                                 .own = &GamePipelines::shadows,
+                                 .solidCommon = pipelines.solid,
+                                 .solidOwn = &GamePipelines::solidShadows},
+                                input, objects, address, view.drawings);
                     if (view.sparks.empty()) continue;
                     commands.use(pipelines.particles);
                     for (const std::uint32_t one : view.sparks) {

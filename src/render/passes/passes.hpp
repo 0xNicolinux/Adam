@@ -19,7 +19,7 @@ struct ShadowMaps {
   GraphTexture sun, lamps;
 };
 struct ShadowPipelines {
-  PipelineId object, particles;
+  PipelineId object, solid, particles;
 };
 ShadowMaps addShadows(Graph& graph, const ShadowPipelines& pipelines, const FrameInput& input);
 // A distância de cada ponto e para onde ele aponta, antes de calcular a luz.
@@ -109,7 +109,8 @@ SceneTextures addPools(Graph& graph, const PoolPipelines& pipelines, const Frame
 // Desenha por cima da cena o que deixa ver através e é desta hora do quadro. Anota a distância em
 // scene.veiled.
 struct VeilPipelines {
-  PipelineId object, particles;
+  // shrink e mix levam à metade do lado, e de volta, os que são coarse.
+  PipelineId object, particles, shrink, mix;
 };
 void addVeils(Graph& graph, const VeilPipelines& pipelines, const FrameInput& input, std::uint32_t stage,
               Extent size, SceneTextures& scene, const ShadowMaps& shadows,

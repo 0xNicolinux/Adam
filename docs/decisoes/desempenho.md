@@ -10,11 +10,16 @@ O meshoptimizer faz até cinco versões de cada malha com mais de 200 triângulo
 - **As beiradas ficam**, para dois pedaços de terreno vizinhos não abrirem fresta. As emendas da imagem também.
 - **A sombra usa a versão que a câmera usa.** Com versões diferentes, a coisa faz sombra em si mesma e fica manchada.
 - **Os blocos da luz rebatida usam a malha inteira.** Em blocos grandes, mudar um anel pequeno e aceso muda a cor da sala.
-- **Quem tem shader do jogo fica com a malha inteira**, porque o shader pode dobrar onde a versão leve não tem vértices.
+- **Quem tem `bend()` fica com a malha inteira**, porque o shader pode dobrar onde a versão leve não tem vértices. Um shader só com `surface()` não impede as versões leves.
+- **Uma faixa estreita de terreno não se divide na largura:** pedaços pequenos demais viram desenhos demais.
+- **O arquivo ainda precisa caber na cena.** A versão leve não passa das emendas da imagem, e um modelo gerado com 60 mil triângulos pode parar em 30 mil. Um barracão de 122 mil, dentro de três lâmpadas, custava 9 ms por quadro; com 30 mil, a imagem é a mesma.
 
 ## O que não se refaz
 
 - **As sombras largas do sol esperam:** a terceira vista é refeita a cada dois quadros e a quarta, a cada quatro. Acima de 90 quadros por segundo, a segunda também alterna. Cada uma guarda a matriz com que foi desenhada.
+- **A sombra de uma lâmpada só é refeita se algo mudar nela** (`src/render/lamp_shadows.cpp`). Cada face guarda um resumo do que foi desenhado. O que balança pelo shader do jogo espera de dois a quatro quadros; personagens e faíscas, nenhum. No planeta redondo a lâmpada baixa junto com o que ilumina enquanto a câmera anda, e a face vale até a inclinação do chão dar meio ponto da sombra.
+- **A sombra do que é inteiro usa só os vértices.** Conta como inteiro o que não tem furo na imagem e cujo shader do jogo, pelo texto, não mexe em `cover` nem descarta pontos. Na dúvida, a imagem é lida.
+- **O que não precisa de sombra pode dispensá-la** com `shadow = false`: luz, chuva e poeira são desenhadas até nove vezes por quadro à toa.
 - **Entre dois passos o estado não é lido de novo.** Uma tela de 180 Hz mostra três quadros por passo, e só o primeiro percorre os objetos, a não ser com o inspetor aberto.
 - **O que várias passadas leem vai para a placa uma vez por quadro** (`Commands::share`).
 

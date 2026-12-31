@@ -35,11 +35,13 @@ Result<TextureId> Assets::texture(const std::string& name, Meaning meaning) {
   }
   const auto ready = late_.late(name, noticed, [&] { return preparer_->texture({name, meaning}); });
   if (!ready) return std::unexpected(ready.error());
-  moved_ += ready->size();
-  const auto loaded = gpu_->texture(*ready);
+  const std::size_t size = ready->data.size();
+  moved_ += size;
+  auto loaded = gpu_->texture(ready->data);
   if (!loaded) return loaded;
-  held_ += ready->size();
-  textures_.emplace(std::pair(name, meaning), Texture{.id = *loaded, .size = ready->size(), .used = frame_});
+  loaded->whole = ready->whole;
+  held_ += size;
+  textures_.emplace(std::pair(name, meaning), Texture{.id = *loaded, .size = size, .used = frame_});
   return loaded;
 }
 

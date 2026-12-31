@@ -69,6 +69,20 @@ state.eye = v(-5, 1.7, -15) state.toward = v(1.4, 1.7, -21.5)"""
         self.assertGreater(aceso[1], 25)
         self.assertGreater(aceso[1], aceso[0] * 1.5)
 
+    def test_a_sombra_da_lampada_segue_o_que_muda(self):
+        # O que está parado não é desenhado de novo na sombra: depois de um salto, tem de sair igual a quem nasceu ali.
+        cena = """state.sunLight = vector.zero
+spawn("look", { model = "box", at = vector.create(0, 0, -1.5), scale = vector.create(9, 9, 1) })
+state.thing = spawn("look", { model = "box", at = vector.create(%s, 0, 0.5), scale = vector.create(0.4, 0.4, 0.4) })
+spawn("lamp", { at = vector.create(%s, 0, 3), reach = 9, power = 9 })"""
+        parado = self.quadros(cena % ("0.6", "0"), "", 40)[-1]
+        salta = "if frame() == 4 then state.thing.at = vector.create(0.6, 0, 0.5) end"
+        andou = self.quadros(cena % ("-0.6", "0"), salta, 40)
+        self.assertNotEqual(andou[2], parado)
+        for y in range(0, 270, 9):
+            for x in range(0, 480, 8):
+                self.assertAlmostEqual(andou[-1][y][x][0], parado[y][x][0], delta=3)
+
     def test_lampada_atras_da_camera_clareia_a_frente(self):
         # Ela só alcança a parede de trás; o que chega à da frente rebateu lá.
         atras = ESQUERDA.format(cor="nil") + ' state.eye = v(0, 1.2, 0.4) spawn("lamp", { at = v(0, 1.2, 1.6), reach = 1, power = 9 })'

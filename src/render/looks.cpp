@@ -175,7 +175,9 @@ Result<void> addGroup(std::span<const Look* const> group, PastLooks before, Asse
            .relief = relief->index,
            .opacity = look.opacity,
            .kind = (look.softEdge ? softEdge : 0) | (flat ? flatModel : 0) |
-                   (look.stains && !part.holds ? stained : 0) | (part.repeats ? repeated : 0) | ground,
+                   (look.stains && !part.holds ? stained : 0) | (part.repeats ? repeated : 0) |
+                   (look.coarse ? coarse : 0) | (look.shadow ? 0 : shadeless) |
+                   (image->whole ? unbroken : 0) | ground,
            .bones = part.holds ? places[i].bones : 0,
            .pastBones = part.holds ? places[i].pastBones : 0,
            .gloss = coat->gloss,
@@ -190,7 +192,7 @@ Result<void> addGroup(std::span<const Look* const> group, PastLooks before, Asse
       const float largest =
           std::max({std::abs(look.scale.x), std::abs(look.scale.y), std::abs(look.scale.z)});
       float radius = part.radius * largest * (part.holds ? stretched : 1);
-      if (*game != nullptr) radius = (radius * bentScale) + (*game)->bendReach;
+      if (*game != nullptr && (*game)->bends) radius = (radius * bentScale) + (*game)->bendReach;
       input.balls.push_back(curve.rounded(Ball{.at = placed(look.rows, part.center), .radius = radius}));
     }
   }

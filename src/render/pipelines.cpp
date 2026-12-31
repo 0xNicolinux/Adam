@@ -24,6 +24,7 @@
 #include <shaders/surfaces_rays.hpp>
 #include <shaders/temporal.hpp>
 #include <shaders/tones.hpp>
+#include <shaders/veils.hpp>
 #include <shaders/water.hpp>
 #include <shaders/water_rays.hpp>
 #include <span>
@@ -154,17 +155,24 @@ void addSolids(Pipelines& to, const Reflecting& code, Wanted& list) {
   scene.fragment = "poolFragment";
   list.emplace_back(&to.pools.pool, scene);
   list.emplace_back(&to.pools.open, scene);
-  list.emplace_back(&to.sparkShadows, PipelineSpec{.code = particles,
-                                                   .vertex = "particleShadowVertex",
-                                                   .fragment = "particleShadowFragment",
-                                                   .colors = {},
-                                                   .depth = Format::depth});
+  list.emplace_back(&to.shadows.particles, PipelineSpec{.code = particles,
+                                                        .vertex = "particleShadowVertex",
+                                                        .fragment = "particleShadowFragment",
+                                                        .colors = {},
+                                                        .depth = Format::depth});
   list.emplace_back(&to.veils.particles, PipelineSpec{.code = particles,
                                                       .vertex = "particleVertex",
                                                       .fragment = "particleFragment",
                                                       .colors = {Format::hdr, Format::motion},
                                                       .depth = {},
                                                       .blend = true});
+  PipelineSpec coarse{
+      .code = veils, .vertex = "veilsVertex", .fragment = "shrinkFragment", .colors = {Format::motion}};
+  list.emplace_back(&to.veils.shrink, coarse);
+  coarse.fragment = "mixFragment";
+  coarse.colors = {Format::hdr, Format::motion};
+  coarse.blend = true;
+  list.emplace_back(&to.veils.mix, coarse);
 }
 
 void addInterface(Pipelines& to, Wanted& list) {
@@ -248,11 +256,14 @@ void addObjects(GamePipelines& out, const ObjectCode& code, Wanted& list) {
                             .fragment = "shadowFragment",
                             .colors = {},
                             .depth = Format::depth};
+  PipelineSpec solid = shadow;
+  solid.fragment = nullptr;
   const PipelineSpec blocks{.code = code.blocks, .vertex = "blockVertex", .fragment = "blockFragment"};
   list.insert(list.end(), {{&out.depth, depth},
                            {&out.surfaces, scene},
                            {&out.veil, veil},
                            {&out.shadows, shadow},
+                           {&out.solidShadows, solid},
                            {&out.blocks, blocks}});
 }
 
@@ -296,7 +307,8 @@ Result<Pipelines> Pipelines::make(Gpu& gpu, bool withWater) {
   addObjects(objects, {.surfaces = ::surfaces, .shadows = ::shadows, .blocks = ::bounce, .veils = code.veils},
              list);
   if (auto done = makeAll(gpu, list); !done) return std::unexpected(done.error());
-  out.shadows = objects.shadows;
+  out.shadows.object = objects.shadows;
+  out.shadows.solid = objects.solidShadows;
   out.depth = objects.depth;
   out.surfaces = objects.surfaces;
   out.bounce.blocks = objects.blocks;

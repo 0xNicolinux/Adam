@@ -17,11 +17,8 @@ namespace adam {
 namespace {
 
 // O pedaço que começa em um quadrado do corte. A diagonal é a mesma que a física usa.
-ModelPart partAt(const Relief& relief, std::uint32_t column, std::uint32_t row,
-                 const Dents* dents = nullptr) {
-  const std::uint32_t side = relief.side();
-  const std::uint32_t across = std::min(side, relief.cut().columns - column);
-  const std::uint32_t along = std::min(side, relief.cut().rows - row);
+ModelPart partAt(const Relief& relief, const GroundPatch& patch, const Dents* dents = nullptr) {
+  const auto [column, row, across, along] = patch;
   ModelPart part;
   part.vertices.reserve(static_cast<std::size_t>(across + 1) * (along + 1));
   part.indices.reserve(static_cast<std::size_t>(across) * along * 6);
@@ -70,15 +67,22 @@ std::vector<Bore> allBores(const Relief& relief, const GroundEdits& edits) {
 ModelFile modelOf(const Relief& relief) {
   const TerrainCut& cut = relief.cut();
   const std::uint32_t side = relief.side();
+  // Uma faixa estreita não se divide na largura: seriam mais desenhos para quase o mesmo corte de vista.
+  const bool whole = relief.caves().empty();
+  const std::uint32_t wide = whole && cut.columns <= side * 3 ? cut.columns : side;
+  const std::uint32_t deep = whole && wide == side && cut.rows <= side * 3 ? cut.rows : side;
   ModelFile out;
   out.ground = relief.ground();
-  out.parts.reserve(static_cast<std::size_t>((cut.columns / side) + 1) * ((cut.rows / side) + 1));
-  for (std::uint32_t row = 0; row < cut.rows; row += side) {
-    for (std::uint32_t column = 0; column < cut.columns; column += side) {
-      const GroundPatch patch = patchAt(relief, column, row);
+  out.parts.reserve(static_cast<std::size_t>((cut.columns / wide) + 1) * ((cut.rows / deep) + 1));
+  for (std::uint32_t row = 0; row < cut.rows; row += deep) {
+    for (std::uint32_t column = 0; column < cut.columns; column += wide) {
+      const GroundPatch patch{.column = column,
+                              .row = row,
+                              .across = std::min(wide, cut.columns - column),
+                              .along = std::min(deep, cut.rows - row)};
       out.parts.push_back(isBored(relief, patch, relief.caves())
                               ? boredPart(relief, patch, nullptr, relief.caves())
-                              : partAt(relief, column, row));
+                              : partAt(relief, patch));
     }
   }
   return out;
@@ -112,7 +116,7 @@ ModelFile chunkOf(const Relief& relief, std::uint32_t column, std::uint32_t row,
   const GroundPatch patch = patchAt(relief, column, row);
   const std::vector<Bore> bores = allBores(relief, edits);
   ModelPart part = isBored(relief, patch, bores) ? boredPart(relief, patch, &edits.dents, bores)
-                                                 : partAt(relief, column, row, &edits.dents);
+                                                 : partAt(relief, patch, &edits.dents);
   const Vec3 corner{static_cast<float>(column) * relief.stepX(), 0, static_cast<float>(row) * relief.stepZ()};
   for (Vertex& vertex : part.vertices) vertex.at = vertex.at - corner;
   out.parts.push_back(std::move(part));

@@ -9,6 +9,8 @@
 #include <format>
 #include <functional>
 #include <numbers>
+#include <optional>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -26,8 +28,7 @@ namespace adam {
 namespace {
 
 constexpr std::size_t maxLamps = 256;
-// Seis vistas de cada uma cabem no atlas com 256 pontos de lado.
-constexpr std::size_t maxShadows = 42;
+constexpr std::size_t maxShadows = lampSlots;
 constexpr float lampNear = 0.05F;
 // Folga em volta de cada pedaço, em pontos. Cobre a borda macia e o deslocamento de light.slang; com
 // menos, aparecem riscos de luz onde duas vistas se encontram.
@@ -125,7 +126,7 @@ Rect lampTile(std::uint32_t index, std::uint32_t size) {
   return {.x = (index % side) * size, .y = (index / side) * size, .width = size, .height = size};
 }
 
-void addLampViews(const Lamp& lamp, std::uint32_t size, const Slack& slack, std::uint32_t& used,
+void addLampViews(const Lamp& lamp, std::uint32_t size, const Slack& slack, std::uint32_t place,
                   FrameInput& input) {
   constexpr std::array<Vec3, 6> faces = {
       {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}};
@@ -133,10 +134,50 @@ void addLampViews(const Lamp& lamp, std::uint32_t size, const Slack& slack, std:
   for (const Vec3 face : faces) {
     const Matrix matrix = perspective(zoom, zoom, lampNear) * lookAt(lamp.at, lamp.at + face);
     ShadowView view =
-        shadowView(matrix, lampTile(used++, size), atlasSize, 2 / (static_cast<float>(size) * zoom), 1);
+        shadowView(matrix, lampTile(place, size), atlasSize, 2 / (static_cast<float>(size) * zoom), 1);
     view.drawings = pick(input, Sight(matrix), Ball{.at = lamp.at, .radius = lamp.reach}, true, slack);
+    view.place = place++;
+    view.from = lamp.at;
     input.views.push_back(std::move(view));
   }
+}
+
+// O lugar de cada lâmpada no atlas. A que já estava nele fica onde está: a sombra dela pode servir de novo.
+std::vector<std::uint32_t> placesOf(std::span<const std::pair<float, const Lamp*>> lamps, std::size_t room,
+                                    FrameInput& input) {
+  const auto known = std::span(input.lampPlaces).first(room);
+  std::vector<bool> taken(room);
+  std::vector<std::optional<std::uint32_t>> found(lamps.size());
+  for (std::size_t i = 0; i < lamps.size(); ++i) {
+    for (std::uint32_t place = 0; place < room && !found[i]; ++place) {
+      const std::optional<Vec3>& there = known[place];
+      const Vec3 at = lamps[i].second->at;
+      // Na altura há folga: a curva do planeta a muda enquanto a câmera anda.
+      if (taken[place] || !there || there->x != at.x || there->z != at.z || std::abs(there->y - at.y) > 0.25F)
+        continue;
+      found[i] = place;
+      taken[place] = true;
+      known[place] = at;
+    }
+  }
+  // As novas ficam primeiro com o que está vazio.
+  const auto fill = [&](bool empty) {
+    std::uint32_t place = 0;
+    for (std::size_t i = 0; i < lamps.size(); ++i) {
+      if (found[i]) continue;
+      while (place < room && (taken[place] || (empty && known[place]))) ++place;
+      if (place == room) return;
+      found[i] = place;
+      taken[place] = true;
+      known[place] = lamps[i].second->at;
+    }
+  };
+  fill(true);
+  fill(false);
+  std::vector<std::uint32_t> out;
+  out.reserve(found.size());
+  for (const auto& place : found) out.push_back(place.value_or(0));
+  return out;
 }
 
 }  // namespace
@@ -186,7 +227,8 @@ Result<void> addLights(const Scene& scene, float aspect, const Slack& slack, Fra
   // O tamanho depende de quantas há, e não de quantas aparecem: assim a borda da sombra não muda ao andar.
   const std::size_t views = std::min(scene.lamps.size(), maxShadows) * 6;
   const std::uint32_t size = views <= 16 ? 1024 : (views <= 64 ? 512 : 256);
-  std::uint32_t used = 0;
+  const std::vector<std::uint32_t> places =
+      placesOf(std::span(seen).first(std::min(seen.size(), maxShadows)), views / 6, input);
   for (std::size_t i = 0; i < seen.size(); ++i) {
     const Lamp& lamp = *seen[i].second;
     const bool shaded = i < maxShadows;
@@ -194,7 +236,7 @@ Result<void> addLights(const Scene& scene, float aspect, const Slack& slack, Fra
                            .reach = lamp.reach,
                            .light = lamp.light,
                            .firstView = shaded ? static_cast<std::uint32_t>(input.views.size()) : noShadow});
-    if (shaded) addLampViews(lamp, size, slack, used, input);
+    if (shaded) addLampViews(lamp, size, slack, places[i] * 6, input);
   }
   std::vector<Ball> balls;
   balls.reserve(input.lamps.size());

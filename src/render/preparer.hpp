@@ -25,6 +25,12 @@ using FindModel = std::function<Result<const ModelFile*>(const std::string& name
 using TextureKey = std::pair<std::string, Meaning>;
 [[nodiscard]] std::string imageInside(const std::string& model, std::size_t image);
 
+// Uma imagem à espera só da cópia para a placa. whole como em TextureId.
+struct ReadyTexture {
+  Staged data;
+  bool whole = false;
+};
+
 // Um pedaço de modelo à espera só da cópia para a placa.
 struct ReadyPart {
   Staged vertices, indices;
@@ -55,7 +61,7 @@ class Preparer {
   void prepareModel(const std::string& name);
 
   // Daqui para baixo, só a thread principal.
-  Result<Staged> texture(const TextureKey& key);
+  Result<ReadyTexture> texture(const TextureKey& key);
   Result<ReadyModel> model(const std::string& name);
   [[nodiscard]] std::vector<TextureKey> readyTextures() const { return textures_.ready(); }
   [[nodiscard]] std::vector<std::string> readyModels() const { return models_.ready(); }
@@ -65,7 +71,7 @@ class Preparer {
   void forget(const std::string& name);
 
  private:
-  [[nodiscard]] Result<Staged> makeTexture(const TextureKey& key) const;
+  [[nodiscard]] Result<ReadyTexture> makeTexture(const TextureKey& key) const;
   Result<ReadyModel> makeModel(const std::string& name);
   [[nodiscard]] Result<ReadyPart> makePart(const ModelPart& part) const;
 
@@ -73,7 +79,7 @@ class Preparer {
   ReadAsset read_;
   FindModel find_;
   Stash stash_;  // as imagens comprimidas
-  Stock<TextureKey, Staged> textures_;
+  Stock<TextureKey, ReadyTexture> textures_;
   Stock<std::string, ReadyModel> models_;
 };
 

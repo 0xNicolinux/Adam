@@ -11,6 +11,7 @@
 
 #include "gpu/commands.hpp"
 #include "gpu/graph.hpp"
+#include "gpu/types.hpp"
 
 namespace adam {
 
@@ -142,6 +143,12 @@ std::uint64_t uploadFrame(Commands& commands, const FrameInput& input, const Fra
   return commands.upload(std::as_bytes(std::span(&frame, 1)));
 }
 
+bool isSolid(const InstanceData& instance) {
+  if ((instance.kind >> groundShift) != 0) return true;
+  return (instance.image == 0 || (instance.kind & unbroken) != 0) && instance.opacity >= 1 &&
+         (instance.kind & softEdge) == 0;
+}
+
 ObjectData uploadObjects(Commands& commands, const FrameInput& input) {
   return {.instances = commands.share(std::as_bytes(std::span(input.instances))),
           .order = commands.share(std::as_bytes(std::span(input.order))),
@@ -167,7 +174,9 @@ void drawObjects(Commands& commands, const WayToDraw& way, const FrameInput& inp
   };
   for (const Drawing& drawing : drawings) {
     const Batch& batch = input.batches.at(drawing.batch);
-    commands.use(batch.game != nullptr && way.own != nullptr ? batch.game->*way.own : way.common);
+    const auto own = drawing.solid ? way.solidOwn : way.own;
+    const PipelineId common = drawing.solid ? way.solidCommon : way.common;
+    commands.use(batch.game != nullptr && own != nullptr ? batch.game->*own : common);
     const Push push{.view = view,
                     .instances = objects.instances,
                     .vertices = commands.address(batch.vertices),

@@ -18,4 +18,8 @@ namespace adam {
 [[nodiscard]] std::string written(const PackedImage& image);
 [[nodiscard]] std::optional<PackedImage> readPacked(const std::string& bytes);
 
+// Se nenhum ponto abre um furo na superfície. Na dúvida, falso.
+[[nodiscard]] bool isWhole(const Image& image);
+[[nodiscard]] bool isWhole(const PackedImage& image);
+
 }  // namespace adam

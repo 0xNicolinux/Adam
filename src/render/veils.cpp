@@ -59,7 +59,8 @@ Result<void> sortVeils(const Scene& scene,
            .object = Drawing{.batch = b, .first = first, .count = 1, .level = levelFor(batch, ball, slack)},
            .emitter = 0,
            .count = 0,
-           .at = ball.at});
+           .at = ball.at,
+           .coarse = (input.instances[i].kind & coarse) != 0});
     }
   }
   for (const Emitter& emitter : scene.emitters) {

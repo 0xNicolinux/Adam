@@ -20,7 +20,10 @@ namespace adam {
 // Os jeitos de desenhar um objeto com o shader do jogo.
 struct GamePipelines {
   PipelineId depth, surfaces, shadows, veil, blocks;
-  float bendReach = 0.5F;  // até onde bend() leva um vértice, em metros
+  PipelineId solidShadows;  // a sombra de quem é inteiro
+  bool cuts = false;        // surface() pode abrir furos: ninguém com ele é inteiro
+  bool bends = false;       // bend() muda a forma
+  float bendReach = 0.5F;   // até onde bend() leva um vértice, em metros
 };
 
 // As structs que a placa lê. Cada uma tem uma igual em shaders/scene.slang.
@@ -45,8 +48,11 @@ struct InstanceData {
 };
 constexpr std::uint32_t softEdge = 1;
 constexpr std::uint32_t flatModel = 2;
-constexpr std::uint32_t stained = 4;   // as marcas pegam nele
-constexpr std::uint32_t repeated = 8;  // a imagem se repete fora de 0 a 1
+constexpr std::uint32_t stained = 4;     // as marcas pegam nele
+constexpr std::uint32_t repeated = 8;    // a imagem se repete fora de 0 a 1
+constexpr std::uint32_t coarse = 16;     // um transparente calculado em um quarto dos pontos
+constexpr std::uint32_t shadeless = 32;  // não faz sombra
+constexpr std::uint32_t unbroken = 64;   // a imagem não tem furos
 constexpr std::uint32_t groundShift = 8;
 static_assert(sizeof(InstanceData) == 192);
 
@@ -280,10 +286,14 @@ struct Ball {
 struct Drawing {
   std::uint32_t batch = 0, first = 0, count = 0;
   std::uint32_t level = 0;  // em Batch::levels
+  bool solid = false;       // só objetos inteiros, em uma vista de sombra
 };
 
 // Quantas vistas cobrem o que o sol ilumina, da mais nítida à mais larga.
 constexpr std::size_t sunViews = 4;
+// Quantas lâmpadas fazem sombra ao mesmo tempo: seis vistas de cada uma cabem no atlas com 256 pontos de
+// lado.
+constexpr std::size_t lampSlots = 42;
 
 // Uma vista de sombra: a matriz, o pedaço do atlas em que ela é desenhada e quem aparece nela.
 struct ShadowView {
@@ -291,6 +301,8 @@ struct ShadowView {
   Rect tile;
   std::vector<Drawing> drawings;
   std::vector<std::uint32_t> sparks;  // que emissores
+  std::uint32_t place = 0;            // de uma lâmpada: que face do atlas é esta
+  Vec3 from = {};                     // e onde ela está
   bool kept = false;                  // a imagem de um quadro anterior ainda serve: não é desenhada
 };
 
@@ -339,12 +351,16 @@ struct Batch {
   bool veiled = false;                  // deixam ver através: são desenhados um a um, depois de todo o resto
 };
 
+// Nada no objeto deixa ver através dele, a não ser que o shader do jogo abra furos.
+[[nodiscard]] bool isSolid(const InstanceData& instance);
+
 // Algo que deixa ver através: um objeto ou as partículas de um emissor.
 struct Veil {
   float away = 0;
   std::optional<Drawing> object;
   std::uint32_t emitter = 0, count = 0;
   Vec3 at = {};
+  bool coarse = false;
   // 0 = antes do mar; n = antes da camada n das águas paradas; last = depois de todas. De render/stages.hpp.
   static constexpr std::uint32_t last = ~0U;
   std::uint32_t stage = last;
@@ -420,6 +436,8 @@ struct FrameInput {
   std::uint32_t sunSide = 4096;         // da imagem com as sombras do sol
   // As do sol que este quadro aproveita, com a vista com que foram desenhadas.
   std::array<std::optional<ShadowViewData>, sunViews> sunKept;
+  // Que lâmpada está em cada lugar do atlas, pelo ponto em que ela fica. Entra com o do quadro anterior.
+  std::array<std::optional<Vec3>, lampSlots> lampPlaces;
   std::vector<ShadowView> views;  // as quatro do sol e seis por lâmpada com sombra
   std::optional<WaterInput> water;
   GridData grid;
@@ -463,6 +481,9 @@ struct ObjectData {
 struct WayToDraw {
   PipelineId common;
   PipelineId GamePipelines::* own = nullptr;
+  // Para um Drawing de objetos inteiros.
+  PipelineId solidCommon = {};
+  PipelineId GamePipelines::* solidOwn = nullptr;
 };
 // view é o endereço que o shader recebe primeiro: o do quadro ou o de uma vista de sombra.
 void drawObjects(Commands& commands, const WayToDraw& way, const FrameInput& input, const ObjectData& objects,

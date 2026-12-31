@@ -73,6 +73,36 @@ class Sombreadores(Quadro):
         # A face da parede está a 11 m.
         self.assertAlmostEqual(self.cor(pontos, x=400)[0], 255 * 11 / 20, delta=2)
 
+    def test_o_transparente_sabe_o_que_ha_atras(self):
+        # A parede está a 11 m da câmera e o pano a 10: sobra 1 m dentro dele; no sólido, nada muda.
+        self.grava("void surface(inout Paint paint, Spot spot) { paint.color = 0; "
+                   "paint.glow = float3(min(spot.behind - length(spot.at - spot.eye), 4) / 4, spot.sunFrom.z, spot.behind > 1e8); }")
+        perto, longe = (self.cor(self.palco(fundo + pano(softEdge="true"))) for fundo in (PAREDE, PAREDE.replace("-1.5", "-3")))
+        self.assertGreater(longe[0], perto[0] + 40)
+        self.assertGreater(perto[1], 150)
+        self.assertLess(perto[2], 60)
+        self.assertGreater(self.cor(self.palco(pano(softEdge="true")))[2], 150)
+
+    def test_o_macio_em_um_quarto_dos_pontos_fica_igual_e_nao_vaza(self):
+        # Um pano liso, com um bloco na frente: a cor é a mesma, e a beira do bloco continua limpa.
+        self.grava("void surface(inout Paint paint, Spot spot) { paint.color = 0; paint.glow = float3(0, 0.5, 0); paint.cover = 0.5; }")
+        bloco = 'spawn("look", { model = "box", at = vector.create(0, 0, 2), scale = vector.create(0.3, 0.3, 0.3), tint = vector.create(1, 0, 0) }) '
+        inteiro, quarto = (self.palco(PAREDE + bloco + pano(softEdge="true", coarse=c)) for c in ("false", "true"))
+        for x, y in ((MEIO[0] - 25, MEIO[1]), MEIO, (MEIO[0], MEIO[1] + 25), (400, 200), (20, 20)):
+            for a, b in zip(self.cor(inteiro, x, y), self.cor(quarto, x, y)):
+                self.assertAlmostEqual(a, b, delta=4)
+
+    def test_quem_nao_faz_sombra_aparece_sem_ela(self):
+        self.grava("void surface(inout Paint paint, Spot spot) { paint.color = float3(0, 1, 0); }")
+        com, sem = (self.palco(PAREDE + pano(shadow=s), sol="1, 0, 1") for s in ("true", "false"))
+        self.assertGreater(self.cor(sem, x=MEIO[0] - 67)[0], self.cor(com, x=MEIO[0] - 67)[0] + 60)
+        self.assertEqual(self.cor(sem), self.cor(com))
+
+    def test_descartar_o_ponto_tambem_fura_a_sombra(self):
+        self.grava("void surface(inout Paint paint, Spot spot) { if (abs(spot.uv.x - 0.5) < 0.2) discard; }")
+        pontos = self.palco(PAREDE + pano(), sol="1, 0, 1")
+        self.assertAlmostEqual(self.cor(pontos, x=MEIO[0] - 67)[0], self.cor(pontos, x=400)[0], delta=12)
+
     def test_o_que_dobra_para_longe_nao_some(self):
         # O pano está fora da tela, 6 m abaixo, e o shader o traz para o meio.
         dobra = "void bend(inout float3 at, inout float3 normal, Spot spot) { at.y += 6; }"

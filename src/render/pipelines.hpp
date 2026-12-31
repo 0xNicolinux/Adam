@@ -22,7 +22,8 @@ struct ObjectCode {
 
 // Um jeito de desenhar para cada passada, com os shaders já compilados.
 struct Pipelines {
-  PipelineId shadows, sparkShadows, depth, surfaces, sky, temporal, tones, poses;
+  ShadowPipelines shadows;
+  PipelineId depth, surfaces, sky, temporal, tones, poses;
   CloudPipelines clouds;
   ShutterPipelines shutter;
   FocusPipelines focus;

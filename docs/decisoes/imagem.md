@@ -28,7 +28,7 @@ void surface(inout Paint paint, Spot spot) {
 }
 ```
 
-`surface` muda a cor e o acabamento de cada ponto; `bend` leva cada vértice a outro lugar; `screen`, com `state.screenShader`, muda a imagem pronta. O que cada uma recebe está em [custom.slang](../../src/render/shaders/custom.slang), e há exemplos em `tests/jogos/sombreados`. O modelo `cloth` é um sprite dividido em 48 por 48, para ter onde dobrar.
+`surface` muda a cor e o acabamento de cada ponto; `bend` leva cada vértice a outro lugar; `screen`, com `state.screenShader`, muda a imagem pronta. Em quem deixa ver através, `spot.eye` e `spot.behind` dizem de onde se olha e a que distância está o sólido atrás: é o que uma nuvem com volume precisa para envolver as coisas sem cortar reto. O que cada uma recebe está em [custom.slang](../../src/render/shaders/custom.slang), e há exemplos em `tests/jogos/sombreados`. O modelo `cloth` é um sprite dividido em 48 por 48, para ter onde dobrar.
 
 Os campos de `look`, `lamp`, `view` e `sky` estão em [visual.cpp](../../src/estado/visual.cpp). `view` e `sky` ficam no objeto `state`.
 
@@ -88,6 +88,7 @@ Os campos de `look`, `lamp`, `view` e `sky` estão em [visual.cpp](../../src/est
 - **O shader do jogo entra dentro dos da engine,** e não no lugar deles. Por isso o que ele muda recebe a mesma luz, neblina e reflexo, a sombra segue a forma nova, e o antisserrilhado sabe quanto cada ponto andou.
 - **Ele é compilado na primeira vez em que aparece,** em cerca de meio segundo, e guardado em `.adam/shaders`, na pasta do jogo. Mudar o arquivo com o jogo aberto troca o desenho, e um erro diz o arquivo e a linha. Um jogo empacotado leva o que está guardado e não precisa do compilador.
 - **O que deixa ver através é desenhado depois de tudo,** do mais longe ao mais perto, com a mesma luz: `opacity` e `softEdge` em `look`. A sombra dele tem furos que a borda macia mistura.
+- **O que é macio pode ser calculado em um quarto dos pontos:** `coarse` em `look`. Uma nuvem percorrida em passos pelo shader do jogo cobre a tela inteira, e é o ponto da tela que custa. A imagem pequena volta à cena só entre pontos à mesma distância, para a nuvem não vazar no contorno do que está na frente dela, e o antisserrilhado soma o resto entre os quadros. Quem tem linhas finas, como chuva e raio, fica de fora.
 - **Partículas são contas, não memória.** `emitter` diz quantas nascem e como voam; onde cada uma está sai do número dela e da hora da partida. Uma foto do jogo não as guarda, e o replay as repete. Onde atravessam o chão, somem aos poucos.
 - **`pixelRows` liga o pixel art puro:** a cena é calculada com esse número de linhas, a câmera anda de ponto em ponto, e cada ponto vira um quadrado inteiro na tela.
 - **`focusBlur` desfoca como uma lente** o que está fora de `focusAt`. Vem desligado. O que está na frente cobre o de trás na medida do disco dele, sem borda dura nem contorno fantasma. Um ponto muito claro e pequeno pode ficar pontilhado.

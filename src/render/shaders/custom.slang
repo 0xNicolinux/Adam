@@ -21,6 +21,11 @@ struct Spot {
     uint image;     // a imagem do objeto, para picture()
     uint table;     // interno
     bool repeats;
+    // Só valem em surface() de quem deixa ver através: com eles, uma nuvem é percorrida por dentro e envolve o que há nela.
+    float3 eye;       // a câmera
+    float behind;     // a quantos metros dela está o sólido atrás deste ponto, seguindo o olhar; no céu, 1e9
+    float3 sunFrom;   // para onde está o sol
+    float3 sunLight;  // e a luz dele
 
     // Ruído suave, de 0 a 1, e o mesmo em quatro tamanhos somados.
     float noise(float3 p) { return bump(table, p); }
@@ -67,7 +72,7 @@ struct View {
 
 // Um vértice como bend() o vê. at e normal já estão na cena.
 Spot spotOf(Instance i, float3 at, float3 local, float3 normal, float2 uv, float time, uint table) {
-    return { at, local, normal, uv, time, i.dials, i.dialTint, 0, i.image, table, i.repeats() };
+    return { at, local, normal, uv, time, i.dials, i.dialTint, 0, i.image, table, i.repeats(), 0, 1e9, float3(0, 1, 0), 0 };
 }
 
 #endif

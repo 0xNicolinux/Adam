@@ -21,6 +21,8 @@ namespace adam {
 struct GameShader {
   std::vector<std::uint32_t> surfaces, shadows, blocks, screens;
   float bendReach = 0.5F;  // até onde bend() leva um vértice, em metros
+  bool cuts = false;       // surface() pode abrir furos no objeto
+  bool bends = false;      // define bend()
 };
 // Compila um .slang da pasta do jogo, em qualquer thread. Quem conhece o compilador é o app.
 using MakeShader = std::function<Result<GameShader>(const std::string& name)>;

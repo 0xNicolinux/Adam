@@ -22,6 +22,8 @@ Result<Customs::Loaded> Customs::load(const std::string& name) const {
     if (!object) return std::unexpected(object.error());
     out.object = *object;
     out.object->bendReach = shader->bendReach;
+    out.object->cuts = shader->cuts;
+    out.object->bends = shader->bends;
   }
   if (!shader->screens.empty()) {
     const auto screen = makeScreen(*gpu_, shader->screens);

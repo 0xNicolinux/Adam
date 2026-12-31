@@ -88,6 +88,24 @@ TEST_CASE("uma malha simples não ganha outras versões") {
   CHECK(adam::simplified(ground(4, 0), 1.5F).all.size() == 1);
 }
 
+TEST_CASE("uma imagem sem furos é reconhecida, também depois de comprimida") {
+  std::vector<std::uint8_t> cells;
+  for (std::uint32_t i = 0; i < 1021; ++i) {
+    for (const std::uint32_t c : {i % 251, (i * 7) % 253, (i * 13) % 241, 255U})
+      cells.push_back(static_cast<std::uint8_t>(c));
+  }
+  Image image = filled(256, 256, cells);
+  CHECK(adam::isWhole(image));
+  const auto packed = [&image] {
+    return adam::pack({image}, adam::Meaning::color).value_or(adam::PackedImage{});
+  };
+  CHECK(adam::isWhole(packed()));
+  image.rgba[(std::size_t{100} * 256 + 100) * 4 + 3] = 0;
+  CHECK_FALSE(adam::isWhole(image));
+  CHECK_FALSE(packed().bytes.empty());
+  CHECK_FALSE(adam::isWhole(packed()));
+}
+
 TEST_CASE("a metade de uma imagem é a média da luz, até um ponto só") {
   // Colunas brancas e pretas: metade da luz é 188 na curva da tela, e não 128.
   const auto levels = adam::shrink(filled(6, 5, {255, 255, 255, 255, 0, 0, 0, 255}), adam::Meaning::color);

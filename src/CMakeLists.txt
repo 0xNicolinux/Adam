@@ -15,7 +15,7 @@ adam_modulo(som sound_reader.cpp sound_writer.cpp echo.cpp mixer.cpp sound.cpp D
 adam_modulo(plataforma window.cpp buttons.cpp program.cpp DEPENDE base USA SDL3::SDL3-static)
 adam_modulo(gpu device.cpp barriers.cpp frame.cpp commands.cpp pipeline.cpp swapchain.cpp solids.cpp gpu.cpp
   DEPENDE base plataforma USA adam_vulkan)
-adam_modulo(render curve.cpp frame_data.cpp matrix.cpp scene.cpp models.cpp levels.cpp preparer.cpp assets.cpp looks.cpp cull.cpp veils.cpp lights.cpp bounce.cpp clusters.cpp decals.cpp mist.cpp pools.cpp rays.cpp stages.cpp stir.cpp quality.cpp pipelines.cpp customs.cpp renderer.cpp timeline.cpp shrink.cpp pack.cpp noise.cpp skylight.cpp
+adam_modulo(render curve.cpp frame_data.cpp matrix.cpp scene.cpp models.cpp levels.cpp preparer.cpp assets.cpp looks.cpp cull.cpp veils.cpp lights.cpp lamp_shadows.cpp bounce.cpp clusters.cpp decals.cpp mist.cpp pools.cpp rays.cpp stages.cpp stir.cpp quality.cpp pipelines.cpp customs.cpp renderer.cpp timeline.cpp shrink.cpp pack.cpp noise.cpp skylight.cpp
   passes/shadows.cpp passes/occlusion.cpp passes/bounce.cpp passes/rays.cpp passes/mirrors.cpp passes/mist.cpp passes/pools.cpp passes/surfaces.cpp passes/tones.cpp passes/temporal.cpp passes/bloom.cpp
   passes/veils.cpp passes/clouds.cpp passes/shutter.cpp passes/focus.cpp passes/sky.cpp passes/water.cpp passes/overlay.cpp passes/screens.cpp water.cpp DEPENDE base estado gpu USA meshoptimizer adam_bc7enc)
 adam_shaders(adam_render ${CMAKE_CURRENT_SOURCE_DIR}/render/shaders

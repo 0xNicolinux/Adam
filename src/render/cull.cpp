@@ -32,8 +32,8 @@ bool Sight::sees(const Ball& ball) const {
 }
 
 std::uint32_t levelFor(const Batch& batch, const Ball& ball, const Slack& slack) {
-  // O shader do jogo pode dobrar onde a versão leve não tem vértices.
-  if (batch.levels.size() == 1 || batch.game != nullptr) return 0;
+  // bend() pode dobrar onde a versão leve não tem vértices.
+  if (batch.levels.size() == 1 || (batch.game != nullptr && batch.game->bends)) return 0;
   const float allowed = slack.base + (slack.each * std::max(length(ball.at - slack.eye) - ball.radius, 0.0F));
   std::uint32_t level = 0;
   while (level + 1 < batch.levels.size() && batch.levels[level + 1].error * ball.radius <= allowed) ++level;
@@ -41,14 +41,17 @@ std::uint32_t levelFor(const Batch& batch, const Ball& ball, const Slack& slack)
 }
 
 std::vector<Drawing> pick(FrameInput& input, const Sight& sight, const std::optional<Ball>& within,
-                          bool veiled, const Slack& slack) {
+                          bool shades, const Slack& slack) {
   std::vector<Drawing> out;
-  std::vector<std::vector<std::uint32_t>> found;  // por versão da malha
+  std::vector<std::vector<std::uint32_t>> found;  // por versão da malha, e os inteiros à parte
   for (std::uint32_t b = 0; b < input.batches.size(); ++b) {
     const Batch& batch = input.batches[b];
-    if (batch.veiled && !veiled) continue;
-    found.resize(std::max(found.size(), batch.levels.size()));
+    if (batch.veiled && !shades) continue;
+    found.resize(std::max(found.size(), batch.levels.size() * 2));
+    // A sombra do que é inteiro não precisa da imagem dele.
+    const bool whole = shades && (batch.game == nullptr || !batch.game->cuts);
     for (std::uint32_t i = batch.first; i < batch.first + batch.count; ++i) {
+      if (shades && (input.instances[i].kind & shadeless) != 0) continue;
       const Ball& ball = input.balls[i];
       if (within) {
         const float away = length(ball.at - within->at);
@@ -56,15 +59,18 @@ std::vector<Drawing> pick(FrameInput& input, const Sight& sight, const std::opti
         if (input.instances[i].glow > 0 && ball.radius < within->radius * 0.2F && away < ball.radius * 3)
           continue;
       }
-      if (sight.sees(ball)) found[levelFor(batch, ball, slack)].push_back(i);
+      if (!sight.sees(ball)) continue;
+      const std::size_t solid = whole && isSolid(input.instances[i]) ? 1 : 0;
+      found[(std::size_t{levelFor(batch, ball, slack)} * 2) + solid].push_back(i);
     }
-    for (std::uint32_t level = 0; level < batch.levels.size(); ++level) {
-      std::vector<std::uint32_t>& these = found[level];
+    for (std::uint32_t one = 0; one < batch.levels.size() * 2; ++one) {
+      std::vector<std::uint32_t>& these = found[one];
       if (these.empty()) continue;
       out.push_back({.batch = b,
                      .first = static_cast<std::uint32_t>(input.order.size()),
                      .count = static_cast<std::uint32_t>(these.size()),
-                     .level = level});
+                     .level = one / 2,
+                     .solid = one % 2 == 1});
       input.order.insert(input.order.end(), these.begin(), these.end());
       these.clear();
     }

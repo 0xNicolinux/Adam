@@ -9,7 +9,7 @@ ADIANTE = 60
 FITA = ("--tape", MAR / "fita.jsonl")
 # Resumo do último quadro, exigido no Linux e no Windows. Muda com as contas da onda, o jogo de prova,
 # os componentes da engine ou o formato da foto.
-RESUMO = "996d7ca68963478c"
+RESUMO = "cf213184600a910e"
 
 
 class Onda(ComPasta):

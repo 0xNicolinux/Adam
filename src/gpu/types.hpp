@@ -26,6 +26,7 @@ struct Rect {
 // O número é o lugar na lista de texturas que todo shader enxerga. O 0 é um ponto branco.
 struct TextureId {
   std::uint32_t index = 0;
+  bool whole = false;  // nenhum ponto dela deixa ver através
 };
 struct BufferId {
   std::uint32_t index = 0;
@@ -59,7 +60,7 @@ struct PassTime {
 struct PipelineSpec {
   std::span<const std::uint32_t> code;  // SPIR-V
   const char* vertex;
-  const char* fragment;
+  const char* fragment;  // nulo: só a profundidade, sem calcular nada por ponto
   std::vector<Format> colors;
   std::optional<Format> depth;
   // Mistura com o que já está lá, na proporção do alfa, e não esconde o que vier depois.

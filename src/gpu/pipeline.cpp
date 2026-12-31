@@ -97,7 +97,7 @@ VkResult makePipeline(const Device& device, const PipelineSpec& spec, VkPipeline
       .depthAttachmentFormat = spec.depth ? vulkanFormat(*spec.depth) : VK_FORMAT_UNDEFINED};
   const VkGraphicsPipelineCreateInfo info{.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
                                           .pNext = &rendering,
-                                          .stageCount = stages.size(),
+                                          .stageCount = spec.fragment != nullptr ? 2U : 1U,
                                           .pStages = stages.data(),
                                           .pVertexInputState = &input,
                                           .pInputAssemblyState = &assembly,

@@ -31,9 +31,9 @@ struct Slack {
 [[nodiscard]] std::uint32_t levelFor(const Batch& batch, const Ball& ball, const Slack& slack);
 
 // Os objetos que aparecem por ali, acrescentados a input.order. within limita a quem toca essa esfera, e
-// veiled inclui os que deixam ver através. Com within, o que brilha encostado no meio dela não entra: é o
-// vidro da própria lâmpada, e não faz sombra dela.
+// shades é para uma sombra: inclui os que deixam ver através e pula os que não fazem sombra. Com within, o
+// que brilha encostado no meio dela não entra: é o vidro da própria lâmpada, e não faz sombra dela.
 [[nodiscard]] std::vector<Drawing> pick(FrameInput& input, const Sight& sight,
-                                        const std::optional<Ball>& within, bool veiled, const Slack& slack);
+                                        const std::optional<Ball>& within, bool shades, const Slack& slack);
 
 }  // namespace adam

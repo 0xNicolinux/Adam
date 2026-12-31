@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -119,6 +120,30 @@ std::optional<PackedImage> pack(const std::vector<Image>& levels, Meaning meanin
   }
   for (std::future<void>& one : strips) one.get();
   return out;
+}
+
+bool isWhole(const Image& image) {
+  for (std::size_t i = 3; i < image.rgba.size(); i += 4) {
+    if (image.rgba[i] < 230) return false;
+  }
+  return true;
+}
+
+bool isWhole(const PackedImage& image) {
+  if (image.format != Format::packedColor) return false;
+  const std::size_t blocks =
+      std::size_t{(image.extent.width + 3) / 4} * ((image.extent.height + 3) / 4);  // os da imagem inteira
+  for (std::size_t i = 0; i < blocks; ++i) {
+    std::uint64_t low = 0;
+    std::memcpy(&low, &image.bytes[i * packedBlock], sizeof(low));
+    // O modo do BC7 é o primeiro bit ligado. Do 0 ao 3 não há alfa; no 6, as duas pontas dele têm 7 bits, a
+    // partir do 49. O compressor não usa o 4 nem o 5, e o 7 só serve a quem tem alfa.
+    const int mode = std::countr_zero(low & 0xFFU);
+    if (mode <= 3) continue;
+    if (mode != 6) return false;
+    if (((low >> 49U) & 127U) < 115 || ((low >> 56U) & 127U) < 115) return false;
+  }
+  return true;
 }
 
 std::string written(const PackedImage& image) {

@@ -35,8 +35,11 @@ std::vector<ComponentSpec> objectComponents() {
         {"tint", Vec3{1, 1, 1}},   // cor que multiplica a da imagem
         {"glow", 0.0},             // quanto brilha sozinho
         {"opacity", 1.0},          // menos que 1 deixa ver através
+        {"shadow", true},          // faz sombra; chuva, faísca e luz não precisam, e sem isso custam menos
         {"stains", true},          // as marcas (decal) pegam nele; em quem segue ossos, nunca
         {"softEdge", false},   // a imagem tem partes meio transparentes; sem isto, cada ponto aparece ou some
+        {"coarse", false},     // de quem deixa ver através: calculado em um quarto dos pontos e ampliado sem
+                               // vazar nos contornos. Para nuvem, fumaça e o que mais não tem linha fina
         {"shader", Text("")},  // um .slang do jogo com surface() ou bend(); veja shaders/custom.slang
         {"shaderImage", Text("")},  // PNG que só ele lê, em spot.extra: uma máscara de pintura, por exemplo
         {"dials", Vec3{}},          // números que ele lê

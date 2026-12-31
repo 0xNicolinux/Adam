@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <format>
 #include <future>
+#include <iterator>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -169,6 +170,20 @@ std::optional<float> bendReachOf(const std::string& source) {
   return out;
 }
 
+// Se surface() pode mudar paint.cover ou descartar o ponto, pelo texto do jogo inteiro. Na dúvida, pode.
+bool cutsHoles(const std::string& source) {
+  const std::string plain = withoutComments(source);
+  if (std::regex_search(plain, std::regex(R"(\b(cover|discard|clip)\b)"))) return true;
+  // Paint em outro lugar, ou trocado inteiro, pode levar cover junto sem dizer o nome.
+  static const std::regex type(R"(\bPaint\b)");
+  const auto uses =
+      std::distance(std::sregex_iterator(plain.begin(), plain.end(), type), std::sregex_iterator());
+  if (uses == 0) return false;
+  std::smatch named;
+  if (uses > 1 || !std::regex_search(plain, named, std::regex(R"(\binout\s+Paint\s+(\w+))"))) return true;
+  return std::regex_search(plain, std::regex("\\b" + named[1].str() + R"(\s*=[^=])"));
+}
+
 class Maker {
  public:
   explicit Maker(Folder& folder) : folder_(&folder), tools_(findTools()) {}
@@ -191,6 +206,8 @@ class Maker {
     const bool object = hooks.surface || hooks.bend;
     GameShader out;
     if (const auto reach = bendReachOf(*source)) out.bendReach = *reach;
+    out.cuts = cutsHoles(all);
+    out.bends = hooks.bend;
     // Cada um leva meio segundo: todos ao mesmo tempo.
     std::vector<std::pair<Code*, std::future<Result<Code>>>> jobs;
     for (const auto& [target, stage, wanted] : {std::tuple{&out.surfaces, "surfaces", object},

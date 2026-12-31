@@ -14,7 +14,7 @@ rise = "up", fall = "down", land = "land", blend = 0.2, plays = { hit = "hit", s
 ARQUIVOS = {"fila.png": figura(16, 8, lambda x, y: (x * 15, y * 30, 90, 255)), "a.sprite.luau": SPRITE, "a.moves.luau": MOVES}
 
 # Exigido em todo sistema: o corpo cai da pose, e as contas dela também precisam ser as mesmas.
-RESUMO_PATIO = "a53a82a6a8f13d22"
+RESUMO_PATIO = "5eb1fd74a2ede218"
 
 ATOR = """state.me = hero(v(0, 0.95, 0)) state.me:add("look") state.me:add("actor")
 state.me.model, state.me.actorMoves = "%s", "%s" """

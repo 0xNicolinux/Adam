@@ -105,13 +105,21 @@ Surface surfaceAt(Varying in, bool front, float3 texel) {
 }
 
 // O que o shader do jogo muda em um ponto.
-void changed(Varying in, bool front, inout Surface own, inout float cover) {
+void changed(Varying in, bool front, inout Surface own, inout float cover, bool veiled = false) {
 #ifdef GAME_SURFACE
     const Instance i = push.instances[in.instance];
     const float3 flat = direction(in.normal, float3(0, 1, 0)) * (front ? 1 : -1);
     Paint paint = { own.albedo, own.normal, own.gloss, own.metal, 0, cover };
     Spot spot = spotOf(i, push.frame.unrounded(in.at), in.local, flat, in.uv, push.frame.time, push.frame.noise);
     if (i.extra != 0) spot.extra = picture(i.extra, in.uv, push.frame.hard != 0, i.repeats());
+    if (veiled) {
+        Frame* frame = push.frame;
+        const float solid = sceneAhead(frame, in.position.xy), here = frame.ahead(in.position.z);
+        spot.eye = frame.eye.w > 0 ? frame.eye.xyz : in.at - frame.forward.xyz * here;
+        spot.behind = solid < 1e8 ? solid * (length(in.at - spot.eye) / max(here, 1e-4)) : 1e9;
+        spot.sunFrom = frame.sunFrom.xyz;
+        spot.sunLight = frame.sunLight.xyz;
+    }
     game::surface(paint, spot);
     own = { max(paint.color, 0), direction(paint.normal, flat), saturate(paint.gloss), saturate(paint.metal), max(paint.glow, 0) };
     cover = paint.cover;
@@ -206,7 +214,7 @@ Veiled veilFragment(Varying in, bool front : SV_IsFrontFace) {
     const float4 texel = picture(i.image, in.uv, push.frame.hard != 0, i.repeats());
     float cover = ((i.kind & 1) != 0 ? texel.a : step(cutout, texel.a)) * i.opacity;
     Surface own = surfaceAt(in, front, texel.rgb);
-    changed(in, front, own, cover);
+    changed(in, front, own, cover, true);
     float3 color = shaded(in, front, own, 1, 0);
     // De um sólido, só o lado de fora: o de dentro apareceria por cima ou por baixo ao acaso.
     if (cover <= 0 || (!front && (i.kind & 2) == 0)) discard;

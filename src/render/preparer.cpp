@@ -80,35 +80,40 @@ Result<ModelFile> builtIn(const std::string& name) {
   return file;
 }
 
+Result<ReadyTexture> ready(Result<Staged> data, bool whole) {
+  if (!data) return std::unexpected(std::move(data).error());
+  return ReadyTexture{.data = *std::move(data), .whole = whole};
+}
+
 }  // namespace
 
 std::string imageInside(const std::string& model, std::size_t image) {
   return std::format("{}#{}", model, image);
 }
 
-Result<Staged> Preparer::makeTexture(const TextureKey& key) const {
+Result<ReadyTexture> Preparer::makeTexture(const TextureKey& key) const {
   const auto& [name, meaning] = key;
   if (meaning == Meaning::around) {
     const auto file = read_(name);
     if (!file) return std::unexpected(file.error());
     const auto photo = readHdr(std::as_bytes(std::span(*file)));
     if (!photo) return std::unexpected(Error{photo.error().message, name});
-    return gpu_.stage(skyLevels(*photo));
+    return ready(gpu_.stage(skyLevels(*photo)), false);
   }
-  const auto stage = [&](const std::string& png) -> Result<Staged> {
+  const auto stage = [&](const std::string& png) -> Result<ReadyTexture> {
     const std::uint64_t key = hashBytes(std::as_bytes(std::span(png))) + packing;
     const std::string kept = name + suffixOf(meaning);
     if (const auto known = stash_.find(kept, key)) {
-      if (const auto packed = readPacked(*known)) return gpu_.stage(*packed);
+      if (const auto packed = readPacked(*known)) return ready(gpu_.stage(*packed), isWhole(*packed));
     }
     auto image = readPng(std::as_bytes(std::span(png)));
     if (!image) return std::unexpected(Error{image.error().message, name});
     const std::vector<Image> levels = shrink(*std::move(image), meaning);
     const auto packed = pack(levels, meaning);
-    if (!packed) return gpu_.stage(levels);
+    if (!packed) return ready(gpu_.stage(levels), isWhole(levels.front()));
     const std::string bytes = written(*packed);
     stash_.keep(kept, key, std::as_bytes(std::span(bytes)));
-    return gpu_.stage(*packed);
+    return ready(gpu_.stage(*packed), isWhole(*packed));
   };
   if (const auto inside = insideOf(name)) {
     const auto model = find_(inside->model);
@@ -198,7 +203,7 @@ void Preparer::prepareModel(const std::string& name) {
   }
 }
 
-Result<Staged> Preparer::texture(const TextureKey& key) {
+Result<ReadyTexture> Preparer::texture(const TextureKey& key) {
   return textures_.take(key, [&] { return makeTexture(key); });
 }
 
