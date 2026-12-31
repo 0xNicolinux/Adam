@@ -122,32 +122,4 @@ inline constexpr ArtBit bitArt[] = {
     {312, 911, '1'}, {730, 898, '1'},
 };
 
-// Quem fez as peças de que a Adam é feita. Toda ficha docs/decisoes/dep-*.md tem uma linha aqui:
-// tests/abertura.py confere.
-struct Thanks {
-  std::string_view name;
-  std::array<std::string_view, 2> does;  // em português e em inglês
-};
-inline constexpr Thanks thanks[] = {
-    {"SDL", {"janela e controles", "window and input"}},
-    {"Vulkan-Headers", {"conversa com a placa", "talking to the GPU"}},
-    {"volk", {"carrega o Vulkan", "loads Vulkan"}},
-    {"vk-bootstrap", {"prepara o Vulkan", "sets up Vulkan"}},
-    {"Vulkan Memory Allocator", {"memória da placa", "GPU memory"}},
-    {"Slang", {"shaders", "shaders"}},
-    {"Luau", {"regras dos jogos", "game rules"}},
-    {"Jolt Physics", {"física", "physics"}},
-    {"RmlUi", {"telas e menus", "screens and menus"}},
-    {"FreeType", {"letras das telas", "text on screen"}},
-    {"miniaudio", {"som", "sound"}},
-    {"meshoptimizer", {"modelos leves", "lighter models"}},
-    {"bc7enc", {"texturas leves", "lighter textures"}},
-    {"LodePNG", {"imagens", "images"}},
-    {"nlohmann/json", {"dados", "data"}},
-    {"openlibm", {"contas iguais em todo PC", "same math on every PC"}},
-    {"doctest", {"testes", "tests"}},
-    {"Lato", {"letra de reserva", "fallback font"}},
-    {"JetBrains Mono", {"letra desta abertura", "this opening's font"}},
-};
-
 }  // namespace adam

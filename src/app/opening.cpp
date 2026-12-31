@@ -6,7 +6,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
-#include <iterator>
 #include <numbers>
 #include <span>
 #include <string_view>
@@ -35,12 +34,12 @@ constexpr Ramp ash = {0x1c1613, 0x3a302a, 0x5d4f45, 0x87766a, 0xb5a496};
 constexpr Ramp ember = {0x4a1607, 0x96330a, 0xdc5c12, 0xff9a3c, 0xffe6bb};
 constexpr Ramp blue = {0x0a4563, 0x0f7aa8, 0x22b4e4, 0x74dcf8, 0xd6f6ff};
 constexpr Ramp pulp = {0xa8804c, 0xd6b47a, 0xf3dfae, 0xfff3d6, 0xd9f7ff};  // da casca para a luz
-constexpr std::uint32_t white = 0xfff3df, amber = 0xdd8a4a, dark = 0x050406;
+constexpr std::uint32_t white = 0xfff3df, dark = 0x050406;
 
 constexpr float turn = 2 * std::numbers::pi_v<float>;
 constexpr float cellWide = 4, cellTall = 6;  // de um caractere da maçã
 constexpr float letterSize = cellWide / Pen::advance;
-constexpr float creditSize = 14;
+constexpr float dustSize = 9;
 constexpr Point corner{480 - (38.5F * cellWide), 40};     // da maçã na folha
 constexpr Point biteAt{49 * cellWide, 38 * cellTall};     // o meio da mordida, a partir dali
 constexpr Point footAt{38.5F * cellWide, 46 * cellTall};  // o ponto que não anda quando ela respira
@@ -192,6 +191,9 @@ void Opening::add(int row, int column, char letter, bool leafy) {
   Cell cell{.at = {c * cellWide, r * cellTall}, .letter = letter, .leaf = leafy};
   cell.a = hash(r, c);
   cell.b = hash(c + 9, r + 3);
+  cell.from = {480 + ((hash(r + 5, c) - 0.5F) * 1040), 270 + ((hash(c, r + 7) - 0.5F) * 560)};
+  // As de fora partem primeiro.
+  cell.leaves = gather + (26 * hash(c + 2, r)) + (22 * (1 - unit(std::abs(cell.from.x - 480) / 520)));
   const float stem = std::hypot(cell.at.x - (37.5F * cellWide), cell.at.y - (21 * cellTall));
   if (leafy) {
     cell.lit = leaf + (stem * 0.16F) + (cell.a * 4);  // a cor sobe pelo caule
@@ -215,49 +217,6 @@ void Opening::add(int row, int column, char letter, bool leafy) {
   cells_.push_back(cell);
 }
 
-// Escreve uma linha e devolve quantas letras ela tem.
-std::size_t Opening::line(std::string_view text, float x, float y, float born, std::uint32_t rgb) {
-  const std::size_t before = motes_.size();
-  for (const char32_t one : lettersOf(text)) {
-    if (one != U' ') {
-      // Partem de fora para dentro e de cima para baixo.
-      const float early = 1 - unit(std::abs(x - 480) / 210);
-      const float leaves = gather + (26 * hash(x, y)) + (12 * early) + (10 * y / Pen::height);
-      motes_.push_back({.at = {x, y}, .letter = one, .rgb = rgb, .born = born, .leaves = leaves});
-    }
-    x += creditSize * Pen::advance;
-  }
-  return motes_.size() - before;
-}
-
-// Uma linha por peça, como no fim de um filme: o nome à esquerda do meio, o que ela faz à direita.
-void Opening::write(bool portuguese) {
-  constexpr float tall = 22, gap = 14, step = creditSize * Pen::advance;
-  constexpr float top = 284 - (tall * static_cast<float>(std::size(thanks) - 1) / 2);
-  motes_.clear();
-  std::vector<std::size_t> ends;
-  const std::string_view title = portuguese ? "feita com" : "made with";
-  line(title, 480 - (step * static_cast<float>(title.size() - 1) / 2), top - 36, credits, blue[3]);
-  ends.push_back(motes_.size());
-  float y = top, born = credits + 12;
-  for (const Thanks& one : thanks) {
-    line(one.name, 480 - gap - (step * static_cast<float>(one.name.size() - 1)), y, born, white);
-    line(one.does[portuguese ? 0 : 1], 480 + gap, y, born, amber);
-    ends.push_back(motes_.size());
-    y += tall;
-    born += 3;
-  }
-  // Cada ponto da maçã sai da letra que está mais ou menos onde ele está: o texto inteiro se fecha nela.
-  for (Cell& cell : cells_) {
-    const auto lines = static_cast<float>(ends.size());
-    const float down = unit((cell.at.y / (60 * cellTall)) + ((cell.a - 0.5F) * 0.12F));
-    const auto row = std::min(static_cast<std::size_t>(down * lines), ends.size() - 1);
-    const std::size_t first = row == 0 ? 0 : ends[row - 1], count = ends[row] - first;
-    const float across = unit((cell.at.x / (77 * cellWide)) + ((cell.b - 0.5F) * 0.2F));
-    cell.from = first + std::min(static_cast<std::size_t>(across * static_cast<float>(count)), count - 1);
-  }
-}
-
 Opening::Camera Opening::cameraAt(float time, float breathing) {
   const float deep = diveAt(time);
   const float kick = time >= bite ? std::exp(-(time - bite) / 7) : 0;
@@ -276,15 +235,6 @@ Opening::Camera Opening::cameraAt(float time, float breathing) {
   camera.at.x -= 8 * kick * std::cos(time * 1.9F);
   camera.at.y += 5 * kick * std::sin(time * 2.3F);
   return camera;
-}
-
-// Os créditos, até a hora em que cada letra parte.
-void Opening::dust(Pen& pen, float time) const {
-  if (time > breath) return;
-  for (const Mote& mote : motes_) {
-    const float alpha = smooth((time - mote.born) / 14) * (1 - unit((time - mote.leaves) / 5));
-    if (alpha > 0) pen.letter(mote.letter, mote.at, creditSize, {mote.rgb, alpha});
-  }
 }
 
 // O halo é a própria silhueta borrada: laranja no corpo, azul nas folhas. O miolo escuro dá contraste.
@@ -350,17 +300,16 @@ void Opening::grain(Pen& pen, const Camera& camera, const Cell& cell, float time
 }
 
 void Opening::apple(Pen& pen, const Camera& camera, float time, float breathing) const {
-  if (time <= gather) return;
   const float shine = smooth((time - bite) / 10);
   for (const Cell& cell : cells_) {
     grain(pen, camera, cell, time);
-    const Mote& mote = motes_[cell.from];
-    const float age = time - mote.leaves - (cell.a * 8);
-    if (age <= 0) continue;
-    const float part = smooth(age / (46 + (cell.b * 16)));
+    // Antes de partir, ela flutua no escuro, cada uma no seu tempo.
+    const float part = smooth((time - cell.leaves) / (46 + (cell.b * 14)));
+    const float drift = (time * 0.02F) + (cell.a * turn);
+    const Point start{cell.from.x + (std::sin(drift) * 9), cell.from.y + (std::cos(drift * 0.8F) * 7)};
+    const float dim = smooth((time - (cell.b * 34)) / 26) * (0.16F + (0.4F * cell.a * cell.a));
     Point at = camera.see(cell.at);
-    float alpha = unit(age / 4), size = letterSize * camera.zoom;
-    char32_t letter = part < 0.6F ? mote.letter : static_cast<char32_t>(cell.letter);
+    float alpha = between(dim, 1, part), size = letterSize * camera.zoom;
     std::uint32_t rgb = pick(ash, 0.2F + (0.75F * cell.shade) + (0.1F * (cell.a - 0.5F)));
     if (time > cell.lit) {
       const float tone = cell.shade + (0.12F * (cell.a - 0.5F)) + (0.1F * breathing);
@@ -371,12 +320,12 @@ void Opening::apple(Pen& pen, const Camera& camera, float time, float breathing)
     if (part < 1) {
       // No caminho, cada uma faz a sua curva.
       const float swing = std::sin(part * turn / 2) * (cell.b - 0.5F) * 150;
-      const Point gone{at.x - mote.at.x, at.y - mote.at.y};
+      const Point gone{at.x - start.x, at.y - start.y};
       const float length = std::max(1.0F, std::hypot(gone.x, gone.y));
-      at = between(mote.at, at, part);
+      at = between(start, at, part);
       at = {at.x - (gone.y / length * swing), at.y + (gone.x / length * swing)};
-      size = between(creditSize, size, part);
-      rgb = mix(mote.rgb, rgb, part);
+      size = between(dustSize * (0.7F + (0.6F * cell.b)), size, part);
+      rgb = mix(cell.b < 0.75F ? ash[4] : cell.leaf ? blue[3] : ember[3], rgb, part);
     }
     const float since = time - bite - (cell.far * 0.03F);
     if (cell.bitten && since > 0) {
@@ -392,7 +341,7 @@ void Opening::apple(Pen& pen, const Camera& camera, float time, float breathing)
     } else if (!cell.leaf && since > 0) {
       rgb = mix(rgb, blue[3], 0.5F * shine * std::exp(-cell.rim / 16));  // a luz de dentro bate na casca
     }
-    if (alpha > 0) pen.letter(letter, at, size, {rgb, alpha});
+    if (alpha > 0) pen.letter(static_cast<char32_t>(cell.letter), at, size, {rgb, alpha});
   }
 }
 
@@ -410,13 +359,9 @@ void Opening::loose(Pen& pen, const Camera& camera, float time) const {
   }
 }
 
-const Overlay& Opening::over(const Overlay& game, Extent size, float time, bool portuguese) {
+const Overlay& Opening::over(const Overlay& game, Extent size, float time) {
   overlay_ = game;
   if (time >= whole) return overlay_;
-  if (language_ != static_cast<int>(portuguese)) {
-    write(portuguese);
-    language_ = static_cast<int>(portuguese);
-  }
   const float swell = std::sin(unit((time - breath - 4) / 56) * turn / 2);
   const float breathing = swell * swell;  // enche e solta o ar uma vez
   const float deep = diveAt(time);
@@ -424,7 +369,6 @@ const Overlay& Opening::over(const Overlay& game, Extent size, float time, bool 
   Pen pen(overlay_.orders, size, letters_);
   if (time > bite) pen.spare(outline(holeAt, camera.at, camera.zoom * openingAt(time)), camera.at);
   pen.sheet({dark});
-  dust(pen, time);
   halo(pen, camera, time, breathing);
   light(pen, camera, time);
   pen.overSpare(true);

@@ -73,7 +73,7 @@ class Picture {
   [[nodiscard]] const std::string& title() const { return title_; }
 
  private:
-  std::string title_, language_;
+  std::string title_;
   Picture(std::unique_ptr<Gpu> gpu, std::unique_ptr<Figures> figures, Renderer renderer,
           std::unique_ptr<Interface> screens, DrawOptions how, Folder& folder, bool live, bool paced,
           std::optional<std::uint64_t> scale)

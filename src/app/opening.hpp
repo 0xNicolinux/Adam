@@ -2,7 +2,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
-#include <string_view>
 #include <vector>
 
 #include "app/pen.hpp"
@@ -13,14 +12,13 @@
 
 namespace adam {
 
-// A abertura da Adam, que toca antes de todo jogo aberto em uma janela. Os nomes das peças de que ela é feita
-// são o pó: as letras deles voam e montam a maçã. Um sopro a acende, a mordida abre uma luz, e a câmera entra
-// por ela até o jogo, que já está do outro lado. O instante é em quadros de 1/60 s. Nada nela chega às regras
-// nem à partida.
+// A abertura da Adam, que toca antes de todo jogo aberto em uma janela. Um pó de letras flutua no escuro, se
+// junta e forma a maçã. Um sopro a acende, a mordida abre uma luz, e a câmera entra por ela até o jogo, que
+// já está do outro lado. O instante é em quadros de 1/60 s. Nada nela chega às regras nem à partida.
 class Opening {
  public:
-  static constexpr float credits = 10, gather = 236, breath = 344, leaf = 356, bite = 420, name = 442,
-                         enter = 534, dive = 62;
+  static constexpr float gather = 60, breath = 168, leaf = 180, bite = 244, name = 266, enter = 358,
+                         dive = 62;
   // Quando ela termina.
   static constexpr float whole = enter + dive;
 
@@ -29,7 +27,7 @@ class Opening {
   [[nodiscard]] static std::span<const std::byte> sound();
 
   // A abertura por cima do que o jogo já mostra. Vale até a próxima chamada.
-  const Overlay& over(const Overlay& game, Extent size, float time, bool portuguese);
+  const Overlay& over(const Overlay& game, Extent size, float time);
 
  private:
   struct Cell {
@@ -41,14 +39,8 @@ class Opening {
     float lit = 0, far = 0;  // quando o sopro chega, e a distância até o meio da mordida
     float rim = 0;           // da borda da mordida até ela
     float flesh = 0;
-    std::size_t from = 0;  // a letra dos créditos de onde ela sai
-  };
-  // Uma letra dos créditos.
-  struct Mote {
-    Point at;
-    char32_t letter = U' ';
-    std::uint32_t rgb = 0;
-    float born = 0, leaves = 0;  // quando aparece e quando parte
+    Point from;        // onde ela flutua antes de partir, na folha
+    float leaves = 0;  // quando parte
   };
   struct Span {
     float row = 0, from = 0, to = 0, lit = 0;
@@ -67,10 +59,7 @@ class Opening {
 
   explicit Opening(OverlayImage letters);
   void add(int row, int column, char letter, bool leaf);
-  void write(bool portuguese);
-  std::size_t line(std::string_view text, float x, float y, float born, std::uint32_t rgb);
   static Camera cameraAt(float time, float breathing);
-  void dust(Pen& pen, float time) const;
   void halo(Pen& pen, const Camera& camera, float time, float breathing) const;
   static void light(Pen& pen, const Camera& camera, float time);
   void apple(Pen& pen, const Camera& camera, float time, float breathing) const;
@@ -79,10 +68,8 @@ class Opening {
 
   OverlayImage letters_;
   std::vector<Cell> cells_;
-  std::vector<Mote> motes_;
   std::vector<Span> spans_;
   std::vector<Bit> bits_;
-  int language_ = -1;  // a dos créditos já escritos: 1 é português
   Overlay overlay_;
 };
 

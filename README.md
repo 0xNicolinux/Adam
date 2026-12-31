@@ -86,4 +86,4 @@ Para mexer na engine, `bash scripts/check.sh` compila e roda todos os testes.
 
 A Adam é [MIT](LICENSE): use em jogos gratuitos ou vendidos. As bibliotecas que ela usa e as licenças delas estão em [decisões](docs/decisoes/README.md), e `adam --licenses` mostra os textos.
 
-A sala da primeira imagem usa modelos e texturas da [Poly Haven](https://polyhaven.com), em CC0. O som da abertura usa gravações CC0 da [VCSL](https://github.com/sgossner/VCSL) e de [strangehorizon](https://archive.org/details/710593-strangehorizon-giltbronze-rain-2-13nov-2023), e as letras são da [JetBrains Mono](https://www.jetbrains.com/lp/mono/), sob a OFL.
+A sala da primeira imagem usa modelos e texturas da [Poly Haven](https://polyhaven.com), em CC0. O som da abertura é feito por código, sem gravações, e as letras são da [JetBrains Mono](https://www.jetbrains.com/lp/mono/), sob a OFL.

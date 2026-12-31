@@ -1,6 +1,5 @@
-"""A abertura da Adam: cobre o jogo, agradece a todas as peças, não ouve botão nenhum e entrega a partida."""
+"""A abertura da Adam: cobre o jogo, não ouve botão nenhum e entrega a partida."""
 import os
-import re
 import struct
 import subprocess
 import sys
@@ -12,8 +11,7 @@ from pathlib import Path
 from malhas import le_png
 
 EXE, CONTROLE = (Path(sys.argv.pop(1)).resolve() for _ in range(2))
-RAIZ = Path(__file__).resolve().parent.parent
-FIM = 596  # Opening::whole
+FIM = 420  # Opening::whole
 
 COMPONENTES = "return { state = { jumps = 0 } }"
 CONTROLES = 'return { jump = { "Space" } }'
@@ -40,12 +38,6 @@ class Abertura(unittest.TestCase):
         self.assertNotIn("Vulkan:", r.stderr)
         return r.stderr
 
-    def test_todas_as_pecas_tem_uma_linha(self):
-        texto = (RAIZ / "src/app/opening_art.hpp").read_text(encoding="utf8")
-        nomes = set(re.findall(r'^\s*\{"([^"]+)", \{"', texto, re.M))
-        for ficha in (RAIZ / "docs/decisoes").glob("dep-*.md"):
-            self.assertIn(ficha.read_text(encoding="utf8").splitlines()[0].removeprefix("# "), nomes)
-
     def test_cobre_o_jogo_e_depois_o_mostra(self):
         def pontos(quadro):
             foto = self.jogo.parent / f"{quadro}.png"
@@ -57,7 +49,7 @@ class Abertura(unittest.TestCase):
             return ponto[1] > ponto[0] + 60 and ponto[1] > ponto[2] + 60
 
         self.assertEqual([verde(p) for p in pontos(30)], [False, False])
-        self.assertEqual([verde(p) for p in pontos(582)], [False, True])  # já se vê o jogo pela mordida
+        self.assertEqual([verde(p) for p in pontos(406)], [False, True])  # já se vê o jogo pela mordida
         self.assertEqual([verde(p) for p in pontos(FIM)], [True, True])
 
     def test_o_som_acompanha(self):
@@ -67,12 +59,12 @@ class Abertura(unittest.TestCase):
             self.assertEqual(arquivo.getnframes(), FIM * 800)
             dados = struct.unpack(f"<{FIM * 1600}h", arquivo.readframes(FIM * 800))
         picos = [max(map(abs, dados[q * 1600:(q + 1) * 1600])) for q in range(FIM)]
-        self.assertGreater(picos[420], 12000)  # a mordida, no quadro dela
-        self.assertLess(max(picos[408:420]), picos[420] / 2)
+        self.assertGreater(picos[244], 12000)  # a mordida, no quadro dela
+        self.assertLess(max(picos[232:244]), picos[244] / 2)
 
     def test_nenhum_botao_a_pula_nem_chega_ao_jogo(self):
-        # Durante os dez segundos, Espaço, Enter e Esc; o jogo só ouve o toque que vem depois.
-        toques = ["key:Space", "key:Return", "key:Escape", "+3000", "key:Space", "key:Escape", "+7300", "key:Space"]
+        # Durante os sete segundos, Espaço, Enter e Esc; o jogo só ouve o toque que vem depois.
+        toques = ["key:Space", "key:Return", "key:Escape", "+3000", "key:Space", "key:Escape", "+4400", "key:Space"]
         fim = self.roda(CONTROLE, "--silent", "--opening", 1, "--player", self.jogo.parent, "--", *toques, "+400")
         self.assertIn("FIM\t1", fim.replace(" ", "\t"))
 

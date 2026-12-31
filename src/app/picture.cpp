@@ -124,7 +124,6 @@ Result<void> Picture::speak(const World& world) {
   if (const auto name = texts->phrases.find("title"); name != texts->phrases.end()) title_ = name->second.one;
   if (auto done = screens_->speak(*std::move(texts)); !done) return done;
   spoken_ = wanted;
-  language_ = language;
   return {};
 }
 
@@ -138,10 +137,6 @@ Result<void> Picture::cover(std::optional<float> time) {
   auto opened = Opening::open(renderer_);
   if (!opened) return std::unexpected(std::move(opened).error());
   opening_ = *std::move(opened);
-  if (language_.empty()) {  // o jogo não tem textos: vale a língua do sistema
-    const std::vector<std::string> asked = live_ ? Window::languages() : std::vector<std::string>{};
-    language_ = asked.empty() ? "pt" : asked.front();
-  }
   return {};
 }
 
@@ -156,7 +151,7 @@ Result<void> Picture::show(const World& world, Extent size, Image* capture) {
     how_.overlay = *overlay;
     if (opening_) {
       const Meter::Lap drawn(meter_, "abertura");
-      how_.overlay = &opening_->over(**overlay, size, time_, language_.starts_with("pt"));
+      how_.overlay = &opening_->over(**overlay, size, time_);
     }
   }
   if (auto done = choose(world); !done) return done;
