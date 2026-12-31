@@ -98,14 +98,15 @@ def testa(modo, *filtro, **ambiente):
                     f"\nDe novo, só eles: python3 scripts/check.py {' '.join('^' + t.get('name') + '$' for t in ruins)}") from None
 
 
-def analisa(arquivos):
-    """clang-tidy. Um cabeçalho é visto pelo .cpp de mesmo nome."""
-    fontes = sorted({n for a in arquivos if (RAIZ / (n := re.sub(r"\.hpp$", ".cpp", a))).exists()})
+def analisa(arquivos, modo="dev"):
+    """clang-tidy. Um cabeçalho é visto pelo .cpp de mesmo nome. Só o modo memoria compila os de tests/fuzz."""
+    fontes = sorted({n for a in arquivos if (RAIZ / (n := re.sub(r"\.hpp$", ".cpp", a))).exists()
+                     and n.startswith("tests/fuzz/") == (modo == "memoria")})
     if not fontes:
         return
 
     def um(fonte):
-        r = subprocess.run(["clang-tidy", "--quiet", "-p", "build/dev", fonte], cwd=RAIZ, capture_output=True, text=True)
+        r = subprocess.run(["clang-tidy", "--quiet", "-p", f"build/{modo}", fonte], cwd=RAIZ, capture_output=True, text=True)
         return r.stdout.strip() if r.returncode else ""
     with ThreadPoolExecutor(VIGIAS) as grupo:
         ruins = [saida for saida in grupo.map(um, fontes) if saida]
@@ -123,7 +124,8 @@ def passos(args):
         return [("regras", confere_regras), ("formato", lambda: formata(codigo(False), True)),
                 ("compila", lambda: compila("dev")), ("clang-tidy", lambda: analisa(codigo(False)))]
     if args.parte:
-        return [("compila", lambda: compila(args.parte)), ("testes", lambda: testa(args.parte, *fatia))]
+        fuzz = [("clang-tidy", lambda: analisa(codigo(False), "memoria"))] if args.parte == "memoria" else []
+        return [("compila", lambda: compila(args.parte)), ("testes", lambda: testa(args.parte, *fatia)), *fuzz]
     mudou = codigo(True)
     comeco = [("formato", lambda: formata(mudou, False)), ("regras", confere_regras), ("compila", lambda: compila("dev"))]
     if args.atualiza:
@@ -132,7 +134,8 @@ def passos(args):
         return [*comeco, ("testes", lambda: testa("dev", "-R", "|".join(args.testes)))]
     if args.tudo:
         return [*comeco, ("testes", lambda: testa("dev", ADAM_TODO_QUADRO="1")), ("clang-tidy", lambda: analisa(codigo(False))),
-                ("compila memoria", lambda: compila("memoria")), ("testes memoria", lambda: testa("memoria"))]
+                ("compila memoria", lambda: compila("memoria")), ("testes memoria", lambda: testa("memoria")),
+                ("clang-tidy memoria", lambda: analisa(codigo(False), "memoria"))]
     return [*comeco, ("testes", lambda: testa("dev")), ("clang-tidy", lambda: analisa(mudou))]
 
 
