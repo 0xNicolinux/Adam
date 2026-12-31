@@ -14,10 +14,10 @@ EXE, CONTROLE = (Path(sys.argv.pop(1)).resolve() for _ in range(2))
 FIM = 420  # Opening::whole
 
 COMPONENTES = "return { state = { jumps = 0 } }"
-CONTROLES = 'return { jump = { "Space" } }'
+CONTROLES = 'return { jump = { "Space" }, leave = { "Return" } }'
 REGRAS = """return { start = function() state.backdrop = vector.create(0, 1, 0) end, step = function(input)
 if input.jump then state.jumps += 1 end
-if frame() == 150 then print("FIM", state.jumps) state.quit = true end
+if input.leave then print("FIM", state.jumps) state.quit = true end
 end }"""
 
 
@@ -31,7 +31,7 @@ class Abertura(unittest.TestCase):
             (self.jogo / f"{nome}.luau").write_text(texto, encoding="utf8")
 
     def roda(self, exe, *args):
-        r = subprocess.run([exe, self.jogo, "--validate", "--size", "480x270", *map(str, args)],
+        r = subprocess.run([exe, self.jogo, "--validate", "--raw", "--size", "480x270", *map(str, args)],
                            env={**os.environ, "SDL_VIDEO_DRIVER": "offscreen", "ASAN_OPTIONS": "detect_leaks=0"},
                            capture_output=True, text=True, encoding="utf8", timeout=200)
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -63,9 +63,9 @@ class Abertura(unittest.TestCase):
         self.assertLess(max(picos[232:244]), picos[244] / 2)
 
     def test_nenhum_botao_a_pula_nem_chega_ao_jogo(self):
-        # Durante os sete segundos, Espaço, Enter e Esc; o jogo só ouve o toque que vem depois.
-        toques = ["key:Space", "key:Return", "key:Escape", "+3000", "key:Space", "key:Escape", "+4400", "key:Space"]
-        fim = self.roda(CONTROLE, "--silent", "--opening", 1, "--player", self.jogo.parent, "--", *toques, "+400")
+        # Espaço, Enter e Esc enquanto ela passa; o jogo só ouve os toques que vêm depois, e o Enter o fecha.
+        toques = ["key:Space", "key:Return", "key:Escape", "key:Space", "key:Escape", "+7400", "key:Space", "key:Return"]
+        fim = self.roda(CONTROLE, "--silent", "--opening", 1, "--player", self.jogo.parent, "--", *toques)
         self.assertIn("FIM\t1", fim.replace(" ", "\t"))
 
 

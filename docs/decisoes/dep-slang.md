@@ -1,6 +1,5 @@
 # Slang
 
-- Versão: 2026.24.2
 - Licença: Apache-2.0 com exceção LLVM
 - Motivo: a linguagem dos shaders, com módulos e ponteiros.
 

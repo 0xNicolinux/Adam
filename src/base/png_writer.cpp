@@ -13,7 +13,7 @@
 
 namespace adam {
 
-Result<std::vector<std::byte>> writePng(const Image& image) {
+Result<std::vector<std::byte>> writePng(const Image& image, bool raw) {
   std::vector<std::uint8_t> file;
   // Sempre com quatro canais. Por padrão ele escolhe paleta ou cinza conforme a imagem.
   lodepng::State state;
@@ -22,6 +22,11 @@ Result<std::vector<std::byte>> writePng(const Image& image) {
   state.encoder.zlibsettings.windowsize = 512;
   state.encoder.zlibsettings.nicematch = 16;
   state.encoder.zlibsettings.lazymatching = 0;
+  if (raw) {
+    state.encoder.filter_strategy = LFS_ZERO;
+    state.encoder.zlibsettings.use_lz77 = 0;
+    state.encoder.zlibsettings.btype = 0;
+  }
   const unsigned code = lodepng::encode(file, image.rgba, image.extent.width, image.extent.height, state);
   if (code != 0) {
     return std::unexpected(Error{std::format("não consegui montar o PNG ({})", lodepng_error_text(code))});

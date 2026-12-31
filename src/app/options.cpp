@@ -133,6 +133,8 @@ Result<Options> parseOptions(std::span<const std::string_view> args) {
       options.times = true;
     } else if (arg == "--no-rays") {
       options.rays = false;
+    } else if (arg == "--raw") {
+      options.raw = true;
     } else if (arg == "--validate") {
       options.validate = true;
     } else if (!arg.starts_with("--")) {
@@ -193,6 +195,7 @@ std::string_view helpText() {
          "                  mirrors (reflexos) ou shadows\n"
          "  --inspect NOME  abre com o inspetor (F1) neste objeto: state, #12 ou o called de uma peça\n"
          "  --no-rays       reflete como em uma placa sem raios: o que está fora da tela, por blocos\n"
+         "  --raw           grava as imagens sem comprimir: maiores, e um script as lê muito mais rápido\n"
          "  --validate      confere cada uso do Vulkan; um aviso vira erro\n"
          "  --hashes        só sem janela: mostra o quadro e o resumo do estado, um por linha\n"
          "  --times         só sem janela: mostra quanto cada passada ocupou a placa, em média\n"

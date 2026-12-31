@@ -1,6 +1,5 @@
 # RmlUi
 
-- Versão: 6.3
 - Licença: MIT
 - Motivo: telas e HUD em marcação e estilo parecidos com HTML e CSS, ligados ao estado do jogo.
 

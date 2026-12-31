@@ -8,9 +8,10 @@ def figura(largura, altura, cor):
     """Um .png em que cor(x, y) dá vermelho, verde, azul e opacidade."""
     def bloco(nome, dados):
         return struct.pack(">I", len(dados)) + nome + dados + struct.pack(">I", zlib.crc32(nome + dados))
+    # Sem filtro: maior no disco, mas le_png abre na hora.
     cru = b"".join(b"\0" + b"".join(bytes(cor(x, y)) for x in range(largura)) for y in range(altura))
     return (b"\x89PNG\r\n\x1a\n" + bloco(b"IHDR", struct.pack(">IIBBBBB", largura, altura, 8, 6, 0, 0, 0)) +
-            bloco(b"IDAT", zlib.compress(cru)) + bloco(b"IEND", b""))
+            bloco(b"IDAT", zlib.compress(cru, 9)) + bloco(b"IEND", b""))
 
 
 def le_png(caminho):
@@ -29,7 +30,7 @@ def le_png(caminho):
     linhas, antes = [], bytearray(passo)
     for y in range(altura):
         filtro, linha = cru[y * (passo + 1)], bytearray(cru[y * (passo + 1) + 1:(y + 1) * (passo + 1)])
-        for x in range(passo):
+        for x in range(passo if filtro else 0):  # com --raw não há filtro, e abrir é imediato
             a = linha[x - canais] if x >= canais else 0
             b, c = antes[x], antes[x - canais] if x >= canais else 0
             if filtro == 1:
@@ -42,7 +43,7 @@ def le_png(caminho):
                 p = a + b - c
                 perto = min((a, b, c), key=lambda v: abs(p - v))
                 linha[x] = (linha[x] + perto) & 255
-        linhas.append([tuple(linha[x:x + 3]) for x in range(0, passo, canais)])
+        linhas.append(list(zip(linha[0::4], linha[1::4], linha[2::4])))
         antes = linha
     return largura, altura, linhas
 

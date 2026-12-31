@@ -5,14 +5,11 @@ do estado aparece como diferença.
 """
 import unittest
 
-from partida import JOGOS, SALTO, ComPasta, diferenca, diferencas, resumos, roda
+from partida import JOGOS, SALTO, confere_resumo, diferenca, diferencas, resumos, roda, ComPasta
 
 JOGO = JOGOS / "barcos"
 FITA = JOGO / "fita.jsonl"
 QUADROS = 600
-# Resumo do último quadro. É o mesmo no Linux e no Windows; muda se as regras do jogo de prova
-# ou o formato da foto mudarem.
-RESUMO = "abe525a9a610d579"
 
 
 class Estado(ComPasta):
@@ -23,7 +20,7 @@ class Estado(ComPasta):
         partida = resumos(JOGO, "--tape", FITA)
         self.assertEqual(len(partida), QUADROS + 1)
         self.assertEqual(partida, resumos(JOGO, "--tape", FITA))
-        self.assertEqual(partida[-1], f"{QUADROS} {RESUMO}")
+        confere_resumo(self, "barcos", partida[-1])
         self.assertNotEqual(partida[-1], resumos(JOGO, "--tape", FITA, "--seed", 2)[-1])
 
     def test_foto_de_todo_quadro_continua_igual(self):

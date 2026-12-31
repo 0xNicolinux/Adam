@@ -1,6 +1,5 @@
 # SDL
 
-- Versão: 3.4.22
 - Licença: Zlib
 - Motivo: janela, teclado, mouse e controle em todo sistema.
 

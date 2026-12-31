@@ -1,6 +1,5 @@
 # Luau
 
-- Versão: 0.751
 - Licença: MIT
 - Motivo: regras dos jogos, com tipos e acesso direto ao estado em C++, sem cópia.
 

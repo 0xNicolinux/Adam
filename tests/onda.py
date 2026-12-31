@@ -1,15 +1,12 @@
 """A onda: a prancha entra no tubo e sai dele, sempre igual, e as regras veem a água que se desenha."""
 import unittest
 
-from partida import JOGOS, SALTO, ComPasta, diferenca, diferencas, resumos, roda
+from partida import JOGOS, SALTO, confere_resumo, diferenca, diferencas, resumos, roda, ComPasta
 
 MAR = JOGOS / "mar"
 QUADROS = 400
 ADIANTE = 60
 FITA = ("--tape", MAR / "fita.jsonl")
-# Resumo do último quadro, exigido no Linux e no Windows. Muda com as contas da onda, o jogo de prova,
-# os componentes da engine ou o formato da foto.
-RESUMO = "cf213184600a910e"
 
 
 class Onda(ComPasta):
@@ -28,7 +25,7 @@ class Onda(ComPasta):
 
     def test_replay_e_fotos_identicos(self):
         inteira = resumos(MAR, *FITA, "--photos", self.pasta)
-        self.assertEqual(inteira[-1], f"{QUADROS} {RESUMO}")
+        confere_resumo(self, "mar", inteira[-1])
 
         def compara(quadro):
             return diferenca(MAR, self.pasta, inteira, quadro, *FITA, "--steps", min(quadro + ADIANTE, QUADROS))

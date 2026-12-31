@@ -1,6 +1,5 @@
 # Jolt Physics
 
-- Versão: 5.7.0
 - Licença: MIT
 - Motivo: física 3D, e 2D presa a um plano, com estado que se salva e resultado igual em qualquer sistema.
 

@@ -80,7 +80,7 @@ Quem recebe a pasta não precisa instalar nada. Todo jogo abre com a [abertura d
 | `tests/` | os testes e as cenas que eles jogam |
 | `scripts/` | conferência e pacote da engine |
 
-Para mexer na engine, `bash scripts/check.sh` compila e roda todos os testes.
+Para mexer na engine, `python3 scripts/check.py` formata, compila e testa; [como conferir](docs/decisoes/conferir.md) explica o resto.
 
 ## Licença
 

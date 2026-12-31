@@ -9,9 +9,22 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 EXE = Path(sys.argv.pop(1)).resolve()
-SALTO = int(sys.argv.pop(1))  # 1 = foto de todo quadro; no modo lento, uma a cada tantas
+SALTO = int(sys.argv.pop(1))  # uma foto a cada tantos quadros
+if "ADAM_TODO_QUADRO" in os.environ:
+    SALTO = 1
 FOLGA = 4 if "ADAM_SEM_PLACA" in os.environ else 1  # na CI, o sanitizador e os outros testes dividem quatro núcleos
 JOGOS = Path(__file__).resolve().parent / "jogos"
+ESPERADO = Path(__file__).resolve().parent / "esperado"
+
+
+def confere_resumo(teste, nome, linha):
+    """O resumo do último quadro é o de sempre, em qualquer sistema. Um campo novo em um componente o muda:
+    scripts/check.py --atualiza grava o de agora."""
+    arquivo = ESPERADO / f"{nome}.txt"
+    if "ADAM_ATUALIZA" in os.environ:
+        arquivo.write_text(linha + "\n", encoding="utf8")
+    teste.assertEqual(linha, arquivo.read_text(encoding="utf8").strip(),
+                      f"tests/esperado/{nome}.txt: a partida mudou. Se era a intenção, rode scripts/check.py --atualiza")
 
 
 def roda(jogo, *args):

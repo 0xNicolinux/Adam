@@ -147,14 +147,20 @@ return {
         for nome, (jogo, *args) in casos.items():
             with self.subTest(nome):
                 tirada = self.foto(jogo, "--headless", *args, nome=f"{nome}.png")
-                _, _, pontos = le_png(tirada)
+                largura, altura, pontos = le_png(tirada)
                 _, _, referencia = le_png(TESTES / f"imagens/{nome}.png")
                 erros = [max(abs(a - b) for a, b in zip(p, q))
                          for lp, lq in zip(pontos, referencia, strict=True) for p, q in zip(lp, lq, strict=True)]
                 # O driver da CI, que desenha pelo processador, arredonda os contornos de outro jeito.
                 media, fora = (3, 0.02) if "ADAM_SEM_PLACA" in os.environ else (1, 0.01)
-                self.assertLess(sum(erros) / len(erros), media)
-                self.assertLess(sum(e > 24 for e in erros) / len(erros), fora)
+                mudou = sum(erros) / len(erros) >= media or sum(e > 24 for e in erros) / len(erros) >= fora
+                if not mudou:
+                    continue
+                onde = TESTES / "imagens" if "ADAM_ATUALIZA" in os.environ else EXE.parent / "diferentes"
+                onde.mkdir(exist_ok=True)
+                (onde / f"{nome}.png").write_bytes(figura(largura, altura, lambda x, y: (*pontos[y][x], 255)))
+                self.assertIn("ADAM_ATUALIZA", os.environ, f"{onde / nome}.png longe de tests/imagens/{nome}.png: {sum(erros) / len(erros):.2f} de "
+                                        f"diferença média, até {media}. Se era a intenção, rode scripts/check.py --atualiza")
 
     def test_sombra_acompanha_quem_se_move(self):
         # A caixa anda, some e a lâmpada troca de lado: a sombra na parede precisa ir junto em cada quadro.

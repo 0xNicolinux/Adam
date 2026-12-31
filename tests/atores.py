@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from cenas import COMPONENTES, REGRAS, ComCenas
 from malhas import figura
-from partida import JOGOS, diferenca, diferencas, resumos, roda
+from partida import JOGOS, confere_resumo, diferenca, diferencas, resumos, roda
 
 SPRITE = b"""return { image = "fila.png", cell = 4, tall = 2, clips = { idle = { 0, 0 }, walk = { 1, 0, count = 2, rate = 4 },
 run = { frames = { { 3, 0 }, { 1, 0 } }, rate = 8 }, up = { 0, 1 }, down = { 1, 1 }, land = { 2, 1, count = 2, rate = 10 },
@@ -12,9 +12,6 @@ hit = { 0, 1, count = 4, rate = 20 } } }"""
 MOVES = b"""return { ground = { { clip = "idle" }, { clip = "walk", speed = 2 }, { clip = "run", speed = 6 } },
 rise = "up", fall = "down", land = "land", blend = 0.2, plays = { hit = "hit", spin = { clip = "run", loops = true } } }"""
 ARQUIVOS = {"fila.png": figura(16, 8, lambda x, y: (x * 15, y * 30, 90, 255)), "a.sprite.luau": SPRITE, "a.moves.luau": MOVES}
-
-# Exigido em todo sistema: o corpo cai da pose, e as contas dela também precisam ser as mesmas.
-RESUMO_PATIO = "5eb1fd74a2ede218"
 
 ATOR = """state.me = hero(v(0, 0.95, 0)) state.me:add("look") state.me:add("actor")
 state.me.model, state.me.actorMoves = "%s", "%s" """
@@ -119,7 +116,7 @@ class Atores(ComCenas):
 
     def test_corpo_caido_continua_igual_de_qualquer_foto(self):
         self.assertEqual(self.fotos(JOGOS / "patio", 1001, range(780, 1000, 23)), [])
-        self.assertEqual(resumos(JOGOS / "patio", "--steps", 1001)[-1], f"1001 {RESUMO_PATIO}")
+        confere_resumo(self, "corpo_caido", resumos(JOGOS / "patio", "--steps", 1001)[-1])
 
     def test_o_telhado_chega_ao_fim(self):
         # O próprio jogo confere quem sobrou e onde.

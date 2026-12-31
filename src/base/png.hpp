@@ -18,6 +18,7 @@ struct Heights {
   std::vector<float> values;
 };
 [[nodiscard]] Result<Heights> readHeights(std::span<const std::byte> file);
-[[nodiscard]] Result<std::vector<std::byte>> writePng(const Image& image);
+// raw: sem filtro e quase sem comprimir. O arquivo é maior, e um script o lê muito mais rápido.
+[[nodiscard]] Result<std::vector<std::byte>> writePng(const Image& image, bool raw = false);
 
 }  // namespace adam

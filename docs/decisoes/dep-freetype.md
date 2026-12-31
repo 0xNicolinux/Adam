@@ -1,6 +1,5 @@
 # FreeType
 
-- Versão: 2.14.1
 - Licença: FTL (FreeType License), que pede crédito em quem distribui
 - Motivo: transforma as fontes em imagem para o RmlUi. Nenhum módulo nosso a usa direto.
 

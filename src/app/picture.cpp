@@ -74,8 +74,10 @@ Result<Picture> Picture::open(const Options& options, Folder& folder, const Wave
                                                   : Show::tones;
   auto screens = Interface::open(read, std::move(hands));
   if (!screens) return std::unexpected(screens.error());
-  return Picture(std::move(gpu), std::move(figures), *std::move(renderer), *std::move(screens),
-                 {.show = show}, folder, window != nullptr, paced, options.scale);
+  Picture picture(std::move(gpu), std::move(figures), *std::move(renderer), *std::move(screens),
+                  {.show = show}, folder, window != nullptr, paced, options.scale);
+  picture.raw_ = options.raw;
+  return picture;
 }
 
 Result<void> Picture::renew(const std::string& name) {
@@ -199,7 +201,7 @@ Result<void> Picture::save(const World& world, Extent size, const std::string& f
   how_.part = 1;
   how_.steady = false;
   if (auto done = show(world, size, &image); !done) return done;
-  const auto png = writePng(image);
+  const auto png = writePng(image, raw_);
   if (!png) return std::unexpected(png.error());
   return writeFile(pathOf(file), file, *png);
 }

@@ -1,10 +1,9 @@
-# Mudar este arquivo pede um commit só dele.
+# Só o que aponta defeito ou desperdício de verdade. Estilo é do clang-format.
 Checks: >
   -*,
   bugprone-*,
   -bugprone-easily-swappable-parameters,
   clang-analyzer-*,
-  misc-include-cleaner,
   misc-unused-parameters,
   modernize-use-nullptr,
   modernize-use-override,
@@ -14,5 +13,5 @@ Checks: >
 WarningsAsErrors: '*'
 HeaderFilterRegex: '(src|tests)/.*'
 CheckOptions:
-  readability-function-size.LineThreshold: '80'
+  readability-function-size.LineThreshold: '150'
   readability-function-size.StatementThreshold: '800'

@@ -1,6 +1,5 @@
 # nlohmann/json
 
-- Versão: 3.12.0
 - Licença: MIT
 - Motivo: ler as fitas e os pedidos de `--agent`, que são um JSON por linha.
 

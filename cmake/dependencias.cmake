@@ -1,5 +1,5 @@
 # Tudo o que a Adam usa, com versão e SHA-256 fixos, compilado do código com as nossas opções.
-# Cada uma tem uma ficha em docs/decisoes/dep-<nome>.md; scripts/regras.py confere.
+# Cada uma tem uma ficha em docs/decisoes/dep-<nome>.md; scripts/check.py confere.
 include(FetchContent)
 set(BUILD_SHARED_LIBS OFF)
 

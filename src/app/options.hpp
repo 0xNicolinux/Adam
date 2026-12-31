@@ -47,6 +47,7 @@ struct Options {
   bool packed = false;      // é o executável de um jogo entregue: sem inspetor, sem olhar os arquivos
   bool rays = true;         // usa os raios da placa, se ela os tem
   bool validate = false;    // validação do Vulkan
+  bool raw = false;         // PNG sem filtro nem compressão, para um script ler depressa
 };
 
 [[nodiscard]] unsigned threadsFor(const Options& options);

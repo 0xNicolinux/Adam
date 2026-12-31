@@ -2,16 +2,11 @@
 import unittest
 
 from malhas import malha
-from partida import JOGOS, SALTO, ComPasta, diferenca, diferencas, resumos, roda
+from partida import JOGOS, SALTO, ComPasta, confere_resumo, diferenca, diferencas, resumos, roda
 
 QUADROS = 600
 ADIANTE = 120  # quanto cada foto continua
-# Resumos do último quadro, exigidos no Linux e no Windows. Mudam com o Jolt, os ajustes da física, as
-# regras do jogo de prova ou o formato da foto.
-RESUMOS = {"tombos": "8f611634b696d48a", "percurso": "05757dcbc65a8f45",
-           "degraus": "a12ff3396b80da81", "telhado": "9dadb4e842923300",
-           "patio": "c4ae77277fa3554e", "vale": "20985c374d8916f6"}
-RESUMO_CONTAS = "26938785a0dd54e4"
+PROVAS = ("tombos", "percurso", "degraus", "telhado", "patio", "vale")
 
 CONTAS = """return { step = function()
 local x = (frame() + 0.37) * 1.7
@@ -43,17 +38,17 @@ class Fisica(ComPasta):
         self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_threads_e_fotos_nao_mudam_nada(self):
-        for nome, resumo in RESUMOS.items():
+        for nome in PROVAS:
             with self.subTest(nome):
-                self.identica(JOGOS / nome, resumo)
+                self.identica(JOGOS / nome)
 
-    def identica(self, jogo, resumo):
+    def identica(self, jogo):
         fotos = self.pasta / jogo.name
         fotos.mkdir()
         inteira = resumos(jogo, "--steps", QUADROS, "--photos", fotos)
         self.assertEqual(len(inteira), QUADROS + 1)
         self.assertEqual(inteira, resumos(jogo, "--steps", QUADROS, "--threads", 8))
-        self.assertEqual(inteira[-1], f"{QUADROS} {resumo}")
+        confere_resumo(self, jogo.name, inteira[-1])
 
         def compara(quadro):
             fim = min(quadro + ADIANTE, QUADROS)
@@ -69,7 +64,7 @@ class Fisica(ComPasta):
 
     def test_contas_do_script(self):
         final = resumos(self.jogo(CONTAS), "--steps", 300)[-1]
-        self.assertEqual(final, f"300 {RESUMO_CONTAS}")
+        confere_resumo(self, "contas", final)
 
     def test_quem_dorme_acorda(self):
         casos = {

@@ -1,6 +1,5 @@
 # openlibm
 
-- Versão: 0.8.8
 - Licença: MIT, ISC, BSD-2 e domínio público
 - Motivo: seno, exponencial e parentes com o mesmo resultado no Linux e no Windows, para o replay.
 

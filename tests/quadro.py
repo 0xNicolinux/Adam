@@ -34,7 +34,7 @@ class Quadro(unittest.TestCase):
     def comando(self, jogo, *args):
         # Os drivers deixam memória para o sistema recolher; o nosso código é conferido nos outros testes.
         ambiente = {**os.environ, "SDL_VIDEO_DRIVER": "offscreen", "ASAN_OPTIONS": "detect_leaks=0"}
-        return {"args": [EXE, jogo, "--validate", "--silent", "--size", TAMANHO, *map(str, args)], "env": ambiente,
+        return {"args": [EXE, jogo, "--validate", "--silent", "--raw", "--size", TAMANHO, *map(str, args)], "env": ambiente,
                 "text": True, "encoding": "utf8"}
 
     def roda(self, jogo, *args):

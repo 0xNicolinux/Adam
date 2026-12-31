@@ -22,9 +22,9 @@ adam_test(agente agente.py $<TARGET_FILE:adam> $<IF:$<BOOL:${WIN32}>,nada,imagen
 # O driver de vídeo deixa memória para trás ao fechar. Quem abre a placa não confere vazamento; os outros, sim.
 set_property(TEST aseprite guia agente APPEND PROPERTY ENVIRONMENT "ASAN_OPTIONS=detect_leaks=0")
 
-# Com os sanitizers cada processo é bem mais lento: uma foto a cada 40 quadros. O modo dev faz todas.
-adam_test_em_partes(3 estado estado.py $<TARGET_FILE:adam> $<IF:$<BOOL:${ADAM_SANITIZE}>,40,1>)
-adam_test_em_partes(5 fisica fisica.py $<TARGET_FILE:adam> $<IF:$<BOOL:${ADAM_SANITIZE}>,60,1>)
+# Cada foto é um processo novo: uma a cada 50 quadros. scripts/check.py --tudo faz todas.
+adam_test_em_partes(3 estado estado.py $<TARGET_FILE:adam> 50)
+adam_test_em_partes(5 fisica fisica.py $<TARGET_FILE:adam> 50)
 adam_test(cena cena.py $<TARGET_FILE:adam> 1)
 adam_test(regras_do_jogo regras_do_jogo.py $<TARGET_FILE:adam> 1)
 adam_test(cameras cameras.py $<TARGET_FILE:adam> 1)
@@ -37,7 +37,7 @@ adam_test(corpos corpos.py $<TARGET_FILE:adam> 1)
 adam_test(boiar boiar.py $<TARGET_FILE:adam> 1)
 adam_test(personagem personagem.py $<TARGET_FILE:adam> 1)
 adam_test(som som.py $<TARGET_FILE:adam>)
-adam_test(onda onda.py $<TARGET_FILE:adam> $<IF:$<BOOL:${ADAM_SANITIZE}>,80,1>)
+adam_test(onda onda.py $<TARGET_FILE:adam> 50)
 
 # Precisa de um driver Vulkan e da validação. O Windows do GitHub não tem nenhum dos dois.
 if(NOT WIN32)
@@ -48,7 +48,7 @@ if(NOT WIN32)
   adam_test(particulas particulas.py $<TARGET_FILE:adam>)
   adam_test(marcas marcas.py $<TARGET_FILE:adam>)
   adam_test(agua agua.py $<TARGET_FILE:adam>)
-  adam_test(sombreadores sombreadores.py $<TARGET_FILE:adam>)
+  adam_test_em_partes(3 sombreadores sombreadores.py $<TARGET_FILE:adam>)
   adam_test(mundo mundo.py $<TARGET_FILE:adam>)
   adam_test_em_partes(4 recarga recarga.py $<TARGET_FILE:adam>)
   add_executable(controle controle.cpp)

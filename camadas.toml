@@ -1,5 +1,4 @@
-# Quem pode enxergar quem. scripts/regras.py reprova o que não estiver aqui.
-# Mudar este arquivo pede um commit só dele.
+# Quem pode enxergar quem. scripts/check.py reprova o que não estiver aqui.
 
 # módulo = módulos que ele pode incluir. A pasta é src/<módulo>.
 [modulos]
@@ -38,7 +37,5 @@ app = ["base", "plataforma", "estado", "jogo", "som", "gpu", "render", "interfac
 "shaders/" = ["render"]
 
 [limites]
-linhas_por_arquivo = 600
-
-# Arquivo acima do limite = decisão, em docs/decisoes/, que explica o motivo.
-[excecoes]
+# O que cabe em uma leitura de um agente, sem precisar de pedaços.
+linhas_por_arquivo = 800

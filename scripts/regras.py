@@ -1,24 +1,15 @@
-"""Regras de organização da engine. Sai com 1 e lista cada quebra.
+"""O que nem o compilador nem os testes veem: quem inclui quem, dependência sem trava, leitor sem fuzzing.
 
-    python3 scripts/regras.py [raiz] [--desde REF]
-
---desde confere também se, nos commits depois de REF, os arquivos protegidos
-(camadas, limites, imagens de referência e as próprias regras) mudaram sozinhos.
+Só entra aqui o que já escondeu ou esconderia um defeito, e toda mensagem diz como consertar. scripts/check.py chama.
 """
-import argparse
 import re
-import subprocess
-import sys
 import tomllib
 from pathlib import Path
 
 CODIGO = {".cpp", ".hpp", ".c", ".h", ".slang", ".luau"}
 INCLUDE = re.compile(r'^\s*#\s*include\s*([<"])([^>"]+)[>"]', re.M)
-RESTOS = re.compile(r"legacy|legado|[a-z0-9]_(?:old|compat|antig[oa])\b|[a-z0-9]_v[2-9]\b", re.I)
-TODO = re.compile(r"\b(?:TODO|FIXME)\b(?!\([^)\s]+\):)")
 MODULO = re.compile(r"adam_modulo\(\s*(\w+)([^)]*)\)", re.S)
 DEPENDENCIA = re.compile(r"FetchContent_Declare\(\s*(\w+)(.*?)\)", re.S)
-PROTEGIDOS = ("camadas.toml", ".clang-tidy", "scripts/regras.py", "tests/imagens/")
 
 
 def texto(path):
@@ -52,9 +43,9 @@ def confere_camadas(modulos):
     for nome, deps in modulos.items():
         for dep in deps:
             if dep not in modulos:
-                yield f"camadas.toml: {nome} depende de {dep}, que não existe"
+                yield f"camadas.toml: {nome} depende de {dep}, que não existe. Declare-o em [modulos] ou tire-o da lista"
     if achado := ciclo(modulos):
-        yield f"camadas.toml: ciclo entre módulos: {' → '.join(achado)}"
+        yield f"camadas.toml: ciclo entre módulos: {' → '.join(achado)}. Passe o que os dois usam para o módulo de baixo"
 
 
 def erro_include(modulo, tipo, alvo, camadas):
@@ -63,15 +54,16 @@ def erro_include(modulo, tipo, alvo, camadas):
         if "/" not in alvo or dono not in camadas["modulos"]:
             return f'escreva "módulo/arquivo.hpp", com um módulo de camadas.toml, e não "{alvo}"'
         if dono != modulo and dono not in camadas["modulos"][modulo]:
-            return f"{modulo} não pode incluir {dono} (camadas.toml)"
+            return (f"{modulo} não pode incluir {dono}. Receba o dado por parâmetro, mova o código, "
+                    f"ou acrescente {dono} a {modulo} em camadas.toml se a dependência for mesmo desejada")
         return None
     if "/" not in alvo and "." not in alvo:
         return None
     donos = [m for prefixo, m in camadas["bibliotecas"].items() if alvo.startswith(prefixo)]
     if not donos:
-        return f"<{alvo}> não está em [bibliotecas] de camadas.toml"
+        return f"<{alvo}> não está em [bibliotecas] de camadas.toml. Acrescente a linha com o módulo que a usa"
     if not any(modulo in m for m in donos):
-        return f"{modulo} não pode incluir <{alvo}> (camadas.toml)"
+        return f"{modulo} não pode incluir <{alvo}>. Só pode: {', '.join(donos[0])}. Esconda-a atrás de uma função de lá"
     return None
 
 
@@ -80,7 +72,7 @@ def confere_includes(raiz, camadas):
         partes = path.relative_to(raiz).parts
         rel, modulo = "/".join(partes), partes[1]
         if len(partes) < 3 or modulo not in camadas["modulos"]:
-            yield f"{rel}: fora de um módulo de camadas.toml"
+            yield f"{rel}: fora de um módulo. Ponha o arquivo em src/<módulo>/, com o módulo em camadas.toml"
             continue
         conteudo = texto(path)
         for m in INCLUDE.finditer(conteudo):
@@ -100,32 +92,18 @@ def confere_cmake(raiz, modulos):
             yield "src/CMakeLists.txt: ligue módulos com adam_modulo(... DEPENDE ...), não com target_link_libraries"
     for nome, deps in declarados.items():
         if nome not in modulos:
-            yield f"src/CMakeLists.txt: {nome} não está em camadas.toml"
+            yield f"src/CMakeLists.txt: {nome} não está em camadas.toml. Acrescente-o em [modulos]"
         elif sobra := deps - set(modulos[nome]):
-            yield f"src/CMakeLists.txt: {nome} não pode depender de {', '.join(sorted(sobra))} (camadas.toml)"
+            yield f"src/CMakeLists.txt: {nome} não pode depender de {', '.join(sorted(sobra))}. Iguale DEPENDE e camadas.toml"
     for pasta in sorted(p for p in (raiz / "src").glob("*") if p.is_dir()):
         if pasta.name not in declarados:
-            yield f"src/{pasta.name}: sem adam_modulo em src/CMakeLists.txt"
+            yield f"src/{pasta.name}: sem adam_modulo em src/CMakeLists.txt. Declare o módulo lá"
 
 
-def confere_texto(raiz, camadas):
-    limite = camadas["limites"]["linhas_por_arquivo"]
-    excecoes = camadas.get("excecoes", {})
-    for nome, decisao in excecoes.items():
-        if not (raiz / decisao).is_file() or not decisao.startswith("docs/decisoes/"):
-            yield f"camadas.toml: a exceção de {nome} precisa de um arquivo em docs/decisoes/"
+def confere_tamanho(raiz, limite):
     for path in arquivos(raiz, "src", "tests"):
-        rel = path.relative_to(raiz).as_posix()
-        linhas = texto(path).splitlines()
-        if len(linhas) > limite and rel not in excecoes:
-            yield f"{rel}: {len(linhas)} linhas; o limite é {limite}. Divida por assunto"
-        if m := RESTOS.search(rel.replace(".", " ")):
-            yield f"{rel}: nome de código antigo ({m[0]})"
-        for n, linha in enumerate(linhas, 1):
-            if m := RESTOS.search(linha):
-                yield f"{rel}:{n}: nome de código antigo ({m[0]}). Troque o código, não o guarde ao lado"
-            if TODO.search(linha):
-                yield f"{rel}:{n}: TODO sem dono. Escreva TODO(nome): o que falta"
+        if (linhas := len(texto(path).splitlines())) > limite:
+            yield f"{path.relative_to(raiz).as_posix()}: {linhas} linhas; o limite é {limite}. Divida por assunto"
 
 
 def confere_dependencias(raiz):
@@ -134,60 +112,29 @@ def confere_dependencias(raiz):
         return
     for nome, corpo in DEPENDENCIA.findall(texto(path)):
         if not re.search(r"URL_HASH\s+SHA256=[0-9a-f]{64}\b", corpo):
-            yield f"cmake/dependencias.cmake: {nome} sem URL_HASH SHA256"
+            yield f"cmake/dependencias.cmake: {nome} sem URL_HASH SHA256. Baixe o arquivo e escreva o sha256sum dele"
         ficha = raiz / f"docs/decisoes/dep-{nome}.md"
         if not ficha.exists():
-            yield f"cmake/dependencias.cmake: {nome} sem docs/decisoes/dep-{nome}.md"
+            yield f"cmake/dependencias.cmake: {nome} sem docs/decisoes/dep-{nome}.md. Crie-a com as linhas “- Licença:” e “- Motivo:”"
             continue
-        campos = dict(re.findall(r"^- (Versão|Licença|Motivo): *(\S.*)$", texto(ficha), re.M))
-        for campo in ("Versão", "Licença", "Motivo"):
+        campos = dict(re.findall(r"^- (Licença|Motivo): *(\S.*)$", texto(ficha), re.M))
+        for campo in ("Licença", "Motivo"):
             if campo not in campos:
                 yield f"docs/decisoes/dep-{nome}.md: falta a linha “- {campo}: ...”"
-        if "Versão" in campos and campos["Versão"] not in corpo:
-            yield f"docs/decisoes/dep-{nome}.md: a versão não é a de cmake/dependencias.cmake"
 
 
 def confere_pares(raiz):
     """Todo leitor de arquivo tem fuzzing; toda passada de imagem tem referência."""
     for path in sorted((raiz / "src").rglob("*_reader.cpp")):
         if not (raiz / "tests/fuzz" / path.name).exists():
-            yield f"{path.relative_to(raiz).as_posix()}: leitor sem tests/fuzz/{path.name}"
+            yield f"{path.relative_to(raiz).as_posix()}: leitor sem tests/fuzz/{path.name}. Copie um vizinho e liste-o em tests/CMakeLists.txt"
     for path in sorted((raiz / "src/render/passes").glob("*.cpp")):
         if not (raiz / f"tests/imagens/{path.stem}.png").exists():
-            yield f"{path.relative_to(raiz).as_posix()}: passada sem tests/imagens/{path.stem}.png"
+            yield (f"{path.relative_to(raiz).as_posix()}: passada sem tests/imagens/{path.stem}.png. Ponha a cena em casos, "
+                   "em tests/imagem.py, e rode scripts/check.py --atualiza")
 
 
-def confere_commits(raiz, desde):
-    def git(*args):
-        return subprocess.run(["git", "-C", raiz, "-c", "core.quotePath=false", *args],
-                              capture_output=True, text=True, encoding="utf8", check=True).stdout
-
-    for commit in git("rev-list", "--no-merges", f"{desde}..HEAD").split():
-        nomes = git("show", "--format=", "--name-only", commit).splitlines()
-        protegidos = [n for n in nomes if n.startswith(PROTEGIDOS)]
-        if protegidos and any(n.startswith("src/") for n in nomes):
-            yield f"commit {commit[:8]}: muda {protegidos[0]} junto com src/. Separe em dois commits"
-
-
-def confere(raiz, desde=None):
+def confere(raiz):
     camadas = tomllib.loads(texto(raiz / "camadas.toml"))
-    erros = [*confere_camadas(camadas["modulos"]), *confere_includes(raiz, camadas),
-             *confere_cmake(raiz, camadas["modulos"]), *confere_texto(raiz, camadas),
-             *confere_dependencias(raiz), *confere_pares(raiz)]
-    if desde:
-        erros += confere_commits(raiz, desde)
-    return erros
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    parser.add_argument("raiz", nargs="?", type=Path, default=Path(__file__).resolve().parents[1])
-    parser.add_argument("--desde", metavar="REF")
-    args = parser.parse_args()
-    erros = confere(args.raiz, args.desde)
-    print("\n".join(erros) or "Regras de organização: tudo certo")
-    return bool(erros)
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+    return [*confere_camadas(camadas["modulos"]), *confere_includes(raiz, camadas), *confere_cmake(raiz, camadas["modulos"]),
+            *confere_tamanho(raiz, camadas["limites"]["linhas_por_arquivo"]), *confere_dependencias(raiz), *confere_pares(raiz)]

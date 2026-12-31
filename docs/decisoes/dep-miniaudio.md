@@ -1,6 +1,5 @@
 # miniaudio
 
-- Versão: 0.11.26
 - Licença: domínio público (Unlicense) ou MIT-0, à escolha
 - Motivo: abre o dispositivo de som em cada sistema e lê WAV, FLAC e MP3, em um arquivo só.
 

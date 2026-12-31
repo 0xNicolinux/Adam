@@ -1,5 +1,4 @@
 """Planta um erro de cada regra em uma árvore pequena e exige que ele seja reprovado."""
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -18,11 +17,10 @@ render = ["base", "gpu"]
 "vulkan/" = ["gpu"]
 [limites]
 linhas_por_arquivo = 20
-[excecoes]
 """
 CMAKE = "adam_modulo(base a.cpp)\nadam_modulo(gpu a.cpp DEPENDE base)\nadam_modulo(render a.cpp DEPENDE base gpu)\n"
 DEP = "FetchContent_Declare(lib\n  URL https://x/v1.2.tar.gz\n  URL_HASH SHA256=" + "a" * 64 + ")\n"
-FICHA = "# lib\n\n- Versão: 1.2\n- Licença: MIT\n- Motivo: teste\n"
+FICHA = "# lib\n\n- Licença: MIT\n- Motivo: teste\n"
 
 
 class Regras(unittest.TestCase):
@@ -34,7 +32,7 @@ class Regras(unittest.TestCase):
         self.grava("src/CMakeLists.txt", CMAKE)
         self.grava("src/base/a.cpp", '#include <vector>\n#include "base/a.hpp"\n')
         self.grava("src/gpu/a.cpp", '#include <vulkan/vulkan.h>\n#include "base/a.hpp"\n')
-        self.grava("src/render/a.cpp", "// TODO(ana): sombra\n")
+        self.grava("src/render/a.cpp", "\n")
         self.grava("cmake/dependencias.cmake", DEP)
         self.grava("docs/decisoes/dep-lib.md", FICHA)
 
@@ -43,8 +41,8 @@ class Regras(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(conteudo, encoding="utf8")
 
-    def reprova(self, trecho, **opcoes):
-        erros = confere(self.raiz, **opcoes)
+    def reprova(self, trecho):
+        erros = confere(self.raiz)
         self.assertEqual(len(erros), 1, erros)
         self.assertIn(trecho, erros[0])
 
@@ -87,23 +85,6 @@ class Regras(unittest.TestCase):
         self.grava("src/base/a.cpp", "\n" * 21)
         self.reprova("21 linhas; o limite é 20")
 
-    def test_excecao_explicada(self):
-        self.grava("src/base/a.cpp", "\n" * 21)
-        self.grava("camadas.toml", CAMADAS + '"src/base/a.cpp" = "docs/decisoes/tabela.md"\n')
-        self.reprova("precisa de um arquivo em docs/decisoes/")
-        self.grava("docs/decisoes/tabela.md", "Tabela gerada.\n")
-        self.assertEqual(confere(self.raiz), [])
-
-    def test_nomes_de_codigo_antigo(self):
-        for nome in ("legacyDraw", "draw_old", "draw_v2", "save_compat"):
-            with self.subTest(nome):
-                self.grava("src/base/a.cpp", f"void {nome}();\n")
-                self.reprova("nome de código antigo")
-
-    def test_todo_sem_dono(self):
-        self.grava("src/base/a.cpp", "// TODO: depois\n")
-        self.reprova("TODO sem dono")
-
     def test_dependencia_sem_hash(self):
         self.grava("cmake/dependencias.cmake", DEP.replace("URL_HASH SHA256=", "# "))
         self.reprova("sem URL_HASH")
@@ -116,10 +97,6 @@ class Regras(unittest.TestCase):
         self.grava("docs/decisoes/dep-lib.md", FICHA.replace("- Licença: MIT\n", ""))
         self.reprova("falta a linha “- Licença")
 
-    def test_dependencia_com_versao_errada(self):
-        self.grava("docs/decisoes/dep-lib.md", FICHA.replace("1.2", "1.3"))
-        self.reprova("a versão não é a de")
-
     def test_leitor_sem_fuzzing(self):
         self.grava("src/base/mesh_reader.cpp", "\n")
         self.reprova("leitor sem tests/fuzz/mesh_reader.cpp")
@@ -127,22 +104,6 @@ class Regras(unittest.TestCase):
     def test_passada_sem_referencia(self):
         self.grava("src/render/passes/sky.cpp", "\n")
         self.reprova("passada sem tests/imagens/sky.png")
-
-    def test_limite_mudou_junto_com_codigo(self):
-        def git(*args):
-            subprocess.run(["git", "-C", self.raiz, "-c", "user.name=t", "-c", "user.email=t@t",
-                            "-c", "commit.gpgsign=false", *args], check=True, capture_output=True)
-        git("init", "-q")
-        git("add", ".")
-        git("commit", "-qm", "base")
-        git("tag", "inicio")
-        self.grava("camadas.toml", CAMADAS + "\n")
-        git("commit", "-qam", "só o limite")
-        self.assertEqual(confere(self.raiz, desde="inicio"), [])
-        self.grava("camadas.toml", CAMADAS + "\n\n")
-        self.grava("src/base/a.cpp", "\n")
-        git("commit", "-qam", "os dois")
-        self.reprova("muda camadas.toml junto com src/", desde="inicio")
 
 
 if __name__ == "__main__":

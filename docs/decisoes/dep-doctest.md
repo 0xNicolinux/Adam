@@ -1,6 +1,5 @@
 # doctest
 
-- Versão: 2.5.3
 - Licença: MIT
 - Motivo: testes de unidade em C++, em um cabeçalho só, que compila rápido.
 

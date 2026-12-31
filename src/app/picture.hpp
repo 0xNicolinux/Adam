@@ -101,7 +101,8 @@ class Picture {
   DrawOptions how_;
   Meter meter_;
   Folder* folder_;
-  bool live_;  // há uma pessoa do outro lado
+  bool live_;         // há uma pessoa do outro lado
+  bool raw_ = false;  // grava as imagens sem comprimir
   std::optional<Pacer> pacer_;
   std::optional<std::uint64_t> scale_;  // a de --scale, que vale mais que as outras
   double usual_ = 0;                    // de um quadro ao outro, em média, em milissegundos
