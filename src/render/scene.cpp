@@ -360,6 +360,7 @@ Result<Scene> readScene(const World& world, const Followed& followed) {
   scene.view = {
       .eye = read.vector(state, "eye"),
       .toward = read.vector(state, "toward"),
+      .tilt = read.number(state, "tilt"),
       .lens = read.number(state, "lens"),
       .span = read.number(state, "span"),
       .exposure = read.number(state, "exposure"),

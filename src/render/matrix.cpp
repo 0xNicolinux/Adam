@@ -3,6 +3,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <numbers>
 
 #include "estado/schema.hpp"
 #include "estado/space.hpp"
@@ -32,12 +33,15 @@ Rows placement(Vec3 at, Vec3 turn, Vec3 scale) {
   return {{{x.x, y.x, z.x, at.x}, {x.y, y.y, z.y, at.y}, {x.z, y.z, z.z, at.z}}};
 }
 
-Matrix lookAt(Vec3 eye, Vec3 target) {
+Matrix lookAt(Vec3 eye, Vec3 target, float tilt) {
   const Vec3 back = normalized(eye - target);
   // Olhando reto para cima ou para baixo, "em cima" da tela é o fundo da cena.
   const Vec3 up = std::abs(back.y) > 0.9999F ? Vec3{0, 0, -1} : Vec3{0, 1, 0};
-  const Vec3 right = normalized(cross(up, back));
-  const Vec3 top = cross(back, right);
+  const Vec3 level = normalized(cross(up, back));
+  const Vec3 above = cross(back, level);
+  const float lean = tilt * std::numbers::pi_v<float> / 180;
+  const Vec3 right = level * std::cos(lean) - above * std::sin(lean);
+  const Vec3 top = above * std::cos(lean) + level * std::sin(lean);
   return {{{right.x, right.y, right.z, -dot(right, eye)},
            {top.x, top.y, top.z, -dot(top, eye)},
            {back.x, back.y, back.z, -dot(back, eye)},

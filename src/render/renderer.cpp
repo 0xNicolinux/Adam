@@ -58,7 +58,7 @@ constexpr float crisping = 0.8F;
 
 Matrix cameraMatrix(const View& view, Extent size) {
   const float aspect = static_cast<float>(size.width) / static_cast<float>(size.height);
-  const Matrix camera = lookAt(view.eye, view.toward);
+  const Matrix camera = lookAt(view.eye, view.toward, view.tilt);
   if (view.lens > 0) {
     const float scale = 1 / std::tan(view.lens * std::numbers::pi_v<float> / 360);
     return perspective(scale / aspect, scale, near) * camera;
@@ -89,7 +89,7 @@ void addCamera(const View& view, Extent size, FrameData& frame) {
   const float aspect = static_cast<float>(size.width) / static_cast<float>(size.height);
   const bool deep = view.lens > 0;
   const float half = deep ? std::tan(view.lens * std::numbers::pi_v<float> / 360) : view.span / 2;
-  const Matrix camera = lookAt(view.eye, view.toward);
+  const Matrix camera = lookAt(view.eye, view.toward, view.tilt);
   const auto row = [&](std::size_t i, float s) {
     return Vec3{camera[i][0] * s, camera[i][1] * s, camera[i][2] * s};
   };
@@ -118,7 +118,7 @@ std::uint32_t enlarge(View& view, Extent window) {
   const std::array<std::uint32_t, 2> shown = {(window.width + times - 1) / times,
                                               (window.height + times - 1) / times};
   view.span = side * static_cast<float>(shown[1]);
-  const Matrix camera = lookAt(view.eye, view.toward);
+  const Matrix camera = lookAt(view.eye, view.toward, view.tilt);
   for (std::size_t i = 0; i < 2; ++i) {
     const Vec3 along{camera[i][0], camera[i][1], camera[i][2]};
     // Com um número ímpar de pontos, o centro da tela é o meio de um deles, e não a divisa entre dois.

@@ -275,6 +275,7 @@ std::vector<ComponentSpec> viewComponents() {
       {"view",
        {{"eye", Vec3{0, 0, 10}},  // onde está a câmera
         {"toward", Vec3{}},       // e o ponto que ela olha
+        {"tilt", 0.0},            // quantos graus ela se inclina para a direita, como a cabeça em uma curva
         // Para onde a câmera vai saltar: as cenas perto daqui são carregadas antes do corte, e ele não trava.
         // Zero: não vai saltar.
         {"nextEye", Vec3{}},

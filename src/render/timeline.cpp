@@ -91,6 +91,7 @@ Scene between(const Scene& before, Scene now, float t) {
   const Vec3 carried = now.view.eye - before.view.eye;
   now.view.eye = mix(before.view.eye, now.view.eye, t);
   now.view.toward = mix(before.view.toward, now.view.toward, t);
+  now.view.tilt = mix(before.view.tilt, now.view.tilt, t);
   now.view.lens = mix(before.view.lens, now.view.lens, t);
   now.view.span = mix(before.view.span, now.view.span, t);
   now.view.exposure = mix(before.view.exposure, now.view.exposure, t);

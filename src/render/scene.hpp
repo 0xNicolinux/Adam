@@ -38,7 +38,7 @@ struct Lamp {
 
 struct View {
   Vec3 eye, toward;
-  float lens = 0, span = 0, exposure = 1;
+  float tilt = 0, lens = 0, span = 0, exposure = 1;
   bool antialias = true;
   std::uint32_t pixelRows = 0;  // 0 = sem pixel art
   Vec3 stride = {};             // quanto a câmera anda por passo; zero em um corte

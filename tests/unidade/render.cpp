@@ -133,6 +133,16 @@ TEST_CASE("entre dois passos, tudo fica no meio do caminho") {
   CHECK(timeline.at(sceneAt(3), 13, 0.5F).looks[0].at.x == doctest::Approx(2.5F));
 }
 
+TEST_CASE("a câmera inclinada para a direita vê o horizonte descer para a esquerda") {
+  const adam::Matrix reta = adam::lookAt({0, 0, 10}, {});
+  const adam::Matrix torta = adam::lookAt({0, 0, 10}, {}, 90);
+  CHECK(reta[0][0] == doctest::Approx(1));
+  // Um quarto de volta: o que estava à direita aparece em cima, e o que estava em cima, à esquerda.
+  CHECK(torta[1][0] == doctest::Approx(1));
+  CHECK(torta[0][1] == doctest::Approx(-1));
+  CHECK(torta[2][2] == doctest::Approx(1));
+}
+
 TEST_CASE("quem pula não desliza") {
   adam::Timeline timeline;
   (void)timeline.at(sceneAt(0), 0, 1);

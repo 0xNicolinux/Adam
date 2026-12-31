@@ -488,6 +488,7 @@ O que vale para a cena inteira: fica no objeto state.
 |---|---|---|
 | `eye` | `vetor 0, 0, 10` | onde está a câmera |
 | `toward` | `vetor 0, 0, 0` | e o ponto que ela olha |
+| `tilt` | `0` | quantos graus ela se inclina para a direita, como a cabeça em uma curva |
 | `nextEye` | `vetor 0, 0, 0` | Para onde a câmera vai saltar: as cenas perto daqui são carregadas antes do corte, e ele não trava. Zero: não vai saltar. |
 | `lens` | `40` | abertura vertical em graus; 0 = sem perspectiva, para 2D |
 | `span` | `10` | sem perspectiva: altura visível, em metros |
