@@ -21,8 +21,9 @@ std::vector<ComponentSpec> settingComponents() {
         {"musicVolume", 1.0},
         {"effectsVolume", 1.0},
         {"voiceVolume", 1.0},
-        {"textSize", 1.0},    // tamanho da letra da interface
-        {"captions", false},  // legendas
+        {"evenSound", false},  // aproxima os sons baixos dos altos, para jogar de noite
+        {"textSize", 1.0},     // tamanho da letra da interface
+        {"captions", false},   // legendas
         {"fullscreen", false},
         {"vibration", 1.0},  // quanto do tremor pedido chega ao controle
         // A predefinição gráfica: auto, minimum, low, medium, high ou ultra. auto começa em high e desce até
@@ -42,8 +43,10 @@ std::vector<ComponentSpec> settingComponents() {
         {"frameLimit", 0.0},            // quadros por segundo; 0 = sem limite. auto mira nele, ou em 60
         {"frameMeter", false}}},        // mostra os quadros por segundo no canto
       {"system",
-       {{"rumble", 0.0},       // tremor do controle, de 0 a 1, enquanto estiver assim
-        {"rebind", Text("")},  // ação que espera um botão novo; quando ele vem, input.rebound é true
+       {{"rumble", 0.0},          // tremor do controle, de 0 a 1, enquanto estiver assim
+        {"rumbleFine", -1.0},     // o motor fino, de zumbido; -1: igual a rumble, que então é só o pesado
+        {"rumbleTriggers", 0.0},  // o dos gatilhos, nos controles que o têm
+        {"rebind", Text("")},     // ação que espera um botão novo; quando ele vem, input.rebound é true
         // O ponteiro some e fica preso na janela, para olhar em volta com mouse:x e mouse:y. Uma tela com
         // grabs o solta enquanto estiver aberta.
         {"mouseHeld", false},

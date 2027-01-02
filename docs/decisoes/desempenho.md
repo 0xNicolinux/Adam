@@ -22,6 +22,8 @@ O meshoptimizer faz até cinco versões de cada malha com mais de 200 triângulo
 - **O que não precisa de sombra pode dispensá-la** com `shadow = false`: luz, chuva e poeira são desenhadas até nove vezes por quadro à toa.
 - **Entre dois passos o estado não é lido de novo.** Uma tela de 180 Hz mostra três quadros por passo, e só o primeiro percorre os objetos, a não ser com o inspetor aberto.
 - **O que soma vários quadros faz menos em cada um quando a tela é rápida** (`frame.quick`, acima de 90 por segundo): a neblina refaz metade das fatias e só repete a outra metade, a luz rebatida segue raios em um oitavo da tela em vez de um quarto, e os feixes dão 26 passos em vez de 40. Em um segundo entra a mesma luz ou mais. Em uma floresta com neblina a 180 quadros, a placa foi de 10,2 a 9,0 ms, e a imagem difere em média 0,3 de 255. A 60 quadros nada muda.
+- **Os botões são lidos por último** (`Live::run`): primeiro as esperas, a do limite de quadros e a da placa (`Gpu::ready`), e só então a leitura, os passos e o desenho. Antes, o que se apertava esperava junto. Em uma tela de 180 Hz, do botão à imagem foi de 40 para 27 ms.
+- **Ninguém espera o quadro chegar à tela** (`VK_KHR_present_wait`): tirava mais 3 ms desse atraso e dobrava o tempo entre os quadros, porque o sistema leva mais de uma volta da tela para mostrar cada um.
 - **O que várias passadas leem vai para a placa uma vez por quadro** (`Commands::share`).
 
 ## Imagens comprimidas

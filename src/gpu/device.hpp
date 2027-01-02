@@ -76,6 +76,8 @@ class Device {
   void runNow(const std::function<void(VkCommandBuffer)>& record) const;
   // Lança o primeiro aviso da validação, se houve algum.
   void checkMessages() const;
+  // O que o driver sabe de uma queda da placa, para quem for consertar.
+  [[nodiscard]] std::string fault() const;
 
   VkInstance instance = VK_NULL_HANDLE;
   VkSurfaceKHR surface = VK_NULL_HANDLE;
@@ -98,9 +100,11 @@ class Device {
   void openDevice(const vkb::Instance& instanceInfo, bool rays);
   // Pede os raios à placa escolhida. Falso se ela não os tem.
   static bool askRays(vkb::PhysicalDevice& chosen);
+  static bool askFault(vkb::PhysicalDevice& chosen);
   void openTable();
   void close() noexcept;
 
+  bool tells_ = false;  // o driver explica uma queda
   VkDebugUtilsMessengerEXT messenger_ = VK_NULL_HANDLE;
   VkDescriptorPool pool_ = VK_NULL_HANDLE;
   VkCommandPool commands_ = VK_NULL_HANDLE;

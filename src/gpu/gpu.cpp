@@ -382,6 +382,22 @@ struct Gpu::Impl {
     }
   }
 
+  void ready() {
+    const Meter::Lap lap(meter, "espera antes dos botões");
+    frames.at(next).wait();
+  }
+
+  template <class Work>
+  void watched(Work work) {
+    try {
+      work();
+    } catch (const LostError& error) {
+      lost = true;
+      throw VulkanError(std::string(error.what()) + ". A placa de vídeo parou ou foi reiniciada. " +
+                        device.fault());
+    }
+  }
+
   void draw(const Graph& graph, std::optional<GraphTexture> output, Image* capture) {
     Frame& frame = frames.at(next);
     next = (next + 1) % frames.size();
@@ -474,6 +490,7 @@ struct Gpu::Impl {
   Meter meter;
   std::array<Frame, 2> frames;
   std::size_t next = 0;
+  bool lost = false;
 };
 
 Gpu::Gpu(std::unique_ptr<Impl> impl) : impl_(std::move(impl)) {}
@@ -561,8 +578,14 @@ Result<void> Gpu::release(SolidId solid) {
 }
 
 Result<void> Gpu::draw(const Graph& graph, std::optional<GraphTexture> output, Image* capture) {
-  return attempt([&] { impl_->draw(graph, output, capture); });
+  return attempt([&] { impl_->watched([&] { impl_->draw(graph, output, capture); }); });
 }
+
+Result<void> Gpu::ready() {
+  return attempt([&] { impl_->watched([&] { impl_->ready(); }); });
+}
+
+bool Gpu::lost() const { return impl_->lost; }
 
 std::size_t Gpu::memory() const {
   const VkPhysicalDeviceMemoryProperties* about = nullptr;

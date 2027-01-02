@@ -12,7 +12,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <format>
 #include <functional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -160,6 +162,34 @@ bool Device::askRays(vkb::PhysicalDevice& chosen) {
          chosen.enable_extension_features_if_present(query);
 }
 
+bool Device::askFault(vkb::PhysicalDevice& chosen) {
+  VkPhysicalDeviceFaultFeaturesEXT faults{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FAULT_FEATURES_EXT};
+  faults.deviceFault = VK_TRUE;
+  return chosen.enable_extension_if_present(VK_EXT_DEVICE_FAULT_EXTENSION_NAME) &&
+         chosen.enable_extension_features_if_present(faults);
+}
+
+std::string Device::fault() const {
+  std::string out = name;
+  if (!tells_) return out;
+  VkDeviceFaultCountsEXT counts{.sType = VK_STRUCTURE_TYPE_DEVICE_FAULT_COUNTS_EXT};
+  if (vkGetDeviceFaultInfoEXT(handle, &counts, nullptr) != VK_SUCCESS) return out;
+  std::vector<VkDeviceFaultAddressInfoEXT> addresses(counts.addressInfoCount);
+  std::vector<VkDeviceFaultVendorInfoEXT> vendor(counts.vendorInfoCount);
+  counts.vendorBinarySize = 0;
+  VkDeviceFaultInfoEXT info{.sType = VK_STRUCTURE_TYPE_DEVICE_FAULT_INFO_EXT,
+                            .pAddressInfos = addresses.data(),
+                            .pVendorInfos = vendor.data()};
+  if (vkGetDeviceFaultInfoEXT(handle, &counts, &info) < 0) return out;
+  out += std::format(": {}", std::string(std::data(info.description)));
+  for (const VkDeviceFaultAddressInfoEXT& at : std::span(addresses).first(counts.addressInfoCount))
+    out += std::format("; endereço {:#x}, tipo {}", at.reportedAddress, static_cast<int>(at.addressType));
+  for (const VkDeviceFaultVendorInfoEXT& one : std::span(vendor).first(counts.vendorInfoCount))
+    out += std::format("; {} ({:#x}, {:#x})", std::string(std::data(one.description)), one.vendorFaultCode,
+                       one.vendorFaultData);
+  return out;
+}
+
 void Device::openDevice(const vkb::Instance& instanceInfo, bool rays) {
   VkPhysicalDeviceVulkan12Features v12{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
   v12.descriptorIndexing = VK_TRUE;
@@ -195,6 +225,7 @@ void Device::openDevice(const vkb::Instance& instanceInfo, bool rays) {
   physical = chosen.physical_device;
   name = chosen.name;
   traces = rays && askRays(chosen);
+  tells_ = askFault(chosen);
   if (traces) {
     VkPhysicalDeviceAccelerationStructurePropertiesKHR trees{
         .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_PROPERTIES_KHR};

@@ -238,6 +238,7 @@ Result<void> Sound::follow(const World& world) {
                        .length = static_cast<float>(stateField<double>(world, "roomLength")),
                        .muffle = static_cast<float>(stateField<double>(world, "roomMuffle")),
                        .volume = volumeIn(world, "volume"),
+                       .even = stateField<bool>(world, "evenSound"),
                        .channels = {volumeIn(world, "effectsVolume"), volumeIn(world, "musicVolume"),
                                     volumeIn(world, "voiceVolume")}};
   const std::scoped_lock lock(impl_->busy);
@@ -266,6 +267,7 @@ Result<void> Sound::lead(const World& world, std::span<const std::byte> file) {
   if (!loaded) return std::unexpected(loaded.error());
   const std::scoped_lock lock(impl_->busy);
   impl_->mixer.room({.volume = volumeIn(world, "volume"),
+                     .even = stateField<bool>(world, "evenSound"),
                      .channels = {volumeIn(world, "effectsVolume"), volumeIn(world, "musicVolume"),
                                   volumeIn(world, "voiceVolume")}});
   impl_->mixer.cue(*loaded, {.channel = Channel::music});

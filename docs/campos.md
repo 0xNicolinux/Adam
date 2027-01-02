@@ -606,6 +606,7 @@ As opções de quem joga. Ficam guardadas entre uma partida e outra, com o compo
 | `musicVolume` | `1` |  |
 | `effectsVolume` | `1` |  |
 | `voiceVolume` | `1` |  |
+| `evenSound` | `false` | aproxima os sons baixos dos altos, para jogar de noite |
 | `textSize` | `1` | tamanho da letra da interface |
 | `captions` | `false` | legendas |
 | `fullscreen` | `false` |  |
@@ -629,6 +630,8 @@ As opções de quem joga. Ficam guardadas entre uma partida e outra, com o compo
 | Campo | Começa em | O que é |
 |---|---|---|
 | `rumble` | `0` | tremor do controle, de 0 a 1, enquanto estiver assim |
+| `rumbleFine` | `-1` | o motor fino, de zumbido; -1: igual a rumble, que então é só o pesado |
+| `rumbleTriggers` | `0` | o dos gatilhos, nos controles que o têm |
 | `rebind` | `""` | ação que espera um botão novo; quando ele vem, input.rebound é true |
 | `mouseHeld` | `false` | O ponteiro some e fica preso na janela, para olhar em volta com mouse:x e mouse:y. Uma tela com grabs o solta enquanto estiver aberta. |
 | `quit` | `false` | fecha o jogo |

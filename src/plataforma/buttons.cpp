@@ -85,7 +85,7 @@ struct State {
   float wheel = 0;
   bool writing = false;
   Device device = Device::keys;
-  float shaking = 0;
+  Buttons::Rumble shaking;
   std::uint64_t shookAt = 0;
 };
 
@@ -229,14 +229,20 @@ std::optional<Buttons::Pointer> Buttons::pointer() {
   return state().device == Device::mouse ? state().pointer : std::nullopt;
 }
 
-void Buttons::rumble(float strength) {
+void Buttons::rumble(const Rumble& wanted) {
   constexpr std::uint32_t lasts = 300;
   State& now = state();
   const std::uint64_t time = SDL_GetTicks();
-  if (strength == now.shaking && (strength <= 0 || time - now.shookAt < lasts / 2)) return;
-  const auto level = static_cast<std::uint16_t>(std::clamp(strength, 0.0F, 1.0F) * 65535);
-  for (SDL_Gamepad* pad : now.pads) SDL_RumbleGamepad(pad, level, level, level > 0 ? lasts : 0);
-  now.shaking = strength;
+  if (wanted == now.shaking && (wanted == Rumble{} || time - now.shookAt < lasts / 2)) return;
+  const auto level = [](float strength) {
+    return static_cast<std::uint16_t>(std::clamp(strength, 0.0F, 1.0F) * 65535);
+  };
+  const bool triggers = wanted.triggers > 0 || now.shaking.triggers > 0;
+  for (SDL_Gamepad* pad : now.pads) {
+    SDL_RumbleGamepad(pad, level(wanted.heavy), level(wanted.fine), lasts);
+    if (triggers) SDL_RumbleGamepadTriggers(pad, level(wanted.triggers), level(wanted.triggers), lasts);
+  }
+  now.shaking = wanted;
   now.shookAt = time;
 }
 

@@ -105,7 +105,7 @@ Tudo em [mundo.md](decisoes/mundo.md).
 | Controle | `"pad:a"`, `"pad:b"`, `"pad:x"`, `"pad:y"`, `"pad:start"`, `"pad:dpleft"`, `"pad:leftshoulder"`. Eixos: `"pad:leftx"`, `"pad:righty"`, `"pad:righttrigger"`; com `-` ou `+` no fim, só um lado |
 | Mouse | `"mouse:left"`, `"mouse:right"`, `"mouse:wheelup"`, `"mouse:wheeldown"`. Eixos: `"mouse:x"` e `"mouse:y"`, com `state.mouseHeld` ligado |
 
-O que as regras escrevem em `state` e muda o que quem joga sente: `shake` treme a câmera, `rumble` treme o controle, `mouseHeld` prende o ponteiro, `rebind` pede um botão novo para uma ação e `quit` fecha o jogo.
+O que as regras escrevem em `state` e muda o que quem joga sente: `shake` treme a câmera, `rumble` treme o controle (`rumbleFine` separa o motor leve, e `rumbleTriggers` é o dos gatilhos), `mouseHeld` prende o ponteiro, `rebind` pede um botão novo para uma ação e `quit` fecha o jogo.
 
 ### O que fica de uma partida para a outra
 

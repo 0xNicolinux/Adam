@@ -11,6 +11,7 @@
 #include <set>
 #include <span>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -88,22 +89,31 @@ class Live {
   [[nodiscard]] Result<void> run() {
     if (auto done = open(); !done) return done;
     Clock clock;
-    while (!done_ && Window::poll(!usesButton(on_.session.game.controls(), "Escape"))) {
+    // Os botões são lidos por último, logo antes dos passos: o que se aperta aparece já neste desenho.
+    while (!done_) {
+      hold();
+      accept(on_.picture.ready());
+      if (done_ || !Window::poll(!usesButton(on_.session.game.controls(), "Escape"))) break;
       {
         const Meter::Lap lap(trace_.meter(), "arquivos");
         reload();
       }
       inspect();
-      const Extent size = on_.window.pixels();
-      if (size.width > 0) draw(size, clock.part());
-      trace_.frame(on_.session.game, on_.picture);
-      hold();
       int left = clock.steps();
       if (inspector_.paused()) left = inspector_.takeStep() ? 1 : 0;
       for (; left > 0 && !done_; --left) step();
       if (inspector_.paused()) Buttons::forgetTaps();
+      const Extent size = on_.window.pixels();
+      if (size.width > 0 && !done_) draw(size, clock.part());
+      trace_.frame(on_.session.game, on_.picture);
     }
-    if (fatal_) return std::unexpected(*fatal_);
+    if (fatal_) {
+      const Error why = *fatal_;
+      // O progresso não cai junto com a placa.
+      if (!halfway_) accept(on_.keeper.save(world()));
+      if (on_.picture.lost()) accept(on_.keeper.note(why.text()));
+      return std::unexpected(why);
+    }
     if (auto done = trace_.save(); !done) return done;
     return halfway_ ? Result<void>{} : on_.keeper.save(world());
   }
@@ -162,8 +172,8 @@ class Live {
 
   bool accept(const Result<void>& done) {
     if (done) return true;
-    if (on_.options.packed) {  // ninguém vai consertar o arquivo
-      fatal_ = done.error();
+    if (on_.options.packed || on_.picture.lost()) {  // ninguém vai consertar o arquivo
+      if (!fatal_) fatal_ = done.error();
       done_ = true;
       return false;
     }
@@ -286,8 +296,14 @@ class Live {
       accept(on_.sound.follow(world()));
     }
     on_.window.fullscreen(stateField<bool>(world(), "fullscreen"));
-    Buttons::rumble(
-        static_cast<float>(stateField<double>(world(), "rumble") * stateField<double>(world(), "vibration")));
+    const auto shaking = [&](std::string_view name) {
+      return static_cast<float>(stateField<double>(world(), name) * stateField<double>(world(), "vibration"));
+    };
+    const float heavy = shaking("rumble");
+    const bool alike = stateField<double>(world(), "rumbleFine") < 0;
+    Buttons::rumble({.heavy = heavy,
+                     .fine = alike ? heavy : shaking("rumbleFine"),
+                     .triggers = shaking("rumbleTriggers")});
     done_ = stateField<bool>(world(), "quit");
   }
 

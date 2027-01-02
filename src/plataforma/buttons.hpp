@@ -48,8 +48,14 @@ class Buttons {
   // Enquanto se escreve, as teclas viram texto e não chegam ao jogo, a não ser as que não escrevem: Enter,
   // Esc, setas para cima e para baixo e as de função.
   static void write(bool wanted);
-  // O tremor, de 0 a 1. Para sozinho se ninguém o repetir.
-  static void rumble(float strength);
+  // O tremor, de 0 a 1. heavy é o motor pesado, de batidas; fine, o leve, de zumbido; e triggers, o dos
+  // gatilhos, que poucos controles têm.
+  struct Rumble {
+    float heavy = 0, fine = 0, triggers = 0;
+    bool operator==(const Rumble&) const = default;
+  };
+  // Para sozinho se ninguém o repetir.
+  static void rumble(const Rumble& wanted);
 
  private:
   friend class Window;

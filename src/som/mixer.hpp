@@ -33,6 +33,7 @@ struct Held {
 struct RoomSound {
   float echo = 0, length = 1.2F, muffle = 0;
   float volume = 1;
+  bool even = false;                          // aproxima o baixo do alto, para ouvir de noite
   std::array<float, 3> channels = {1, 1, 1};  // na ordem de Channel
 };
 
@@ -66,12 +67,15 @@ class Mixer {
   [[nodiscard]] std::uint64_t untilBar(const Voice& voice) const;
   void turnBar(Voice& voice);
   void block(std::span<float> out);
+  // O ganho que iguala o que soa neste bloco.
+  [[nodiscard]] float evened(std::span<const float> out) const;
   void add(Voice& voice, std::span<float> out, std::span<float> sent);
 
   std::vector<Voice> voices_;
   RoomSound room_;
   Echo echo_;
   std::uint64_t now_ = 0, origin_ = 0;
+  float evened_ = 1;   // o último ganho de RoomSound::even
   float pressed_ = 0;  // quanto o limitador segura
 };
 

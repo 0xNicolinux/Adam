@@ -73,6 +73,11 @@ Result<void> Keeper::saveSoon(const World& world) {
   return {};
 }
 
+Result<void> Keeper::note(const std::string& text) const {
+  if (folder_.empty()) return {};
+  return writeFile(pathOf(folder_) / "queda.txt", "queda.txt", std::as_bytes(std::span(text)));
+}
+
 Result<void> Keeper::keepStills(Picture& picture) {
   if (folder_.empty()) return {};
   const auto fileOf = [](const std::string& name) { return "fotos/" + name + ".png"; };

@@ -17,6 +17,7 @@ namespace adam {
 namespace {
 
 constexpr std::size_t blockFrames = 64;
+constexpr float ceiling = 0.87F;
 constexpr auto rate = static_cast<float>(soundRate);
 
 struct Pair {
@@ -133,6 +134,19 @@ void Mixer::render(std::span<float> out) {
   }
 }
 
+float Mixer::evened(std::span<const float> out) const {
+  float wanted = 1;
+  if (room_.even) {
+    float sum = 0;
+    for (const float sample : out) sum += sample * sample;
+    const float level = std::sqrt(sum / static_cast<float>(out.size()));
+    wanted = std::clamp(std::pow(std::max(level, 0.001F) / 0.1F, -0.6F), 0.2F, 2.2F);
+  }
+  // Abaixa em 5 ms, para um estrondo não escapar, e sobe em um terço de segundo.
+  const float next = evened_ + ((wanted - evened_) * (wanted < evened_ ? 0.25F : 0.004F));
+  return !room_.even && std::abs(next - 1) < 0.0005F ? 1 : next;
+}
+
 void Mixer::block(std::span<float> out) {
   std::array<float, blockFrames * 2> buffer{};
   const std::span<float> sent = std::span(buffer).first(out.size());
@@ -143,11 +157,16 @@ void Mixer::block(std::span<float> out) {
   // Um que acabou, mas ainda é pedido, fica na lista calado: se saísse, começaria de novo.
   std::erase_if(voices_, [](const Voice& voice) { return voice.over && (voice.id == 0 || voice.leaving); });
   echo_.length(room_.length);
+  for (std::size_t i = 0; i < out.size(); i += 2) echo_.run(sent[i], sent[i + 1], out[i], out[i + 1]);
+  const float before = std::exchange(evened_, evened(out));
   for (std::size_t i = 0; i < out.size(); i += 2) {
-    echo_.run(sent[i], sent[i + 1], out[i], out[i + 1]);
-    // Segura o que passaria do teto: aperta na hora e solta em um quinto de segundo.
+    const float even = std::lerp(before, evened_, static_cast<float>(i + 2) / static_cast<float>(out.size()));
+    out[i] *= even;
+    out[i + 1] *= even;
+    // Segura o que passaria do teto: aperta na hora e solta em um quinto de segundo. Ele fica 1 dB abaixo do
+    // fim da escala, porque entre duas amostras a onda sobe um pouco mais do que elas.
     const float peak = std::max(std::abs(out[i]), std::abs(out[i + 1])) * room_.volume;
-    const float over = peak > 0.95F ? 1 - (0.95F / peak) : 0;
+    const float over = peak > ceiling ? 1 - (ceiling / peak) : 0;
     pressed_ = over > pressed_ ? over : pressed_ + ((over - pressed_) / (rate * 0.2F));
     const float gain = room_.volume * (1 - pressed_);
     out[i] *= gain;

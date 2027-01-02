@@ -125,7 +125,19 @@ TEST_CASE("volumes, lados, abafamento e teto") {
 
   adam::Mixer crowd;
   for (int i = 0; i < 12; ++i) crowd.cue(wave(200), {});
-  CHECK(loudest(heard(crowd, 24000)) <= 0.96F);
+  CHECK(loudest(heard(crowd, 24000)) <= 0.88F);
+}
+
+TEST_CASE("de noite, o baixo e o alto chegam mais perto um do outro") {
+  const auto after = [](float loudness, bool even) {
+    adam::Mixer mixer;
+    mixer.room({.even = even});
+    mixer.cue(wave(200), {.loudness = loudness});
+    heard(mixer, 40000);
+    return loudest(heard(mixer, 4000));
+  };
+  CHECK(after(0.05F, true) > after(0.05F, false) * 1.5F);
+  CHECK(after(1, true) < after(1, false) * 0.7F);
 }
 
 TEST_CASE("o eco some no tempo pedido") {

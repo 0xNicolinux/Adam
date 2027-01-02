@@ -85,6 +85,12 @@ class Gpu {
   // copia o que foi mostrado: na janela, a imagem lida é a que foi entregue ao sistema.
   Result<void> draw(const Graph& graph, std::optional<GraphTexture> output, Image* capture = nullptr);
 
+  // Espera a placa soltar o que o próximo quadro vai usar. Os botões são lidos depois disto: quanto mais
+  // perto do desenho, menos a tela demora a responder.
+  Result<void> ready();
+  // A placa caiu: nada mais será desenhado, e o último erro diz o que o driver contou.
+  [[nodiscard]] bool lost() const;
+
   // Se cada imagem espera a tela terminar a anterior. Vale do próximo quadro em diante.
   void sync(bool wanted);
   // Quanto a placa levou no último quadro que terminou, em milissegundos; 0 se não mediu.

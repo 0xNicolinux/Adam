@@ -23,6 +23,9 @@ class Keeper {
   // O mesmo sem esperar o disco, que leva vários quadros: um erro aparece na chamada seguinte.
   Result<void> saveSoon(const World& world);
 
+  // Deixa em queda.txt, ao lado do progresso, o que a placa disse antes de parar.
+  [[nodiscard]] Result<void> note(const std::string& text) const;
+
   // As fotos com stillKept: leva ao disco as que chegaram e mostra as que já estão lá, sem esperar por ele.
   Result<void> keepStills(Picture& picture);
 

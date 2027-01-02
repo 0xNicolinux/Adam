@@ -49,6 +49,9 @@ class Picture {
     how_.steady = steady;
     return show(world, size, nullptr);
   }
+  // Espera a hora de ler os botões.
+  Result<void> ready() { return gpu_->ready(); }
+  [[nodiscard]] bool lost() const { return gpu_->lost(); }
   // Cada imagem soma as anteriores: antes da que vai ser gravada, desenha tantas para ela sair como na
   // janela.
   static constexpr int leadIn = 16;
