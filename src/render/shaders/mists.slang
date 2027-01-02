@@ -105,6 +105,17 @@ Air mistFragment(Varying in) {
     const uint2 tile = pixel / mistSize.xy;
     const float slice = float(tile.y * mistTiles.x + tile.x);
     const uint2 cell = pixel % mistSize.xy;
+    // O mesmo lugar no quadro anterior.
+    const float2 uv = (float2(cell) + 0.5) / float2(mistSize.xy), screen = float2(uv.x * 2 - 1, 1 - uv.y * 2);
+    const float3 center = frame.inAir(screen, mistAhead(mist, (slice + 0.5) / float(mistSize.z)));
+    const float4 p = frame.past.clip.apply(center);
+    const float2 before = float2(p.x / p.w * 0.5 + 0.5, 0.5 - p.y / p.w * 0.5);
+    const float then = mistShare(frame.past.mist, dot(center - frame.past.eye.xyz, frame.past.forward.xyz));
+    const bool known = mist.before != 0 && p.w > 0 && all(before >= 0) && all(before <= 1) && then >= 0 && then <= 1;
+    Air old = { 0, 0 };
+    if (known) old = { mistRead(mist.before, before, then, true), mistRead(mist.sunnyBefore, before, then, true).x };
+    // Em uma tela rápida, metade das fatias só repete o que já se sabia.
+    if (known && frame.quick != 0 && mist.part <= 0.05 && ((uint(slice) + mist.turn) & 1) != 0) return old;
     const float3 noise = frac(float3(pattern(cell), pattern(cell.yx + uint2(1, 2)), pattern(cell + uint2(2, 1))) + float(mist.turn) * float3(0.7549, 0.5698, 0.8191));
     const float2 spot = (float2(cell) + noise.xy) / float2(mistSize.xy);
     const float deep = mistAhead(mist, (slice + noise.z) / float(mistSize.z));
@@ -129,17 +140,8 @@ Air mistFragment(Varying in) {
         now = float4(light * air.rgb * air.a, air.a);
     }
     const Air fresh = { now, sunny };
-    if (mist.before == 0) return fresh;
-    // O mesmo lugar no quadro anterior.
-    const float2 uv = (float2(cell) + 0.5) / float2(mistSize.xy), screen = float2(uv.x * 2 - 1, 1 - uv.y * 2);
-    const float3 center = frame.inAir(screen, mistAhead(mist, (slice + 0.5) / float(mistSize.z)));
-    const float4 p = frame.past.clip.apply(center);
-    if (p.w <= 0) return fresh;
-    const float2 before = float2(p.x / p.w * 0.5 + 0.5, 0.5 - p.y / p.w * 0.5);
-    const float then = mistShare(frame.past.mist, dot(center - frame.past.eye.xyz, frame.past.forward.xyz));
-    if (any(before < 0) || any(before > 1) || then < 0 || then > 1) return fresh;
-    return { lerp(mistRead(mist.before, before, then, true), now, mist.part),
-             lerp(mistRead(mist.sunnyBefore, before, then, true).x, sunny, mist.part) };
+    if (!known) return fresh;
+    return { lerp(old.light, now, mist.part), lerp(old.sunny, float2(sunny), mist.part) };
 }
 
 // A média com as vizinhas. O sorteio se repete a cada quatro caixinhas, e estes pesos (metade, um, um, um, metade) o anulam.
@@ -190,7 +192,7 @@ float4 mistSumFragment(Varying in) : SV_Target {
 float4 beamsFragment(Varying in) : SV_Target {
     Frame* frame = push.frame;
     Mist* mist = frame.mist;
-    static const int steps = 40;
+    const int steps = frame.quick != 0 ? 26 : 40;
     const float depth = textures[push.source].SampleLevel(crisp, in.uv, 0).r;
     const float ahead = depth > 0 ? frame.ahead(depth) : 1e4;
     const float end = saturate(mistShare(mist, min(ahead, mist.far)));

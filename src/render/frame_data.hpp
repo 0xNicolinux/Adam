@@ -265,6 +265,8 @@ struct FrameData {
   float bend = 0;             // 1 sobre o raio do planeta (render/curve.hpp)
   float dip = 0;              // quantos radianos o horizonte fica abaixo da altura dos olhos
   std::uint32_t rippled = 0;  // as ondinhas do vento na água
+  std::uint32_t quick =
+      0;  // de 1 a 512, o número do quadro em uma tela rápida, em que cada um pode somar menos
 };
 static_assert(sizeof(FrameData) == 568);
 

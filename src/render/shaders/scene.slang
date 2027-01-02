@@ -356,6 +356,7 @@ struct Frame {
     float bend;        // 1 sobre o raio do planeta; 0 = plano
     float dip;         // quantos radianos o horizonte fica abaixo da altura dos olhos
     uint rippled;      // as ondinhas do vento na água
+    uint quick;        // de 1 a 512, o número do quadro em uma tela rápida, em que cada um pode somar menos; 0 = não é
 
     // Do mundo plano das regras do jogo para o redondo que se vê, e de volta. Tudo o que a tela guarda está no redondo.
     float3 rounded(float3 at) { return ::rounded(float4(eye.xyz, bend), at); }

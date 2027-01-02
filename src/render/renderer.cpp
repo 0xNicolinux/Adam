@@ -267,6 +267,7 @@ Result<FrameInput> Renderer::prepare(const Scene& scene, Extent size, const Draw
   // Em uma tela rápida cada uma espera o dobro de quadros, que dá o mesmo tempo, e a segunda também espera
   // um.
   const bool quick = before_ && input.frame.time - before_->frame.frame.time < 0.012F;
+  input.frame.quick = quick ? 1 + static_cast<std::uint32_t>(drawn_ % 512) : 0;
   if (!whole && quick && drawn_ % 2 == 0) input.sunKept[1] = sunViews_[1];
   if (!whole && drawn_ % (quick ? 4 : 2) != 0) input.sunKept[2] = sunViews_[2];
   if (!whole && (quick ? drawn_ % 8 != 2 : drawn_ % 4 != 1)) input.sunKept[3] = sunViews_[3];

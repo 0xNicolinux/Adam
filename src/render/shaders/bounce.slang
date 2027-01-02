@@ -326,12 +326,13 @@ Gathered gatherFragment(Screen in, uniform GatherPush push) {
         weights += weight;
     }
     if (weights >= 0.05) sum /= weights;
-    // Onde a soma já é boa, só um quarto da tela segue raios a cada quadro. Em quadrados, para a placa pular vários
-    // pontos de uma vez.
+    // Onde a soma já é boa, só um quarto da tela segue raios a cada quadro, ou um oitavo em uma tela rápida. Em
+    // quadrados, para a placa pular vários pontos de uma vez.
     const uint2 square = cell / 8;
     if (sum.a >= 8 && frame.stirred <= 0) {
-        if (((square.x + square.y * 2 + uint(frame.turn)) & 3) != 0) return { sum, ahead };
-        noise = frac(fixed + floor(frame.turn / 4) * stride);
+        const uint parts = frame.quick != 0 ? 8 : 4, turn = frame.quick != 0 ? frame.quick - 1 : uint(frame.turn);
+        if (((square.x + square.y * (parts / 2) + turn) & (parts - 1)) != 0) return { sum, ahead };
+        noise = frac(fixed + float(turn / parts) * stride);
     }
     const float3 now = gathered(frame, frame.grid.atlas, at, normal, noise, rays, true);
     if (weights < 0.05) return { float4(now, 1), ahead };

@@ -21,6 +21,7 @@ O meshoptimizer faz até cinco versões de cada malha com mais de 200 triângulo
 - **A sombra do que é inteiro usa só os vértices.** Conta como inteiro o que não tem furo na imagem e cujo shader do jogo, pelo texto, não mexe em `cover` nem descarta pontos. Na dúvida, a imagem é lida.
 - **O que não precisa de sombra pode dispensá-la** com `shadow = false`: luz, chuva e poeira são desenhadas até nove vezes por quadro à toa.
 - **Entre dois passos o estado não é lido de novo.** Uma tela de 180 Hz mostra três quadros por passo, e só o primeiro percorre os objetos, a não ser com o inspetor aberto.
+- **O que soma vários quadros faz menos em cada um quando a tela é rápida** (`frame.quick`, acima de 90 por segundo): a neblina refaz metade das fatias e só repete a outra metade, a luz rebatida segue raios em um oitavo da tela em vez de um quarto, e os feixes dão 26 passos em vez de 40. Em um segundo entra a mesma luz ou mais. Em uma floresta com neblina a 180 quadros, a placa foi de 10,2 a 9,0 ms, e a imagem difere em média 0,3 de 255. A 60 quadros nada muda.
 - **O que várias passadas leem vai para a placa uma vez por quadro** (`Commands::share`).
 
 ## Imagens comprimidas
